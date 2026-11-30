@@ -11,6 +11,10 @@
         adminBannerText = "Không thể tạo người dùng (email có thể đã tồn tại).";
     } else if ("already_completed".equals(adminBannerCode)) {
         adminBannerText = "Giao dịch này đã được xử lý trước đó.";
+    } else if ("balance_changed".equals(adminBannerCode)) {
+        adminBannerText = "Số dư của người dùng vừa thay đổi (có giao dịch khác). Không có số dư nào bị ghi đè, hãy tải lại trang và thử lại.";
+    } else if ("system_error".equals(adminBannerCode)) {
+        adminBannerText = "Đã xảy ra lỗi hệ thống. Không có thay đổi nào được lưu. Vui lòng thử lại.";
     } else if ("not_found".equals(adminBannerCode)) {
         adminBannerText = "Không tìm thấy mục yêu cầu.";
     }

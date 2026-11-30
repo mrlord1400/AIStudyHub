@@ -8,7 +8,7 @@ import Model.DTO.ReportReason;
 
 /**
  * Tạo / sửa / xóa báo cáo cùng với điểm vi phạm của tài liệu trong MỘT transaction (T4.7, F-75). Điểm và cờ được
- * điều chỉnh bằng một câu UPDATE trong SQL, không đọc-sửa-ghi trong Java. Thứ tự khóa luôn là: dòng tài liệu trước,
+ * điều chỉnh bằng câu UPDATE trong SQL (điểm) và được tính lại từ các báo cáo còn lại (cờ), không đọc-sửa-ghi trong Java. Thứ tự khóa luôn là: dòng tài liệu trước,
  * dòng báo cáo sau; cập nhật điểm trước cũng làm các request báo cáo cùng một tài liệu xếp hàng lần lượt.
  */
 public class ReportService {
@@ -35,10 +35,14 @@ public class ReportService {
         }
         return Tx.run(conn -> {
             // Cập nhật điểm trước: khóa dòng tài liệu, nên điều kiện "chưa có báo cáo PENDING" bên dưới được đánh giá tuần tự
-            if (!documentDAO.applyReportScoreDelta(conn, report.getDocumentId(), reason.getBaseScore(), reason.getAutoFlagThreshold(), true)) {
+            if (!documentDAO.applyReportScoreDelta(conn, report.getDocumentId(), reason.getBaseScore())) {
                 return Result.NOT_FOUND;
             }
-            return reportDAO.insertIfNoPending(conn, report) ? Result.OK : Result.DUPLICATE_PENDING;
+            if (!reportDAO.insertIfNoPending(conn, report)) {
+                return Result.DUPLICATE_PENDING;
+            }
+            documentDAO.recomputeFlag(conn, report.getDocumentId());
+            return Result.OK;
         }, r -> r == Result.OK);
     }
 
@@ -55,11 +59,15 @@ public class ReportService {
             }
             ReportReason oldReason = reasonDAO.getReasonByCode(old.getReasonCode());
             double oldWeight = oldReason != null ? oldReason.getBaseScore() : 0.0;
-            if (!documentDAO.applyReportScoreDelta(conn, documentId, newReason.getBaseScore() - oldWeight, newReason.getAutoFlagThreshold(), false)) {
+            if (!documentDAO.applyReportScoreDelta(conn, documentId, newReason.getBaseScore() - oldWeight)) {
                 return Result.NOT_FOUND;
             }
             // So khớp lý do cũ đã đọc: nếu có lần sửa khác chen vào thì 0 dòng -> rollback cả phần điểm
-            return reportDAO.changeReason(conn, reportId, reporterId, old.getReasonCode(), newReasonCode, details) ? Result.OK : Result.NOT_FOUND;
+            if (!reportDAO.changeReason(conn, reportId, reporterId, old.getReasonCode(), newReasonCode, details)) {
+                return Result.NOT_FOUND;
+            }
+            documentDAO.recomputeFlag(conn, documentId);
+            return Result.OK;
         }, r -> r == Result.OK);
     }
 
@@ -72,9 +80,12 @@ public class ReportService {
             }
             ReportReason reason = reasonDAO.getReasonByCode(reasonCode);
             double weight = reason != null ? reason.getBaseScore() : 0.0;
-            double threshold = reason != null ? reason.getAutoFlagThreshold() : 999.0;
-            documentDAO.applyReportScoreDelta(conn, documentId, -weight, threshold, false);
-            return reportDAO.deleteReport(conn, reportId, documentId, reasonCode) ? Result.OK : Result.NOT_FOUND;
+            documentDAO.applyReportScoreDelta(conn, documentId, -weight);
+            if (!reportDAO.deleteReport(conn, reportId, documentId, reasonCode)) {
+                return Result.NOT_FOUND;
+            }
+            documentDAO.recomputeFlag(conn, documentId);
+            return Result.OK;
         }, r -> r == Result.OK);
     }
 }

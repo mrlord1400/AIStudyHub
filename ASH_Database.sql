@@ -4,6 +4,12 @@
 -- Target: Microsoft SQL Server
 -- ==========================================
 
+-- QUOTED_IDENTIFIER / ANSI_NULLS must be ON when tables with indexed computed columns (friendships, T4.6) and their triggers are created
+-- (SSMS does this by default; with sqlcmd pass -I).
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
+GO
+
 -- Check if database exists, create if it doesn't
 IF NOT EXISTS (SELECT * FROM sys.databases WHERE name = 'ai_study_hub')
 BEGIN
@@ -277,6 +283,10 @@ CREATE TABLE document_reports (
     FOREIGN KEY (reason_code) REFERENCES report_reason_configs(reason_code),
     FOREIGN KEY (resolved_by_admin_id) REFERENCES users(user_id)
 );
+GO
+
+-- T4.6: serves the "no PENDING report by this user on this document" check in ReportService.createReport
+CREATE INDEX IX_document_reports_reporter_doc ON document_reports (reporter_id, document_id, status);
 GO
 
 -- -----------------------------------------------------

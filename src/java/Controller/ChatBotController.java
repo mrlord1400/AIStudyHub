@@ -133,12 +133,9 @@ public class ChatBotController extends HttpServlet {
             // Giữ chỗ một lượt bằng câu lệnh UPDATE có điều kiện (reset sau 24 giờ rồi +1 chỉ khi còn dưới giới hạn, F-24):
             // các request song song không thể vượt giới hạn.
             if (!userDAO.tryConsumeAiPrompt(userId, limitPerDay)) {
-                User fresh = userDAO.getUserById(userId);
-                Timestamp resetTs = fresh != null ? fresh.getLastPromptReset() : null;
-                LocalDateTime nextResetTime = (resetTs != null ? resetTs.toLocalDateTime() : now).plusDays(1);
-                Duration cooldown = Duration.between(now, nextResetTime);
-                long hoursLeft = Math.max(0, cooldown.toHours());
-                long minsLeft = Math.max(0, cooldown.toMinutes() % 60);
+                long minutesLeft = userDAO.minutesUntilAiReset(userId);
+                long hoursLeft = minutesLeft / 60;
+                long minsLeft = minutesLeft % 60;
 
                 response.setStatus(429); 
                 out.print("Hết lượt câu hỏi! Gói của bạn tối đa " + limitPerDay + " câu/ngày.\nThời gian hồi lượt tiếp theo còn: " + hoursLeft + " giờ " + minsLeft + " phút.");

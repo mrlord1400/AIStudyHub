@@ -7,10 +7,15 @@
 --
 -- Notes
 --  * In SQL Server a UNIQUE constraint treats NULLs as equal, so one constraint on (user_id, parent_folder_id, folder_name)
---    also covers root folders (parent NULL). Same for documents.folder_id NULL. (D-24: no filtered pair of indexes needed.)
+--    also covers root folders (parent NULL). Same for documents.folder_id NULL. (D-25: no filtered pair of indexes needed.)
 --  * Each section is one transaction. If a duplicate survives the clean-up, the constraint fails and the section rolls back.
+--  * Run it with QUOTED_IDENTIFIER ON (SSMS default; with sqlcmd add -I). The script sets it, but the friendships trigger is
+--    checked below because a trigger keeps the SET options it was created with, and a table with an indexed computed column
+--    rejects writes from a trigger created with QUOTED_IDENTIFIER OFF (error 1934).
 USE ai_study_hub;
 GO
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
 SET XACT_ABORT ON;
 GO
 
@@ -95,6 +100,15 @@ BEGIN
         DELETE f FROM friendships f JOIN d ON d.friendship_id = f.friendship_id WHERE d.rn > 1;
         SET @frDeleted = @@ROWCOUNT;
 
+        -- recreate the updated_at trigger under the right SET options if it was created without them
+        DECLARE @trg NVARCHAR(MAX) = OBJECT_DEFINITION(OBJECT_ID('dbo.trg_friendships_updated_at'));
+        IF @trg IS NOT NULL AND OBJECTPROPERTY(OBJECT_ID('dbo.trg_friendships_updated_at'), 'ExecIsQuotedIdentOn') = 0
+        BEGIN
+            DROP TRIGGER dbo.trg_friendships_updated_at;
+            EXEC(@trg);  -- runs with this session's QUOTED_IDENTIFIER ON
+            PRINT 'recreated trg_friendships_updated_at with QUOTED_IDENTIFIER ON';
+        END
+
         IF COL_LENGTH('dbo.friendships', 'pair_low') IS NULL
             EXEC('ALTER TABLE friendships ADD
                     pair_low  AS (CASE WHEN requester_id < addressee_id THEN requester_id ELSE addressee_id END) PERSISTED,
@@ -115,4 +129,14 @@ GO
 SELECT (SELECT COUNT(*) FROM sys.indexes WHERE name = 'UQ_folders_user_parent_name') AS folders_constraint,
        (SELECT COUNT(*) FROM sys.indexes WHERE name = 'UQ_documents_user_folder_title') AS documents_constraint,
        (SELECT COUNT(*) FROM sys.indexes WHERE name = 'UQ_friendships_pair') AS friendships_constraint;
+GO
+
+-- ----------------------------------------------------- document_reports index
+-- ReportService.createReport checks "no PENDING report by this user on this document" (NOT EXISTS) while it holds the document row:
+-- without an index that is a full scan that can also wait on unrelated uncommitted report rows.
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_document_reports_reporter_doc' AND object_id = OBJECT_ID('dbo.document_reports'))
+BEGIN
+    CREATE INDEX IX_document_reports_reporter_doc ON document_reports (reporter_id, document_id, status);
+    PRINT 'created IX_document_reports_reporter_doc';
+END
 GO

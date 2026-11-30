@@ -194,7 +194,7 @@ public class AdminController extends HttpServlet {
                             adminUser.setEmail(adminEmail.trim());
                         }
 
-                        boolean success = userDAO.updateUser(adminUser);
+                        boolean success = userDAO.updateProfile(adminId, adminUser.getUsername(), adminUser.getEmail());
 
                         // 3. CẬP NHẬT MẬT KHẨU MỚI BẰNG HÀM RIÊNG
                         if (success) {
@@ -293,9 +293,15 @@ public class AdminController extends HttpServlet {
                     user.setEmail(newEmail.trim());
                     user.setRole(newRole);
                     user.setStatus(newStatus);
-                    user.setBalance(newBalance);
-                    user.setTierId(newTierId);
                     userDAO.updateUser(user);
+                    // Số dư và gói không đi theo updateUser (T4.1): đặt riêng và chỉ khi admin thật sự đổi giá trị
+                    if (newBalance != user.getBalance() && !userDAO.setBalanceIfUnchanged(userId, user.getBalance(), newBalance)) {
+                        response.sendRedirect(request.getContextPath() + "/AdminController?action=listUsers&error=balance_changed");
+                        return;
+                    }
+                    if (newTierId != user.getTierId()) {
+                        userDAO.setTier(userId, newTierId);
+                    }
 
                     if ("SUSPENDED".equals(newStatus)) {
                         DocumentDAO docDAO = new DocumentDAO();

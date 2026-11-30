@@ -86,13 +86,10 @@ public class UserController extends HttpServlet {
                     finalPasswordHash = PasswordUtil.hashPassword(newPassword);
                 }
 
-                existingUser.setUsername(username);
-                existingUser.setEmail(email);
-
                 boolean passwordChanged = newPassword != null && !newPassword.trim().isEmpty();
                 // updatePassword thu hồi mọi token "ghi nhớ đăng nhập": chỉ gọi khi thật sự đổi mật khẩu.
-                boolean success = dao.updateUser(existingUser)
-                        && (!passwordChanged || dao.updatePassword(existingUser.getEmail(), finalPasswordHash));
+                boolean success = dao.updateProfile(userId, username, email)
+                        && (!passwordChanged || dao.updatePassword(email, finalPasswordHash));
                 if (success) {
                     // Sync the new username to the active HTTP session
                     session.setAttribute("username", username);

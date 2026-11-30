@@ -462,6 +462,89 @@ public class T4Test {
         List<Boolean> both = parallelFor(java.util.Arrays.asList(0, 1, 2, 3, 4, 5, 6, 7), i -> fdao.createFriendship(i % 2 == 0 ? new Model.DTO.Friendship(f3, f4, "PENDING") : new Model.DTO.Friendship(f4, f3, "PENDING")));
         Db.check("T4.6 eight crossing requests between two users -> exactly one row", countOf(both, true) == 1 && Db.count("SELECT COUNT(*) FROM friendships WHERE (requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?)", f3, f4, f4, f3) == 1);
 
+        // ================= review fixes =================
+        // (1) account deletion with same-named sub-folders under different parents (used to break on UQ_folders_user_parent_name)
+        int del = Db.user("leaver", "STUDENT");
+        Controller.FolderController fcd = Http.init(new Controller.FolderController());
+        for (String top : new String[]{"Week1", "Week2"}) {
+            Http.call(fcd, "POST", Http.params("action", "createFolder", "folderName", top), del, "STUDENT");
+            int topId = (int) Db.count("SELECT folder_id FROM folders WHERE user_id=? AND folder_name=? AND parent_folder_id IS NULL", del, top);
+            Http.call(fcd, "POST", Http.params("action", "createFolder", "folderName", "Notes", "currentFolderId", "" + topId), del, "STUDENT");
+            Http.call(fcd, "POST", Http.params("action", "createFolder", "folderName", "Deep", "currentFolderId", "" + (int) Db.count("SELECT folder_id FROM folders WHERE user_id=? AND folder_name='Notes' AND parent_folder_id=?", del, topId)), del, "STUDENT");
+        }
+        Db.check("review: the leaver has 6 folders with two same-named 'Notes' and two 'Deep' under different parents", Db.count("SELECT COUNT(*) FROM folders WHERE user_id=?", del) == 6);
+        Db.check("review: deleting the account succeeds and removes every folder and the user",
+                users.deleteUserAndAssociatedData(del) && Db.count("SELECT COUNT(*) FROM folders WHERE user_id=?", del) == 0 && Db.count("SELECT COUNT(*) FROM users WHERE user_id=?", del) == 0);
+        int cyc = Db.user("cycler", "STUDENT");
+        Db.exec("INSERT INTO folders (user_id, folder_name) VALUES (?, 'A')", cyc);
+        int ca = (int) Db.count("SELECT MAX(folder_id) FROM folders");
+        Db.exec("INSERT INTO folders (user_id, parent_folder_id, folder_name) VALUES (?, ?, 'B')", cyc, ca);
+        int cyB = (int) Db.count("SELECT MAX(folder_id) FROM folders");
+        Db.exec("UPDATE folders SET parent_folder_id = ? WHERE folder_id = ?", cyB, ca); // a cycle A -> B -> A (not prevented elsewhere)
+        Db.check("review: an account whose folders form a cycle can still be deleted", users.deleteUserAndAssociatedData(cyc) && Db.count("SELECT COUNT(*) FROM folders WHERE user_id=?", cyc) == 0);
+
+        // (2) saving a profile / admin edit must not write back stale money, tier, role or status
+        int pr = Db.user("profiler", "STUDENT");
+        Db.exec("UPDATE users SET balance = 700, tier_id = 3, status = 'BANNED' WHERE user_id=?", pr);
+        Db.check("review: updateProfile changes only username and email (balance, tier, role, status untouched)",
+                users.updateProfile(pr, "profiler2", "p2@x.com") && Db.count("SELECT COUNT(*) FROM users WHERE user_id=? AND username='profiler2' AND email='p2@x.com' AND balance=700 AND tier_id=3 AND status='BANNED' AND role='STUDENT'", pr) == 1);
+        Model.DTO.User stale = users.getUserById(pr);
+        users.adjustBalance(pr, 300); // a deposit lands after the page was read
+        stale.setUsername("profiler3");
+        users.updateUser(stale);
+        Db.check("review: updateUser (admin) no longer writes the stale balance back: the deposit survives", balance(pr) == 1000 && Db.count("SELECT COUNT(*) FROM users WHERE user_id=? AND username='profiler3'", pr) == 1);
+        Db.check("review: setBalanceIfUnchanged applies when the balance is as read and refuses when it moved",
+                !users.setBalanceIfUnchanged(pr, 700, 5) && balance(pr) == 1000 && users.setBalanceIfUnchanged(pr, 1000, 5) && balance(pr) == 5);
+        Controller.AdminController adc = Http.init(new Controller.AdminController());
+        r = Http.call(adc, "POST", Http.params("action", "updateUser", "user_id", "" + pr, "newUsername", "profiler3", "newEmail", "p2@x.com", "newRole", "STUDENT", "newStatus", "ACTIVE", "newBalance", "42", "newTierId", "2"), admin, "ADMIN");
+        Db.check("review: admin edit sets the typed balance and tier", balance(pr) == 42 && Db.count("SELECT COUNT(*) FROM users WHERE user_id=? AND tier_id=2 AND status='ACTIVE'", pr) == 1);
+        r = Http.call(adc, "POST", Http.params("action", "updateUser", "user_id", "" + pr, "newUsername", "profiler4", "newEmail", "p2@x.com", "newRole", "STUDENT", "newStatus", "ACTIVE", "newBalance", "42", "newTierId", "2"), admin, "ADMIN");
+        Db.check("review: an admin edit that leaves the balance as it is does not touch it", balance(pr) == 42 && Db.count("SELECT COUNT(*) FROM users WHERE user_id=? AND username='profiler4'", pr) == 1);
+
+        // (3) deleting a light report must not clear a flag that a heavier remaining report justifies
+        Db.exec("UPDATE report_reason_configs SET base_score = 1.5, auto_flag_threshold = 6 WHERE reason_code='SPAM'");
+        Db.exec("UPDATE report_reason_configs SET base_score = 5, auto_flag_threshold = 5 WHERE reason_code='MALWARE'");
+        Db.exec("INSERT INTO documents (user_id, title, file_extension, cloud_storage_url, file_size_mb, sharing_permission, share_link_token) VALUES (?, 'flagdoc', 'pdf', 'kf', 1, 'PUBLIC', 't3')", owner);
+        int fdoc = (int) Db.count("SELECT MAX(document_id) FROM documents");
+        int ra = Db.user("flag_a", "STUDENT");
+        int rb = Db.user("flag_b", "STUDENT");
+        Report heavy2 = new Report();
+        heavy2.setDocumentId(fdoc);
+        heavy2.setReporterId(ra);
+        heavy2.setReasonCode("MALWARE");
+        Report light2 = new Report();
+        light2.setDocumentId(fdoc);
+        light2.setReporterId(rb);
+        light2.setReasonCode("SPAM");
+        Db.check("review: MALWARE (5 >= 5) flags the document, a SPAM report on top makes it 6.5",
+                reports.createReport(heavy2) == ReportService.Result.OK && reports.createReport(light2) == ReportService.Result.OK
+                && Db.count("SELECT COUNT(*) FROM documents WHERE document_id=? AND is_flagged=TRUE AND total_report_score=6.5", fdoc) == 1);
+        Db.check("review: deleting the SPAM report (score 5) leaves the document flagged because the MALWARE report still justifies it",
+                reports.adminDeleteReport(light2.getReportId(), fdoc) == ReportService.Result.OK && Db.count("SELECT COUNT(*) FROM documents WHERE document_id=? AND is_flagged=TRUE AND total_report_score=5", fdoc) == 1);
+        Db.check("review: deleting the MALWARE report too clears the flag", reports.adminDeleteReport(heavy2.getReportId(), fdoc) == ReportService.Result.OK
+                && Db.count("SELECT COUNT(*) FROM documents WHERE document_id=? AND is_flagged=FALSE AND total_report_score=0", fdoc) == 1);
+
+        // (4) the cooldown text uses the database clock
+        Db.exec("UPDATE users SET last_prompt_reset = DATEADD(HOUR, -23, CURRENT_TIMESTAMP) WHERE user_id=?", q1);
+        long left = users.minutesUntilAiReset(q1);
+        Db.check("review: minutesUntilAiReset = about 60 minutes when the window started 23 h ago", left >= 58 && left <= 61);
+        Db.exec("UPDATE users SET last_prompt_reset = DATEADD(HOUR, -30, CURRENT_TIMESTAMP) WHERE user_id=?", q1);
+        Db.check("review: ... and 0 once the window is over", users.minutesUntilAiReset(q1) == 0);
+
+        // (5) a legacy NULL score still accumulates; a NULL tier can buy Premium
+        Db.exec("INSERT INTO documents (user_id, title, file_extension, cloud_storage_url, file_size_mb, sharing_permission, share_link_token, total_report_score) VALUES (?, 'nullscore', 'pdf', 'kn', 1, 'PUBLIC', 't4', NULL)", owner);
+        int ndoc = (int) Db.count("SELECT MAX(document_id) FROM documents");
+        Report nr = new Report();
+        nr.setDocumentId(ndoc);
+        nr.setReporterId(ra);
+        nr.setReasonCode("MALWARE");
+        Db.check("review: a document whose score is NULL (legacy row) is scored and flagged", reports.createReport(nr) == ReportService.Result.OK
+                && Db.count("SELECT COUNT(*) FROM documents WHERE document_id=? AND total_report_score=5 AND is_flagged=TRUE", ndoc) == 1);
+        int nt = Db.user("no_tier", "STUDENT");
+        Db.exec("ALTER TABLE users ALTER COLUMN tier_id INT NULL");
+        Db.exec("UPDATE users SET tier_id = NULL, balance = ? WHERE user_id=?", price, nt);
+        Db.check("review: a user whose tier_id is NULL can buy Premium", premium.purchase(nt) == PremiumService.Result.OK && Db.count("SELECT COUNT(*) FROM users WHERE user_id=? AND tier_id=3", nt) == 1);
+
         Db.done();
     }
 

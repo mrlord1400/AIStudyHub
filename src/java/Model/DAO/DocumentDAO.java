@@ -620,34 +620,39 @@ public class DocumentDAO {
     }
 
     /**
-     * Cộng (delta &gt; 0) hoặc trừ (delta &lt; 0) điểm báo cáo của tài liệu và tính lại cờ ngay trong SQL (T4.7, F-75):
-     * không đọc-sửa-ghi trong Java, nên 10 người báo cáo cùng lúc cộng đúng tổng điểm. Điểm luôn nằm trong [0, 999.99]
-     * (cột DECIMAL(5,2)). Cờ: điểm mới &gt;= ngưỡng (và &gt; 0).
+     * Cộng (delta &gt; 0) hoặc trừ (delta &lt; 0) điểm báo cáo của tài liệu ngay trong SQL (T4.7, F-75): không đọc-sửa-ghi
+     * trong Java, nên 10 người báo cáo cùng lúc cộng đúng tổng điểm. Điểm luôn nằm trong [0, 999.99] (cột DECIMAL(5,2)).
+     * Câu lệnh này cũng KHÓA dòng tài liệu cho tới hết transaction, nên các thao tác báo cáo trên cùng một tài liệu xếp hàng.
+     * Cờ không đổi ở đây: gọi {@link #recomputeFlag} sau khi dòng báo cáo đã được thêm/sửa/xóa.
      *
-     * @param keepFlag true khi thêm báo cáo: một báo cáo mới không bao giờ gỡ cờ đang có (điểm chỉ tăng)
      * @return true nếu tài liệu tồn tại
      */
-    public boolean applyReportScoreDelta(Connection conn, int documentId, double delta, double flagThreshold, boolean keepFlag) throws SQLException {
-        String score = "(CASE WHEN total_report_score + ? < 0 THEN 0 WHEN total_report_score + ? > 999.99 THEN 999.99 ELSE total_report_score + ? END)";
-        String flag = keepFlag
-                ? "CASE WHEN " + score + " >= ? AND " + score + " > 0 THEN 1 ELSE is_flagged END"
-                : "CASE WHEN " + score + " >= ? AND " + score + " > 0 THEN 1 ELSE 0 END";
-        String sql = "UPDATE documents SET total_report_score = " + score + ", is_flagged = " + flag + ", updated_at = ? WHERE document_id = ?";
+    public boolean applyReportScoreDelta(Connection conn, int documentId, double delta) throws SQLException {
+        String sql = "UPDATE documents SET total_report_score = "
+                + "(CASE WHEN ISNULL(total_report_score, 0) + ? < 0 THEN 0 WHEN ISNULL(total_report_score, 0) + ? > 999.99 THEN 999.99 "
+                + "ELSE ISNULL(total_report_score, 0) + ? END), updated_at = ? WHERE document_id = ?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            int i = 1;
-            for (int k = 0; k < 3; k++) {
-                ps.setDouble(i++, delta);
-            }
-            for (int k = 0; k < 3; k++) {
-                ps.setDouble(i++, delta);
-            }
-            ps.setDouble(i++, flagThreshold);
-            for (int k = 0; k < 3; k++) {
-                ps.setDouble(i++, delta);
-            }
-            ps.setTimestamp(i++, java.sql.Timestamp.valueOf(LocalDateTime.now()));
-            ps.setInt(i, documentId);
+            ps.setDouble(1, delta);
+            ps.setDouble(2, delta);
+            ps.setDouble(3, delta);
+            ps.setTimestamp(4, java.sql.Timestamp.valueOf(LocalDateTime.now()));
+            ps.setInt(5, documentId);
             return ps.executeUpdate() == 1;
+        }
+    }
+
+    /**
+     * Tính lại cờ từ các báo cáo CÒN LẠI (D-26): cắm cờ khi điểm &gt; 0 và còn ít nhất một báo cáo mà ngưỡng tự cắm cờ của lý do
+     * của nó &lt;= điểm hiện tại. Xóa/sửa một báo cáo nhẹ vì thế không gỡ cờ mà báo cáo nặng hơn vẫn đủ để giữ.
+     */
+    public void recomputeFlag(Connection conn, int documentId) throws SQLException {
+        String sql = "UPDATE documents SET is_flagged = CASE WHEN total_report_score > 0 AND EXISTS ("
+                + "SELECT 1 FROM document_reports r JOIN report_reason_configs c ON c.reason_code = r.reason_code "
+                + "WHERE r.document_id = documents.document_id AND c.auto_flag_threshold <= documents.total_report_score) THEN 1 ELSE 0 END "
+                + "WHERE document_id = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, documentId);
+            ps.executeUpdate();
         }
     }
 

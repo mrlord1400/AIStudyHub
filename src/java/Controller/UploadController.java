@@ -515,6 +515,12 @@ public class UploadController extends HttpServlet {
                 LOG.log(Level.WARNING, "keepBoth: title taken meanwhile docId={0}, retrying", pendingDocId);
             }
         }
+        if (!updated) {
+            // Không đặt được tên (5 lần bị chiếm, hoặc lỗi khác): giữ nguyên phiên upload để người dùng thử lại / hủy
+            request.setAttribute("errorMessage", "Không thể lưu tài liệu với tên này. Vui lòng thử lại hoặc chọn tên khác.");
+            request.getRequestDispatcher("/document_upload.jsp").forward(request, response);
+            return;
+        }
         clearPendingSession(session);
         clearDuplicateSession(session);
 
@@ -642,7 +648,9 @@ public class UploadController extends HttpServlet {
         int counter = 1;
         String candidate;
         do {
-            candidate = baseTitle + " (" + counter + ")";
+            String suffix = " (" + counter + ")";
+            String base = baseTitle.length() > 255 - suffix.length() ? baseTitle.substring(0, 255 - suffix.length()) : baseTitle;
+            candidate = base + suffix;
             counter++;
         } while (dao.titleExistsAtLocation(userId, candidate, folderId, excludeDocId));
         return candidate;

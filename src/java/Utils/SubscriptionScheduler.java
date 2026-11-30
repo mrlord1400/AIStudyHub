@@ -20,11 +20,16 @@ public class SubscriptionScheduler implements ServletContextListener {
 
         // Chạy mỗi giờ (điều chỉnh chu kỳ tùy nhu cầu thực tế)
         scheduler.scheduleAtFixedRate(() -> {
+            // Hai lượt quét độc lập: lỗi ở lượt cảnh báo (vd. thiếu giá Premium) không được làm bỏ qua lượt gia hạn/hạ cấp
             try {
                 service.processExpiryWarnings();
+            } catch (Exception e) {
+                System.err.println("[SubscriptionScheduler] warnings: " + e.getMessage());
+            }
+            try {
                 service.processExpiredSubscriptions();
             } catch (Exception e) {
-                System.err.println("[SubscriptionScheduler] " + e.getMessage());
+                System.err.println("[SubscriptionScheduler] renewals: " + e.getMessage());
             }
         }, 1, 60, TimeUnit.SECONDS);
     }
