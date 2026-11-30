@@ -51,7 +51,6 @@ public class ChatMessageDAO {
                 + "VIEW/42\n\n"
                 + "========================\n"
                 + "USER INTERACTION BEGINS NOW:\n";
-        System.out.println(context);
         return context;
     }
 
@@ -94,7 +93,7 @@ public class ChatMessageDAO {
                 }
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            throw new DataAccessException("ChatMessageDAO.createUserMessage failed", e);
         }
         return -1;
     }
@@ -107,8 +106,7 @@ public class ChatMessageDAO {
             ps.setString(2, botMessage);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
+            throw new DataAccessException("ChatMessageDAO.createBotMessage failed", e);
         }
     }
 
@@ -127,7 +125,7 @@ public class ChatMessageDAO {
                 }
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            throw new DataAccessException("ChatMessageDAO.createSystemMessage failed", e);
         }
         return -1;
     }
@@ -140,8 +138,7 @@ public class ChatMessageDAO {
             ps.setString(2, botMessage);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
+            throw new DataAccessException("ChatMessageDAO.createNonDisplayBotMessage failed", e);
         }
     }
 
@@ -171,7 +168,7 @@ public class ChatMessageDAO {
                 }
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            throw new DataAccessException("ChatMessageDAO.getAllMessageFromSession failed", e);
         }
         return list;
     }
@@ -193,7 +190,7 @@ public class ChatMessageDAO {
                 }
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            throw new DataAccessException("ChatMessageDAO.getAllDisplayableMessage failed", e);
         }
         return list;
     }
@@ -214,7 +211,7 @@ public class ChatMessageDAO {
                 }
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            throw new DataAccessException("ChatMessageDAO.getMessageFromId failed", e);
         }
         return null;
     }
@@ -230,8 +227,7 @@ public class ChatMessageDAO {
             ps.setInt(3, userId);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
+            throw new DataAccessException("ChatMessageDAO.deleteMessagesFromId failed", e);
         }
     }
 }
