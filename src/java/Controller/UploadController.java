@@ -3,6 +3,7 @@ package Controller;
 import Model.DTO.Document;
 import Model.DAO.DocumentDAO;
 import Model.DAO.DocumentTextDAO;
+import Model.DAO.DuplicateNameException;
 import Model.DAO.FolderDAO;
 import Model.DTO.User;
 import Model.DAO.UserDAO;
@@ -205,7 +206,10 @@ public class UploadController extends HttpServlet {
             Document doc = new Document();
             doc.setUserId(userId);
             doc.setFolderId(folderId);
-            doc.setTitle(stripExtension(originalFileName));
+            String uploadTitle = stripExtension(originalFileName);
+            // Dòng "đang chờ xác nhận" mang tiêu đề tạm không trùng ai (UQ_documents_user_folder_title, T4.6): tiêu đề thật nằm
+            // trong session và chỉ được ghi ở bước confirm / keepBoth / replace, sau khi đã kiểm tra trùng.
+            doc.setTitle(pendingTitle(uploadTitle));
             doc.setFileExtension(fileExtension);
             doc.setCloudStorageUrl(storedKey);
             doc.setFileSizeMb(Math.round(fileSizeMb * 100.0) / 100.0);
@@ -242,7 +246,7 @@ public class UploadController extends HttpServlet {
             }
 
             session.setAttribute("pendingDocumentId", newDocumentId);
-            session.setAttribute("pendingDocumentTitle", doc.getTitle());
+            session.setAttribute("pendingDocumentTitle", uploadTitle);
             session.setAttribute("pendingFileExtension", fileExtension);
 
             response.sendRedirect(request.getContextPath() + "/document_upload.jsp?step=edit&docId=" + newDocumentId);
@@ -332,7 +336,24 @@ public class UploadController extends HttpServlet {
         }
         String newCloudUrl = pendingDoc.getCloudStorageUrl();
 
-        boolean updated = dao.updateDocumentInfoForOwner(documentId, userId, newTitle, newFolderId, sharingPermission, newCloudUrl);
+        boolean updated;
+        try {
+            updated = dao.updateDocumentInfoForOwner(documentId, userId, newTitle, newFolderId, sharingPermission, newCloudUrl);
+        } catch (DuplicateNameException dup) {
+            // Có người (chính user ở tab khác) vừa tạo tài liệu cùng tên giữa lúc kiểm tra và lúc ghi: đưa về bước xử lý trùng
+            Document nowDuplicate = dao.findDuplicateByTitle(userId, newTitle, newFolderId);
+            if (nowDuplicate != null && nowDuplicate.getDocumentId() != documentId) {
+                session.setAttribute("conflictTitle", newTitle);
+                session.setAttribute("conflictFolderId", newFolderId);
+                session.setAttribute("conflictSharingPermission", sharingPermission);
+                session.setAttribute("duplicateDocId", nowDuplicate.getDocumentId());
+                response.sendRedirect(request.getContextPath() + "/document_upload.jsp?step=duplicate");
+            } else {
+                request.setAttribute("errorMessage", "Không thể cập nhật thông tin tài liệu.");
+                request.getRequestDispatcher("/document_upload.jsp").forward(request, response);
+            }
+            return;
+        }
         clearPendingSession(session);
 
         if (updated) {
@@ -396,8 +417,13 @@ public class UploadController extends HttpServlet {
             String oldKey = oldDoc.getCloudStorageUrl();
             String newKey = pendingDoc.getCloudStorageUrl();
 
-            boolean replaced = dao.replaceDocumentFileForOwner(duplicateDocId, userId, newKey, pendingDoc.getFileSizeMb(),
-                    pendingDoc.getFileExtension(), conflictTitle, conflictFolderId, conflictSharingPermission);
+            boolean replaced;
+            try {
+                replaced = dao.replaceDocumentFileForOwner(duplicateDocId, userId, newKey, pendingDoc.getFileSizeMb(),
+                        pendingDoc.getFileExtension(), conflictTitle, conflictFolderId, conflictSharingPermission);
+            } catch (DuplicateNameException dup) {
+                replaced = false; // tên đã bị chiếm giữa chừng: giữ tài liệu cũ, bỏ bản vừa tải lên (nhánh bên dưới)
+            }
 
             if (replaced) {
                 // Chỉ xóa file cũ sau khi DB đã trỏ sang file mới; dòng "pending" chỉ bị xóa khỏi DB (file đã chuyển sang tài liệu cũ).
@@ -477,9 +503,18 @@ public class UploadController extends HttpServlet {
             response.sendRedirect(request.getContextPath() + "/document_upload.jsp?error=session_expired");
             return;
         }
-        String uniqueTitle = generateUniqueTitle(dao, userId, conflictTitle, conflictFolderId, pendingDocId);
-
-        boolean updated = dao.updateDocumentInfoForOwner(pendingDocId, userId, uniqueTitle, conflictFolderId, conflictSharingPermission, pendingDoc.getCloudStorageUrl());
+        // Nếu một request khác chiếm mất "Tên (n)" giữa lúc chọn và lúc ghi (UQ_documents_user_folder_title), chọn lại tên khác
+        String uniqueTitle = null;
+        boolean updated = false;
+        for (int attempt = 0; attempt < 5 && !updated; attempt++) {
+            uniqueTitle = generateUniqueTitle(dao, userId, conflictTitle, conflictFolderId, pendingDocId);
+            try {
+                updated = dao.updateDocumentInfoForOwner(pendingDocId, userId, uniqueTitle, conflictFolderId, conflictSharingPermission, pendingDoc.getCloudStorageUrl());
+                break;
+            } catch (DuplicateNameException dup) {
+                LOG.log(Level.WARNING, "keepBoth: title taken meanwhile docId={0}, retrying", pendingDocId);
+            }
+        }
         clearPendingSession(session);
         clearDuplicateSession(session);
 
@@ -541,6 +576,13 @@ public class UploadController extends HttpServlet {
     /** null (thư mục gốc) luôn hợp lệ; id khác phải thuộc về userId. */
     private boolean isFolderUsable(Integer folderId, int userId) {
         return folderId == null || new FolderDAO().isOwnedBy(folderId, userId);
+    }
+
+    /** Tiêu đề tạm, duy nhất, của dòng đang chờ xác nhận (vừa vặn cột title NVARCHAR(255)). */
+    static String pendingTitle(String title) {
+        String suffix = " [đang tải lên " + java.util.UUID.randomUUID().toString().substring(0, 8) + "]";
+        String base = title.length() > 255 - suffix.length() ? title.substring(0, 255 - suffix.length()) : title;
+        return base + suffix;
     }
 
     private String stripExtension(String fileName) {

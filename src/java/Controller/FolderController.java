@@ -3,6 +3,7 @@ package Controller;
 import Model.DTO.Document;
 import Model.DAO.DocumentDAO;
 import Model.DTO.Folder;
+import Model.DAO.DuplicateNameException;
 import Model.DAO.FolderDAO;
 import Utils.FileStorage;
 import javax.servlet.ServletException;
@@ -82,7 +83,14 @@ public class FolderController extends HttpServlet {
 
                     // Khởi tạo thực thể Folder truyền đủ tham số parentFolderId
                     Folder newFolder = new Folder(0, userId, parentFolderId, cleanFolderName, "PRIVATE", LocalDateTime.now());
-                    boolean success = folderDao.createFolder(newFolder);
+                    boolean success;
+                    try {
+                        success = folderDao.createFolder(newFolder);
+                    } catch (DuplicateNameException dup) {
+                        // Hai yêu cầu cùng tên đến cùng lúc: ràng buộc UQ_folders_user_parent_name chỉ cho một cái qua (T4.6)
+                        response.sendRedirect(redirectUrl + "&error=folder_exists");
+                        return;
+                    }
 
                     if (success) {
                         response.sendRedirect(redirectUrl + "&folderSuccess=created");
@@ -184,7 +192,14 @@ public class FolderController extends HttpServlet {
                     return;
                 }
 
-                boolean updated = folderDao.updateFolderInfo(folderId, userId, newName, newParentId, sharingPermission);
+                boolean updated;
+                String updateError = "Không thể cập nhật thông tin thư mục.";
+                try {
+                    updated = folderDao.updateFolderInfo(folderId, userId, newName, newParentId, sharingPermission);
+                } catch (DuplicateNameException dup) {
+                    updated = false;
+                    updateError = "Đã có thư mục cùng tên trong vị trí này.";
+                }
 
                 if (updated) {
                     String redirectUrl = "/FolderController?action=viewFolder";
@@ -193,7 +208,7 @@ public class FolderController extends HttpServlet {
                     }
                     response.sendRedirect(request.getContextPath() + redirectUrl + "&folderSuccess=updated");
                 } else {
-                    request.setAttribute("errorMessage", "Không thể cập nhật thông tin thư mục.");
+                    request.setAttribute("errorMessage", updateError);
                     request.getRequestDispatcher("/FolderController?action=editFolder&folderId=" + folderId).forward(request, response);
                 }
             }

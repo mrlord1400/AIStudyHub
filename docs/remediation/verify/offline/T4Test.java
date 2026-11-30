@@ -388,7 +388,87 @@ public class T4Test {
         Db.check("T4.7 controller: adminDeleteReport removes the report and its 5 points", r.summary().contains("adminReportList")
                 && Db.count("SELECT COUNT(*) FROM documents WHERE document_id=? AND total_report_score=0 AND is_flagged=FALSE", doc2) == 1 && Db.count("SELECT COUNT(*) FROM document_reports WHERE report_id=?", myRep) == 0);
 
+        // ================= T4.6 uniqueness constraints =================
+        int n1 = Db.user("namer", "STUDENT");
+        int n2 = Db.user("other_namer", "STUDENT");
+        Controller.FolderController fcn = Http.init(new Controller.FolderController());
+        List<String> creates = parallel(6, () -> Http.call(fcn, "POST", Http.params("action", "createFolder", "folderName", "Math"), n1, "STUDENT").summary());
+        long okFolders = 0;
+        long dupFolders = 0;
+        for (String s : creates) {
+            okFolders += s.contains("folderSuccess=created") ? 1 : 0;
+            dupFolders += s.contains("error=folder_exists") ? 1 : 0;
+        }
+        Db.check("T4.6 the same root folder name created 6 times at once -> one wins, five get the friendly folder_exists message",
+                okFolders == 1 && dupFolders == 5 && Db.count("SELECT COUNT(*) FROM folders WHERE user_id=? AND folder_name='Math'", n1) == 1);
+        int math = (int) Db.count("SELECT folder_id FROM folders WHERE user_id=? AND folder_name='Math'", n1);
+        List<String> sub = parallel(6, () -> Http.call(fcn, "POST", Http.params("action", "createFolder", "folderName", "Algebra", "currentFolderId", "" + math), n1, "STUDENT").summary());
+        Db.check("T4.6 same for a nested folder", Db.count("SELECT COUNT(*) FROM folders WHERE user_id=? AND parent_folder_id=? AND folder_name='Algebra'", n1, math) == 1);
+        r = Http.call(fcn, "POST", Http.params("action", "createFolder", "folderName", "Algebra"), n1, "STUDENT");
+        Db.check("T4.6 the same name under a different parent is allowed", r.summary().contains("folderSuccess=created"));
+        r = Http.call(fcn, "POST", Http.params("action", "createFolder", "folderName", "Math"), n2, "STUDENT");
+        Db.check("T4.6 another user may use the same name", r.summary().contains("folderSuccess=created"));
+        // rename / move into a clash: the constraint answers where there used to be no check at all
+        r = Http.call(fcn, "POST", Http.params("action", "createFolder", "folderName", "Physics"), n1, "STUDENT");
+        int phys = (int) Db.count("SELECT folder_id FROM folders WHERE user_id=? AND folder_name='Physics'", n1);
+        r = Http.call(fcn, "POST", Http.params("action", "updateFolder", "folderId", "" + phys, "folderName", "Math", "sharingPermission", "PRIVATE"), n1, "STUDENT");
+        Db.check("T4.6 renaming a folder onto an existing sibling name is refused with a clear message and changes nothing",
+                r.requestAttrs.get("errorMessage") != null && String.valueOf(r.requestAttrs.get("errorMessage")).contains("cùng tên")
+                && Db.count("SELECT COUNT(*) FROM folders WHERE folder_id=? AND folder_name='Physics'", phys) == 1);
+
+        // documents
+        Controller.DocumentController dcn = Http.init(new Controller.DocumentController());
+        int d1 = insertDocRow(n1, null, "Notes");
+        int d2 = insertDocRow(n1, null, "Notes 2");
+        r = Http.call(dcn, "POST", Http.params("action", "updateDoc", "docId", "" + d2, "title", "Notes", "sharingPermission", "PRIVATE"), n1, "STUDENT");
+        Db.check("T4.6 renaming a document onto a title that exists in the same folder is refused (message), nothing changes",
+                r.requestAttrs.get("errorMessage") != null && String.valueOf(r.requestAttrs.get("errorMessage")).contains("cùng tên")
+                && Db.count("SELECT COUNT(*) FROM documents WHERE document_id=? AND title='Notes 2'", d2) == 1);
+        boolean dupThrown = false;
+        try {
+            new Model.DAO.DocumentDAO().updateDocumentInfoForOwner(d2, n1, "Notes", null, "PRIVATE", "k");
+        } catch (Model.DAO.DuplicateNameException e) {
+            dupThrown = true;
+        }
+        Db.check("T4.6 the DAO reports the clash as DuplicateNameException", dupThrown);
+        r = Http.call(dcn, "POST", Http.params("action", "updateDoc", "docId", "" + d2, "title", "Notes", "folderId", "" + math, "sharingPermission", "PRIVATE"), n1, "STUDENT");
+        Db.check("T4.6 the same title in another folder is fine", r.redirect != null && r.redirect.contains("updateSuccess=1"));
+        boolean rawDup = false;
+        try {
+            Db.exec("INSERT INTO documents (user_id, folder_id, title, file_extension, cloud_storage_url, file_size_mb) VALUES (?, NULL, 'Notes', 'pdf', 'x', 1)", n1);
+        } catch (java.sql.SQLException e) {
+            rawDup = Utils.DbErrors.isDuplicateKey(e);
+        }
+        Db.check("T4.6 the database itself refuses a second ROOT document with the same title (NULL folder counts as equal)", rawDup && Db.count("SELECT COUNT(*) FROM documents WHERE user_id=? AND folder_id IS NULL AND title='Notes'", n1) == 1);
+        Db.check("T4.6 DbErrors recognises SQL Server 2601 / 2627 and SQLState 23505, not other errors",
+                Utils.DbErrors.isDuplicateKey(new java.sql.SQLException("x", "S0001", 2601)) && Utils.DbErrors.isDuplicateKey(new java.sql.SQLException("x", "23000", 2627))
+                && Utils.DbErrors.isDuplicateKey(new java.sql.SQLException("x", "23505", 0)) && !Utils.DbErrors.isDuplicateKey(new java.sql.SQLException("x", "22003", 8115)));
+
+        // friendships: A->B and B->A cannot both exist, also under a race
+        Model.DAO.FriendshipDAO fdao = new Model.DAO.FriendshipDAO();
+        int f1 = Db.user("fa", "STUDENT");
+        int f2 = Db.user("fb", "STUDENT");
+        Db.check("T4.6 A->B is created", fdao.createFriendship(new Model.DTO.Friendship(f1, f2, "PENDING")));
+        Db.check("T4.6 the reverse B->A is refused by the pre-check", !fdao.createFriendship(new Model.DTO.Friendship(f2, f1, "PENDING")));
+        boolean rawRev = false;
+        try {
+            Db.exec("INSERT INTO friendships (requester_id, addressee_id, status) VALUES (?, ?, 'PENDING')", f2, f1);
+        } catch (java.sql.SQLException e) {
+            rawRev = Utils.DbErrors.isDuplicateKey(e);
+        }
+        Db.check("T4.6 ... and, bypassing the pre-check, by the database constraint", rawRev && Db.count("SELECT COUNT(*) FROM friendships WHERE (requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?)", f1, f2, f2, f1) == 1);
+        int f3 = Db.user("fc", "STUDENT");
+        int f4 = Db.user("fd", "STUDENT");
+        List<Boolean> both = parallelFor(java.util.Arrays.asList(0, 1, 2, 3, 4, 5, 6, 7), i -> fdao.createFriendship(i % 2 == 0 ? new Model.DTO.Friendship(f3, f4, "PENDING") : new Model.DTO.Friendship(f4, f3, "PENDING")));
+        Db.check("T4.6 eight crossing requests between two users -> exactly one row", countOf(both, true) == 1 && Db.count("SELECT COUNT(*) FROM friendships WHERE (requester_id=? AND addressee_id=?) OR (requester_id=? AND addressee_id=?)", f3, f4, f4, f3) == 1);
+
         Db.done();
+    }
+
+    static int insertDocRow(int owner, Integer folder, String title) throws Exception {
+        Db.exec("INSERT INTO documents (user_id, folder_id, title, file_extension, cloud_storage_url, file_size_mb, share_link_token) VALUES (?, ?, ?, 'pdf', ?, 1, ?)",
+                owner, folder, title, "k/" + java.util.UUID.randomUUID(), java.util.UUID.randomUUID().toString());
+        return (int) Db.count("SELECT MAX(document_id) FROM documents");
     }
 
     interface Fn<A, B> {

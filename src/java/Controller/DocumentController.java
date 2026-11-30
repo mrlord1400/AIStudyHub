@@ -2,6 +2,7 @@ package Controller;
 
 import Model.DTO.Document;
 import Model.DAO.DocumentDAO;
+import Model.DAO.DuplicateNameException;
 import Model.DTO.Folder;
 import Model.DAO.FolderDAO;
 import Model.DTO.User;
@@ -195,8 +196,16 @@ public class DocumentController extends HttpServlet {
                     return;
                 }
 
-                boolean updated = dao.updateDocumentInfoForOwner(docId, userId, newTitle, folderId, sharingPerm,
-                        existingDoc.getCloudStorageUrl());
+                boolean updated;
+                String updateFailure = "Không thể cập nhật. Vui lòng thử lại.";
+                try {
+                    updated = dao.updateDocumentInfoForOwner(docId, userId, newTitle, folderId, sharingPerm,
+                            existingDoc.getCloudStorageUrl());
+                } catch (DuplicateNameException dup) {
+                    // UQ_documents_user_folder_title (T4.6): đổi tên/chuyển vào nơi đã có tài liệu cùng tên
+                    updated = false;
+                    updateFailure = "Đã có tài liệu cùng tên trong thư mục này.";
+                }
 
                 if (updated) {
                     // 🔥 MỚI: nếu bị chặn do suspended, đá về kèm cảnh báo thay vì báo thành công bình thường
@@ -206,7 +215,7 @@ public class DocumentController extends HttpServlet {
                         response.sendRedirect(request.getContextPath() + "/user_dashboard.jsp?updateSuccess=1");
                     }
                 } else {
-                    request.setAttribute("errorMessage", "Không thể cập nhật. Vui lòng thử lại.");
+                    request.setAttribute("errorMessage", updateFailure);
                     request.getRequestDispatcher("/MainController?action=editDoc&docId=" + docId).forward(request, response);
                 }
 

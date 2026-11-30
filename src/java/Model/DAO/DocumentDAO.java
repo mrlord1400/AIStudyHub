@@ -99,6 +99,9 @@ public class DocumentDAO {
 
             return ps.executeUpdate() == 1;
         } catch (SQLException e) {
+            if (Utils.DbErrors.isDuplicateKey(e)) {
+                throw new DuplicateNameException("document title already exists in this folder", e);
+            }
             System.err.println("[DocumentDAO] updateDocumentInfoForOwner failed: " + e.getMessage());
             e.printStackTrace();
         }
@@ -148,6 +151,9 @@ public class DocumentDAO {
             return ps.executeUpdate() == 1;
 
         } catch (SQLException e) {
+            if (Utils.DbErrors.isDuplicateKey(e)) {
+                throw new DuplicateNameException("document title already exists in this folder", e);
+            }
             System.err.println("[DocumentDAO] replaceDocumentFileForOwner failed: " + e.getMessage());
             e.printStackTrace();
         }
