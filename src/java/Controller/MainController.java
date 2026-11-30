@@ -9,9 +9,13 @@ import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 @WebServlet(name = "MainController", urlPatterns = {"/MainController"})
 public class MainController extends HttpServlet {
+
+    private static final Logger LOG = Logger.getLogger(MainController.class.getName());
 
     private static final String LOGIN_PAGE = "login.jsp";
     private static final String AUTH_CONTROLLER = "AuthController";
@@ -140,7 +144,7 @@ public class MainController extends HttpServlet {
                 }
             }
         } catch (Exception e) {
-            System.out.println("[MainController Error] " + e.getMessage());
+            LOG.log(Level.SEVERE, "routing failed action=" + action, e);
         } finally {
             request.getRequestDispatcher(url).forward(request, response);
         }

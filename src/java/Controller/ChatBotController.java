@@ -30,9 +30,13 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 @WebServlet(name = "ChatBotController", urlPatterns = {"/ChatBotController"})
 public class ChatBotController extends HttpServlet {
+
+    private static final Logger LOG = Logger.getLogger(ChatBotController.class.getName());
 
     private GeminiService geminiService;
     private ChatMessageDAO chatMessageDAO;
@@ -294,20 +298,20 @@ public class ChatBotController extends HttpServlet {
                     aiResponse = geminiService.getGeminiResponse(chatHistory);
                     
                 } else {
-                    System.err.println("[ChatBotController] AI response không đúng format: " + trimmedResponse.substring(0, Math.min(50, trimmedResponse.length())));
+                    LOG.log(Level.WARNING, "AI response not in the expected format length={0}", trimmedResponse.length());
                     finalResponse = aiResponse;
                     break;
                 }
             }
 
             if (finalResponse == null) {
-                System.err.println("[ChatBotController] AI loop vượt quá " + MAX_AI_LOOP + " lần.");
+                LOG.log(Level.WARNING, "AI loop exceeded {0} rounds", MAX_AI_LOOP);
                 finalResponse = "Xin lỗi, hệ thống AI đang gặp sự cố xử lý. Vui lòng thử lại sau.";
             }
 
             boolean isBotMsgSaved = chatMessageDAO.createBotMessage(finalResponse, sessionId);
             if (!isBotMsgSaved) {
-                System.err.println("[Cảnh báo] Trả lời AI thành công nhưng lỗi lưu CSDL!");
+                LOG.log(Level.SEVERE, "AI answer was produced but could not be saved sessionId={0}", sessionId);
             }
 
             // GẮN ID THẬT VÀO CUSTOM HEADER TRƯỚC KHI FLUSH TEXT ĐỂ JS BẮT ĐƯỢC
@@ -323,7 +327,7 @@ public class ChatBotController extends HttpServlet {
             out.print("ID Phiên trò chuyện không hợp lệ.");
         } catch (Exception e) {
             refundIfReserved(promptReserved, userId);
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "chat request failed userId=" + userId, e);
             response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR); 
             out.print("Đã xảy ra lỗi hệ thống từ máy chủ AI: " + e.getMessage());
         }
@@ -335,7 +339,7 @@ public class ChatBotController extends HttpServlet {
             try {
                 userDAO.refundAiPrompt(userId);
             } catch (RuntimeException refundError) {
-                System.err.println("[ChatBotController] refund failed userId=" + userId);
+                LOG.log(Level.SEVERE, "AI prompt refund failed userId=" + userId, refundError);
             }
         }
     }

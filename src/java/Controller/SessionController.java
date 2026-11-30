@@ -20,9 +20,13 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 @WebServlet(name = "SessionController", urlPatterns = {"/SessionController"})
 public class SessionController extends HttpServlet {
+
+    private static final Logger LOG = Logger.getLogger(SessionController.class.getName());
 
     protected void processRequest(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
@@ -73,8 +77,7 @@ public class SessionController extends HttpServlet {
                     break;
             }
         } catch (Exception e) {
-            System.err.println("[SessionController Error] " + e.getMessage());
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "chat session request failed", e);
             response.sendRedirect(request.getContextPath() + "/login.jsp?error=system_error");
         }
     }

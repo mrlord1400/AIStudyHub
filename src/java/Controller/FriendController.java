@@ -12,9 +12,13 @@ import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 import java.io.IOException;
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 @WebServlet(name = "FriendController", urlPatterns = {"/FriendController"})
 public class FriendController extends HttpServlet {
+
+    private static final Logger LOG = Logger.getLogger(FriendController.class.getName());
 
     private static final java.util.Set<String> RETURN_PATHS = new java.util.HashSet<String>(
             java.util.Arrays.asList("friendList", "pendingList", "blockedList"));
@@ -177,7 +181,7 @@ public class FriendController extends HttpServlet {
             }
 
         } catch (Exception e) {
-            System.err.println("[FriendController Error] " + e.getMessage());
+            LOG.log(Level.SEVERE, "friend request failed", e);
             response.sendRedirect(request.getContextPath() + "/user_dashboard.jsp?error=system_error");
         }
     }
