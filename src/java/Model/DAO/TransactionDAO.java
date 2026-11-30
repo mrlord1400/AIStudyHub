@@ -49,12 +49,10 @@ public class TransactionDAO {
             return ps.executeUpdate() > 0;
 
         } catch (SQLException e) {
-            System.out.println("[TransactionDAO.createTransaction] " + e.getMessage());
+            throw new DataAccessException("TransactionDAO.createTransaction failed", e);
         } finally {
             DBUtils.closeConnection(conn);
         }
-
-        return false;
     }
 
     public List<Transaction> getTransactionsByUserId(int userId) {
@@ -81,7 +79,7 @@ public class TransactionDAO {
             }
 
         } catch (SQLException e) {
-            System.out.println("[TransactionDAO.getTransactionsByUserId] " + e.getMessage());
+            throw new DataAccessException("TransactionDAO.getTransactionsByUserId failed", e);
         } finally {
             DBUtils.closeConnection(conn);
         }
@@ -117,7 +115,7 @@ public class TransactionDAO {
             }
 
         } catch (SQLException e) {
-            System.out.println("[TransactionDAO.getAllTransactions] " + e.getMessage());
+            throw new DataAccessException("TransactionDAO.getAllTransactions failed", e);
         } finally {
             DBUtils.closeConnection(conn);
         }
@@ -147,7 +145,7 @@ public class TransactionDAO {
             }
 
         } catch (SQLException e) {
-            System.out.println("[TransactionDAO.getTransactionById] " + e.getMessage());
+            throw new DataAccessException("TransactionDAO.getTransactionById failed", e);
         } finally {
             DBUtils.closeConnection(conn);
         }
