@@ -2,12 +2,16 @@ package Controller;
 
 import Model.DTO.Subscription;
 import Model.DAO.SubscriptionDAO;
+import Model.Service.AuditLog;
 import Utils.Access;
+import Utils.AuditActions;
 import Utils.Validation;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
@@ -86,10 +90,26 @@ public class SystemConfigController extends HttpServlet {
         List<Subscription> toSave = parseAndValidate(request, dao.getAllSubscriptions());
         if (toSave == null) {
             request.setAttribute("errorMessage", "Dữ liệu cấu hình không hợp lệ. Không có thay đổi nào được lưu.");
-        } else if (dao.updateSubscriptions(toSave)) {
-            request.setAttribute("successMessage", "Đã cập nhật cấu hình hệ thống thành công!");
         } else {
-            request.setAttribute("errorMessage", "Có lỗi xảy ra khi lưu cấu hình!");
+            boolean saved = dao.updateSubscriptions(toSave);
+            // Nhật ký kiểm toán (T5.6): giá trị MỚI của từng gói
+            Map<String, Object> tiers = new LinkedHashMap<String, Object>();
+            for (Subscription sub : toSave) {
+                Map<String, Object> values = new LinkedHashMap<String, Object>();
+                values.put("maxStorageMb", sub.getMaxStorageMb());
+                values.put("aiPromptLimitPerDay", sub.getAiPromptLimitPerDay());
+                values.put("price", sub.getPrice());
+                values.put("totalStorageMb", sub.getTotalStorageMb());
+                tiers.put(String.valueOf(sub.getTierId()), values);
+            }
+            Map<String, Object> meta = new LinkedHashMap<String, Object>();
+            meta.put("tiers", tiers);
+            AuditLog.record(Access.currentUserId(request), AuditActions.TIER_CONFIG_UPDATE, AuditActions.T_SUBSCRIPTION, null, saved, meta);
+            if (saved) {
+                request.setAttribute("successMessage", "Đã cập nhật cấu hình hệ thống thành công!");
+            } else {
+                request.setAttribute("errorMessage", "Có lỗi xảy ra khi lưu cấu hình!");
+            }
         }
 
         List<Subscription> subList = dao.getAllSubscriptions();

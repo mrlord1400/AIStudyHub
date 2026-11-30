@@ -66,11 +66,231 @@ public class T5Test {
             errorPages();
             databaseDown();
             jsonEndpoints();
+            auditTrail();
         } finally {
             Web.stop();
             System.setErr(realErr);
         }
         Db.done();
+    }
+
+    // ------------------------------------------------------------------ T5.6
+    static long auditRows() throws Exception {
+        return Db.count("SELECT COUNT(*) FROM audit_log");
+    }
+
+    /** The newest audit row as "action|target_type|target_id|outcome|actor|request_id|metadata". */
+    static String lastAudit() throws Exception {
+        return Db.str("SELECT TOP 1 action || '|' || COALESCE(target_type,'') || '|' || COALESCE(target_id,'') || '|' || outcome || '|' || COALESCE(CAST(actor_user_id AS VARCHAR),'') "
+                + "|| '|' || COALESCE(request_id,'') || '|' || COALESCE(metadata,'') FROM audit_log ORDER BY audit_id DESC");
+    }
+
+    static void auditTrail() throws Exception {
+        System.setProperty("STORAGE_DIR", java.nio.file.Files.createTempDirectory("t5-storage").toString());
+        String hash = Utils.PasswordUtil.hashPassword("Passw0rd!");
+        int admin = Db.user("t5admin", "ADMIN");
+        Db.exec("UPDATE users SET password_hash = ? WHERE user_id = ?", hash, admin);
+        Web.forgetCookies();
+        check("admin logs in", Web.login("t5admin@x.com", "Passw0rd!").status == 302, "");
+        String token = Web.csrf("/AdminController?action=listUsers");
+        check("(the admin page carries a CSRF token)", token != null && !token.isEmpty(), "");
+        Map<String, String> h = header("X-CSRF-Token", token);
+        h.put("X-Request-Id", "trace-audit-0001");
+
+        // the schema default: a row that forgets its outcome is a FAILED one
+        Db.exec("INSERT INTO audit_log (action) VALUES ('DEFAULT_CHECK')");
+        check("outcome defaults to FAILED", "FAILED".equals(Db.str("SELECT outcome FROM audit_log WHERE action = 'DEFAULT_CHECK'")), "");
+        Db.exec("DELETE FROM audit_log");
+
+        // ---- user create / update / ban / delete
+        long before = auditRows();
+        Web.Resp r = Web.post("/AdminController", "action=createUser&username=t5victim&email=t5victim%40x.com&password=" + Web.enc("Passw0rd!x") + "&role=student", h);
+        long victim = Db.count("SELECT user_id FROM users WHERE email = 't5victim@x.com'");
+        String row = lastAudit();
+        check("create user: exactly one row, USER_CREATE SUCCESS on the new id, by the admin, with the request id",
+                r.status == 302 && auditRows() == before + 1 && row.startsWith("USER_CREATE|USER|" + victim + "|SUCCESS|" + admin + "|trace-audit-0001|"), r.status + " " + row);
+        check("... and the metadata holds no e-mail address, name or password", !row.contains("t5victim") && !row.contains("Passw0rd"), row);
+
+        before = auditRows();
+        r = Web.post("/AdminController", "action=createUser&username=t5victim2&email=t5victim%40x.com&password=" + Web.enc("Passw0rd!x") + "&role=student", h);
+        check("create user with a taken e-mail: still redirects with create_failed, exactly one FAILED row",
+                r.location != null && r.location.contains("error=create_failed") && auditRows() == before + 1 && lastAudit().startsWith("USER_CREATE|USER||FAILED|"), r.location + " " + lastAudit());
+
+        String base = "action=updateUser&user_id=" + victim + "&newUsername=t5victim&newEmail=t5victim%40x.com&newRole=STUDENT&newStatus=ACTIVE&newBalance=0&newTierId=2";
+        before = auditRows();
+        Web.post("/AdminController", base.replace("newBalance=0", "newBalance=750"), h);
+        row = lastAudit();
+        check("edit the balance: one BALANCE_EDIT row with old->new", auditRows() == before + 1 && row.startsWith("BALANCE_EDIT|USER|" + victim + "|SUCCESS|" + admin + "|") && row.contains("0->750"), row);
+
+        before = auditRows();
+        Web.post("/AdminController", base.replace("newRole=STUDENT", "newRole=ADMIN").replace("newBalance=0", "newBalance=750"), h);
+        row = lastAudit();
+        check("promote to admin: one USER_ROLE_CHANGE row", auditRows() == before + 1 && row.startsWith("USER_ROLE_CHANGE|USER|" + victim + "|SUCCESS|") && row.contains("STUDENT->ADMIN"), row);
+
+        before = auditRows();
+        Web.post("/AdminController", base.replace("newStatus=ACTIVE", "newStatus=SUSPENDED").replace("newBalance=0", "newBalance=750"), h);
+        row = lastAudit();
+        check("suspend: one USER_SUSPEND row", auditRows() == before + 1 && row.startsWith("USER_SUSPEND|USER|" + victim + "|SUCCESS|") && row.contains("ACTIVE->SUSPENDED"), row);
+
+        before = auditRows();
+        Web.post("/AdminController", base.replace("newStatus=ACTIVE", "newStatus=BANNED").replace("newBalance=0", "newBalance=750"), h);
+        row = lastAudit();
+        check("ban: one USER_BAN row", auditRows() == before + 1 && row.startsWith("USER_BAN|USER|" + victim + "|SUCCESS|") && row.contains("SUSPENDED->BANNED"), row);
+
+        before = auditRows();
+        Web.post("/AdminController", base.replace("newStatus=ACTIVE", "newStatus=ACTIVE").replace("newBalance=0", "newBalance=750"), h);
+        check("reactivate: one USER_REACTIVATE row", auditRows() == before + 1 && lastAudit().startsWith("USER_REACTIVATE|USER|" + victim + "|SUCCESS|"), lastAudit());
+
+        before = auditRows();
+        r = Web.post("/AdminController", base.replace("newEmail=t5victim%40x.com", "newEmail=t5admin%40x.com").replace("newBalance=0", "newBalance=750"), h);
+        check("update onto another account's e-mail: update_failed banner, one FAILED row, nothing written",
+                r.location != null && r.location.contains("error=update_failed") && auditRows() == before + 1 && lastAudit().contains("|FAILED|") && lastAudit().contains("update_failed")
+                && "t5victim@x.com".equals(Db.str("SELECT email FROM users WHERE user_id = " + victim)), r.location + " " + lastAudit());
+
+        before = auditRows();
+        Web.post("/AdminController", "action=updateUser&user_id=999999&newUsername=nobody&newEmail=nobody%40x.com&newRole=STUDENT&newStatus=ACTIVE&newBalance=0&newTierId=2", h);
+        check("update of a user that does not exist: one FAILED row", auditRows() == before + 1 && lastAudit().startsWith("USER_UPDATE|USER|999999|FAILED|"), lastAudit());
+
+        before = auditRows();
+        Web.post("/AdminController", "action=updateUser&user_id=" + victim + "&newUsername=bad%3Cname&newEmail=x&newRole=STUDENT&newStatus=ACTIVE&newBalance=0&newTierId=2", h);
+        check("a request rejected by validation attempts nothing and writes no row", auditRows() == before, "");
+
+        before = auditRows();
+        Web.post("/AdminController", "action=deleteUser&user_id=" + victim, h);
+        check("delete user: one USER_DELETE SUCCESS row and the user is gone",
+                auditRows() == before + 1 && lastAudit().startsWith("USER_DELETE|USER|" + victim + "|SUCCESS|" + admin + "|") && Db.count("SELECT COUNT(*) FROM users WHERE user_id = " + victim) == 0, lastAudit());
+        before = auditRows();
+        Web.post("/AdminController", "action=deleteUser&user_id=" + victim, h);
+        check("deleting it again: one FAILED row", auditRows() == before + 1 && lastAudit().startsWith("USER_DELETE|USER|" + victim + "|FAILED|"), lastAudit());
+        before = auditRows();
+        Web.post("/AdminController", "action=deleteUser&user_id=" + admin, h);
+        check("an admin deleting themself is refused up front: no row", auditRows() == before, "");
+
+        // ---- transactions
+        int payer = Db.user("t5payer", "STUDENT");
+        Db.exec("INSERT INTO transactions (user_id, amount, type, status) VALUES (?, 100, 'DEPOSIT', 'PENDING')", payer);
+        Db.exec("INSERT INTO transactions (user_id, amount, type, status) VALUES (?, 50, 'DEPOSIT', 'PENDING')", payer);
+        Db.exec("INSERT INTO transactions (user_id, amount, type, status) VALUES (?, 25, 'DEPOSIT', 'PENDING')", payer);
+        long tx1 = Db.count("SELECT MIN(transaction_id) FROM transactions WHERE user_id = ?", payer);
+        long tx2 = tx1 + 1;
+        long tx3 = tx1 + 2;
+        String T = "/TransactionController";
+        before = auditRows();
+        Web.post(T, "action=adminUpdateTransaction&transactionId=" + tx1 + "&newStatus=SUCCESS", h);
+        row = lastAudit();
+        check("approve: one TRANSACTION_APPROVE SUCCESS row, balance credited once",
+                auditRows() == before + 1 && row.startsWith("TRANSACTION_APPROVE|TRANSACTION|" + tx1 + "|SUCCESS|" + admin + "|") && Db.count("SELECT balance FROM users WHERE user_id = ?", payer) == 100, row);
+        before = auditRows();
+        r = Web.post(T, "action=adminUpdateTransaction&transactionId=" + tx1 + "&newStatus=SUCCESS", h);
+        row = lastAudit();
+        check("approving again: already_completed, one FAILED row, balance unchanged",
+                r.location.contains("error=already_completed") && auditRows() == before + 1 && row.startsWith("TRANSACTION_APPROVE|TRANSACTION|" + tx1 + "|FAILED|") && row.contains("ALREADY_COMPLETED")
+                && Db.count("SELECT balance FROM users WHERE user_id = ?", payer) == 100, r.location + " " + row);
+        before = auditRows();
+        Web.post(T, "action=adminUpdateTransaction&transactionId=" + tx2 + "&newStatus=CANCELLED", h);
+        check("cancel: one TRANSACTION_CANCEL row", auditRows() == before + 1 && lastAudit().startsWith("TRANSACTION_CANCEL|TRANSACTION|" + tx2 + "|SUCCESS|"), lastAudit());
+        before = auditRows();
+        Web.post(T, "action=adminUpdateTransaction&transactionId=" + tx3 + "&newStatus=PROCESSING", h);
+        check("processing: one TRANSACTION_PROCESSING row", auditRows() == before + 1 && lastAudit().startsWith("TRANSACTION_PROCESSING|TRANSACTION|" + tx3 + "|SUCCESS|"), lastAudit());
+
+        // ---- tier configuration
+        before = auditRows();
+        String tiers = "tierId=1&maxStorage_1=0&aiLimit_1=3&price_1=0&totalStorage_1=0&tierId=2&maxStorage_2=50&aiLimit_2=10&price_2=0&totalStorage_2=5120&tierId=3&maxStorage_3=100&aiLimit_3=100&price_3=99000&totalStorage_3=51200";
+        r = Web.post("/admin/system-config", tiers, h);
+        row = lastAudit();
+        check("tier config saved: one TIER_CONFIG_UPDATE SUCCESS row with the new values", r.status == 200 && auditRows() == before + 1 && row.startsWith("TIER_CONFIG_UPDATE|SUBSCRIPTION||SUCCESS|" + admin + "|") && row.contains("99000"), r.status + " " + row);
+        before = auditRows();
+        Web.post("/admin/system-config", tiers.replace("aiLimit_2=10", "aiLimit_2=-4"), h);
+        check("an invalid tier config is rejected as a whole: no row", auditRows() == before, "");
+
+        // ---- report reasons
+        before = auditRows();
+        String R = "/ReportConfigController";
+        r = Web.post(R, "action=reportConfigAdd&reasonCode=T5REASON&severityLevel=LOW&baseScore=1&autoFlagThreshold=5&description=x", h);
+        check("add reason: one REPORT_REASON_CREATE SUCCESS row", auditRows() == before + 1 && lastAudit().startsWith("REPORT_REASON_CREATE|REPORT_REASON|T5REASON|SUCCESS|" + admin + "|"), r.status + " " + lastAudit());
+        before = auditRows();
+        r = Web.post(R, "action=reportConfigAdd&reasonCode=T5REASON&severityLevel=LOW&baseScore=1&autoFlagThreshold=5&description=x", h);
+        check("add the same code again: duplicate_reason banner, one FAILED row (no error page)",
+                r.status == 302 && r.location.contains("error=duplicate_reason") && auditRows() == before + 1 && lastAudit().startsWith("REPORT_REASON_CREATE|REPORT_REASON|T5REASON|FAILED|"), r.status + " " + r.location + " " + lastAudit());
+        before = auditRows();
+        Web.post(R, "action=reportConfigUpdate&reasonCode=T5REASON&severityLevel=HIGH&baseScore=3&autoFlagThreshold=5&description=x", h);
+        check("update reason: one REPORT_REASON_UPDATE row with the new severity", auditRows() == before + 1 && lastAudit().startsWith("REPORT_REASON_UPDATE|REPORT_REASON|T5REASON|SUCCESS|") && lastAudit().contains("HIGH"), lastAudit());
+        // a reason that reports use cannot be deleted: FAILED row and a banner, not an error page.
+        // The real schema has this foreign key; the shared H2 copy omits it (T31Test stores hostile reason codes), so add it here.
+        Db.exec("ALTER TABLE document_reports ADD FOREIGN KEY (reason_code) REFERENCES report_reason_configs(reason_code)");
+        Db.exec("INSERT INTO documents (user_id, title, file_extension, cloud_storage_url, file_size_mb, sharing_permission, share_link_token) VALUES (?, 't5 reported', 'pdf', 'x/z.pdf', 1, 'PUBLIC', 'tok-t5-reported')", payer);
+        long reportedDoc = Db.count("SELECT MAX(document_id) FROM documents");
+        Db.exec("INSERT INTO document_reports (document_id, reporter_id, reason_code) VALUES (?, ?, 'T5REASON')", reportedDoc, admin);
+        before = auditRows();
+        r = Web.post(R, "action=reportConfigDelete&reasonCode=T5REASON", h);
+        check("deleting a reason that reports still use: delete_failed banner, one FAILED row, the reason is still there",
+                r.status == 302 && r.location.contains("error=delete_failed") && auditRows() == before + 1 && lastAudit().startsWith("REPORT_REASON_DELETE|REPORT_REASON|T5REASON|FAILED|")
+                && Db.count("SELECT COUNT(*) FROM report_reason_configs WHERE reason_code = 'T5REASON'") == 1, r.status + " " + r.location + " " + lastAudit());
+        Db.exec("DELETE FROM document_reports WHERE document_id = ?", reportedDoc);
+        before = auditRows();
+        Web.post(R, "action=reportConfigDelete&reasonCode=T5REASON", h);
+        check("delete reason: one REPORT_REASON_DELETE SUCCESS row", auditRows() == before + 1 && lastAudit().startsWith("REPORT_REASON_DELETE|REPORT_REASON|T5REASON|SUCCESS|"), lastAudit());
+
+        // ---- admin document delete
+        before = auditRows();
+        Web.post("/AdminReportController", "action=adminDeleteDocument&documentId=" + reportedDoc, h);
+        row = lastAudit();
+        check("admin deletes a document: one ADMIN_DOCUMENT_DELETE SUCCESS row naming the owner",
+                auditRows() == before + 1 && row.startsWith("ADMIN_DOCUMENT_DELETE|DOCUMENT|" + reportedDoc + "|SUCCESS|" + admin + "|") && row.contains("\"ownerUserId\":" + payer), row);
+
+        // ---- Premium purchase and renewal
+        int buyer = Db.user("t5buyer", "STUDENT");
+        Db.exec("UPDATE users SET password_hash = ?, balance = 250000 WHERE user_id = ?", hash, buyer);
+        Web.forgetCookies();
+        check("buyer logs in", Web.login("t5buyer@x.com", "Passw0rd!").status == 302, "");
+        Map<String, String> bh = header("X-CSRF-Token", Web.csrf("/FolderController?action=viewFolder"));
+        before = auditRows();
+        r = Web.post(T, "action=buyPremium", bh);
+        row = lastAudit();
+        check("buy Premium: one PREMIUM_PURCHASE SUCCESS row by the buyer", r.status == 302 && auditRows() == before + 1 && row.startsWith("PREMIUM_PURCHASE|USER|" + buyer + "|SUCCESS|" + buyer + "|"), r.status + " " + row);
+        before = auditRows();
+        r = Web.post(T, "action=buyPremium", bh);
+        row = lastAudit();
+        check("the second click: refused, one FAILED row with the reason, nothing charged twice",
+                auditRows() == before + 1 && row.startsWith("PREMIUM_PURCHASE|USER|" + buyer + "|FAILED|") && row.contains("ALREADY_PREMIUM") && Db.count("SELECT balance FROM users WHERE user_id = ?", buyer) == 250000 - 99000, row);
+        Web.forgetCookies();
+
+        Model.Service.PremiumService premium = new Model.Service.PremiumService();
+        Db.exec("UPDATE users SET expires_at = DATEADD(DAY, -1, CURRENT_TIMESTAMP) WHERE user_id = ?", buyer);
+        before = auditRows();
+        premium.renew(buyer);
+        row = lastAudit();
+        check("scheduler renewal: one PREMIUM_RENEW SUCCESS row with no actor and source=scheduler",
+                auditRows() == before + 1 && row.startsWith("PREMIUM_RENEW|USER|" + buyer + "|SUCCESS||") && row.contains("scheduler"), row);
+        before = auditRows();
+        premium.renew(buyer);
+        check("renewing a user who is not due writes nothing", auditRows() == before, "");
+        Db.exec("UPDATE users SET expires_at = DATEADD(DAY, -1, CURRENT_TIMESTAMP), balance = 5 WHERE user_id = ?", buyer);
+        before = auditRows();
+        premium.renew(buyer);
+        check("renewal with too little balance: one FAILED row with the reason", auditRows() == before + 1 && lastAudit().startsWith("PREMIUM_RENEW|USER|" + buyer + "|FAILED||") && lastAudit().contains("INSUFFICIENT_BALANCE"), lastAudit());
+
+        // ---- a broken audit table must not break the action (and must be logged)
+        Web.forgetCookies();
+        Web.login("t5admin@x.com", "Passw0rd!");
+        Map<String, String> ah = header("X-CSRF-Token", Web.csrf("/AdminController?action=listUsers"));
+        ah.put("X-Request-Id", "trace-audit-0002");
+        Db.exec("ALTER TABLE audit_log RENAME TO audit_log_hidden");
+        try {
+            r = Web.post("/AdminController", "action=createUser&username=t5after&email=t5after%40x.com&password=" + Web.enc("Passw0rd!x") + "&role=student", ah);
+        } finally {
+            Db.exec("ALTER TABLE audit_log_hidden RENAME TO audit_log");
+        }
+        check("with the audit table gone the admin action still succeeds", r.status == 302 && !r.location.contains("error") && Db.count("SELECT COUNT(*) FROM users WHERE email = 't5after@x.com'") == 1, r.status + " " + r.location);
+        String lg = logText();
+        boolean logged = false;
+        for (String line : lg.split("\\R")) {
+            if (line.contains("[trace-audit-0002]") && line.contains("SEVERE") && line.contains("audit write failed action=USER_CREATE")) {
+                logged = true;
+            }
+        }
+        check("... and the failed audit write is logged at SEVERE with the request id", logged, "");
+        Web.forgetCookies();
     }
 
     // ------------------------------------------------------------------ T5.5

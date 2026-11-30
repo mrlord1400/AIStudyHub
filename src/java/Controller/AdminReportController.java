@@ -5,7 +5,9 @@ import Model.DAO.DocumentDAO;
 import Model.DTO.Report;
 import Model.DTO.Document;
 import Model.Service.ReportService;
+import Model.Service.AuditLog;
 import Utils.Access;
+import Utils.AuditActions;
 import Utils.Validation;
 import Utils.Errors;
 
@@ -15,7 +17,9 @@ import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @WebServlet(name = "AdminReportController", urlPatterns = {"/AdminReportController"})
 public class AdminReportController extends HttpServlet {
@@ -92,6 +96,13 @@ public class AdminReportController extends HttpServlet {
                 int documentId = Integer.parseInt(request.getParameter("documentId"));
                 Document toDelete = docDao.findById(documentId);
                 boolean isDeleted = docDao.deleteDocumentAndDependencies(documentId);
+
+                Map<String, Object> auditMeta = new LinkedHashMap<String, Object>();
+                if (toDelete != null) {
+                    auditMeta.put("ownerUserId", toDelete.getUserId());
+                    auditMeta.put("wasFlagged", toDelete.isFlagged());
+                }
+                AuditLog.record(Access.currentUserId(request), AuditActions.ADMIN_DOCUMENT_DELETE, AuditActions.T_DOCUMENT, documentId, isDeleted, auditMeta);
 
                 if (isDeleted) {
                     // Chỉ xóa file vật lý sau khi DB đã xóa thành công (như DocumentController.deleteDoc)

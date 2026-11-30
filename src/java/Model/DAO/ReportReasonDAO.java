@@ -95,6 +95,9 @@ public class ReportReasonDAO {
                 return ps.executeUpdate() > 0;
             }
         } catch (SQLException e) {
+            if (Utils.DbErrors.isDuplicateKey(e)) {
+                return false;   // mã lý do đã tồn tại
+            }
             throw new DataAccessException("ReportReasonDAO.createReportReason failed", e);
         } finally {
             DBUtils.closeConnection(conn);
@@ -115,6 +118,9 @@ public class ReportReasonDAO {
                 return ps.executeUpdate() > 0;
             }
         } catch (SQLException e) {
+            if (Utils.DbErrors.isForeignKeyViolation(e)) {
+                return false;   // còn báo cáo đang dùng lý do này
+            }
             throw new DataAccessException("ReportReasonDAO.deleteReportReason failed", e);
         } finally {
             DBUtils.closeConnection(conn);

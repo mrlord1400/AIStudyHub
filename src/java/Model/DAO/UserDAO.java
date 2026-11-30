@@ -158,6 +158,9 @@ public class UserDAO {
             return updated;
 
         } catch (SQLException e) {
+            if (Utils.DbErrors.isDuplicateKey(e)) {
+                return false;   // email của người khác (UNIQUE): không cập nhật được
+            }
             throw new DataAccessException("UserDAO.updateUser failed", e);
         } finally {
 
@@ -177,6 +180,9 @@ public class UserDAO {
             ps.setInt(3, userId);
             return ps.executeUpdate() == 1;
         } catch (SQLException e) {
+            if (Utils.DbErrors.isDuplicateKey(e)) {
+                return false;   // email của người khác (UNIQUE): không cập nhật được
+            }
             throw new DataAccessException("UserDAO.updateProfile failed", e);
         }
     }

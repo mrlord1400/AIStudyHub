@@ -573,8 +573,13 @@ public class DocumentDAO {
                     ps.setInt(1, userId);
                     ps.setInt(2, documentId);
                     ps.executeUpdate();
+                    updateDocumentBookmarkCount(conn, documentId, 1);
+                } catch (SQLException dup) {
+                    // Hai lần bấm gần như cùng lúc: yêu cầu kia đã thêm bookmark này (UQ_user_document), trạng thái đã đúng
+                    if (!Utils.DbErrors.isDuplicateKey(dup)) {
+                        throw dup;
+                    }
                 }
-                updateDocumentBookmarkCount(conn, documentId, 1);
                 isNowBookmarked = true;
             }
         } catch (SQLException e) {

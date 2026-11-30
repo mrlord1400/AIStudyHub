@@ -4,7 +4,9 @@ import Model.DTO.Transaction;
 import Model.DAO.TransactionDAO;
 import Model.Service.PremiumService;
 import Model.Service.WalletService;
+import Model.Service.AuditLog;
 import Utils.Access;
+import Utils.AuditActions;
 import Utils.Errors;
 import Utils.AppConfig;
 import Utils.Validation;
@@ -16,7 +18,9 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 import java.io.IOException;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -181,6 +185,16 @@ public class TransactionController extends HttpServlet {
         }
 
         WalletService.Outcome outcome = walletService.updateStatus(transactionIdParsed, newStatus);
+
+        Map<String, Object> meta = new LinkedHashMap<String, Object>();
+        meta.put("newStatus", newStatus);
+        if (outcome != WalletService.Outcome.OK) {
+            meta.put("result", outcome.name());
+        }
+        AuditLog.record(Access.currentUserId(request),
+                "SUCCESS".equals(newStatus) ? AuditActions.TRANSACTION_APPROVE
+                        : "CANCELLED".equals(newStatus) ? AuditActions.TRANSACTION_CANCEL : AuditActions.TRANSACTION_PROCESSING,
+                AuditActions.T_TRANSACTION, transactionIdParsed, outcome == WalletService.Outcome.OK, meta);
 
         String target = "/MainController?action=adminListTransactions";
         switch (outcome) {
