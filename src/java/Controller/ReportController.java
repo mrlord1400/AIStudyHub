@@ -1,12 +1,10 @@
 package Controller;
 
 import Model.DAO.ReportDAO;
-import Model.DAO.ReportReasonDAO;
 import Model.DAO.DocumentDAO;
 import Model.DTO.Report;
-import Model.DTO.ReportReason;
-import Model.DTO.Document;
 import Model.Service.DocumentAccess;
+import Model.Service.ReportService;
 import Utils.Access;
 
 import javax.servlet.ServletException;
@@ -21,6 +19,7 @@ import java.io.IOException;
 public class ReportController extends HttpServlet {
 
     private final DocumentAccess documentAccess = new DocumentAccess();
+    private final ReportService reportService = new ReportService();
 
     protected void processRequest(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
@@ -44,7 +43,6 @@ public class ReportController extends HttpServlet {
         }
 
         ReportDAO reportDao = new ReportDAO();
-        ReportReasonDAO reasonDao = new ReportReasonDAO();
         DocumentDAO docDao = new DocumentDAO();
 
         try {
@@ -100,97 +98,30 @@ public class ReportController extends HttpServlet {
                 newReport.setDetails(details);
                 newReport.setStatus("PENDING");
 
-                // 2. Lưu trữ bản ghi báo cáo xuống Database
-                boolean isCreated = reportDao.createReport(newReport);
+                // Lưu báo cáo và cộng điểm/cờ cho tài liệu trong MỘT transaction (T4.7)
+                ReportService.Result created = reportService.createReport(newReport);
 
-                if (isCreated) {
-                    // 3. Lấy cấu hình cấu trúc điểm vi phạm dựa theo reasonCode
-                    ReportReason reasonConfig = reasonDao.getReasonByCode(reasonCode);
-                    double reasonBaseScore = reasonConfig.getBaseScore();
-                    double autoFlagThreshold = reasonConfig.getAutoFlagThreshold();
-
-                    // 4. Tìm kiếm thực thể tài liệu (Document) liên quan để tính điểm tích lũy
-                    Document doc = docDao.findById(documentId);
-
-                    if (doc != null) {
-                        double currentTotalScore = doc.getTotalReportScore();
-                        double updatedScore = currentTotalScore + reasonBaseScore;
-                        doc.setTotalReportScore(updatedScore);
-                        
-                        // 🔥 ĐÃ FIX LỖI Ở ĐÂY: Dùng updatedScore (điểm sau khi cộng) và thêm dấu =
-                        // 5. Tính toán & cập nhật trạng thái cờ cảnh báo (Flag Check)
-                        if (updatedScore >= autoFlagThreshold) {
-                            doc.setIsFlagged(true);
-                        } else {
-                            doc.setIsFlagged(false);
-                        }
-                        
-                        boolean isDocUpdated = docDao.updateReportMetrics(doc.getDocumentId(), doc.getTotalReportScore(), doc.isFlagged());
-                        System.out.println("[ReportController] Cập nhật điểm tài liệu thành công? " + isDocUpdated
-                                + " | Điểm mới: " + doc.getTotalReportScore() + " | Bị ẩn/cắm cờ: " + doc.isFlagged());
-                    }
-
-                    // 6. Đóng gói Report hiện tại vào Request Scope và forward/redirect về màn hình quản lý file
+                if (created == ReportService.Result.OK) {
+                    // Đóng gói Report hiện tại vào Request Scope và forward về màn hình quản lý file
                     request.setAttribute("report", newReport);
                     request.getRequestDispatcher("/FileExplore.jsp").forward(request, response);
                 } else {
                     response.sendRedirect(request.getContextPath() + "/FileExplore.jsp?error=create_report_failed");
                 }
             } else if ("updateReport".equals(action)) {
-                // 🔥 CASE HANDING: CẬP NHẬT BÁO CÁO ĐANG PENDING
+                // CẬP NHẬT BÁO CÁO ĐANG PENDING của chính người dùng (T4.7: đổi lý do và chỉnh điểm trong một transaction)
                 int reportId = Integer.parseInt(request.getParameter("reportId"));
                 int documentId = Integer.parseInt(request.getParameter("documentId"));
                 String newReasonCode = request.getParameter("reasonCode");
                 String newDetails = request.getParameter("details");
 
-                // 1. Lấy thông tin báo cáo cũ từ DB trước khi cập nhật để tính toán lại điểm
-                Report oldReport = reportDao.getReportByUserAndDoc(userId, documentId);
+                ReportService.Result updated = reportService.changeReason(reportId, userId, documentId, newReasonCode, newDetails);
 
-                if (oldReport != null && oldReport.getReportId() == reportId) {
-                    String oldReasonCode = oldReport.getReasonCode();
-
-                    // Chuẩn bị đối tượng cập nhật
-                    oldReport.setReasonCode(newReasonCode);
-                    oldReport.setDetails(newDetails);
-
-                    // 2. Thực thi cập nhật bảng document_reports
-                    boolean isUpdated = reportDao.updateReport(oldReport);
-
-                    if (isUpdated) {
-                        // 3. Tính toán lại Metrics điểm phạt của Document
-                        Document doc = docDao.findById(documentId);
-                        if (doc != null) {
-                            // Lấy điểm cấu hình cũ và mới
-                            ReportReason oldReasonConfig = reasonDao.getReasonByCode(oldReasonCode);
-                            ReportReason newReasonConfig = reasonDao.getReasonByCode(newReasonCode);
-
-                            double oldScoreWeight = (oldReasonConfig != null) ? oldReasonConfig.getBaseScore() : 0.0;
-                            double newScoreWeight = (newReasonConfig != null) ? newReasonConfig.getBaseScore() : 0.0;
-                            double autoFlagThreshold = (newReasonConfig != null) ? newReasonConfig.getAutoFlagThreshold() : 0.0;
-
-                            // Công thức hoàn trả điểm cũ và áp cấu trúc điểm phạt mới
-                            double recalculatedScore = doc.getTotalReportScore() - oldScoreWeight + newScoreWeight;
-                            if (recalculatedScore < 0) {
-                                recalculatedScore = 0.0; // Failsafe hạ sàn điểm
-                            }
-                            doc.setTotalReportScore(recalculatedScore);
-
-                            // Kiểm tra lại ngưỡng cắm cờ sau khi hoàn điểm
-                            if (recalculatedScore >= autoFlagThreshold) {
-                                doc.setIsFlagged(true);
-                            } else {
-                                doc.setIsFlagged(false);
-                            }
-
-                            // 4. Lưu trực tiếp điểm số đã tính toán lại xuống DB
-                            docDao.updateReportMetrics(doc.getDocumentId(), doc.getTotalReportScore(), doc.isFlagged());
-                        }
-
-                        // Đóng gói trả về view thành công
-                        request.setAttribute("report", oldReport);
-                        request.getRequestDispatcher("/FileExplore.jsp?success=report_updated").forward(request, response);
-                        return;
-                    }
+                if (updated == ReportService.Result.OK) {
+                    Report updatedReport = reportDao.getReportByUserAndDoc(userId, documentId);
+                    request.setAttribute("report", updatedReport);
+                    request.getRequestDispatcher("/FileExplore.jsp?success=report_updated").forward(request, response);
+                    return;
                 }
                 response.sendRedirect(request.getContextPath() + "/FileExplore.jsp?error=update_report_failed");
             }

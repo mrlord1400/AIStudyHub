@@ -2,10 +2,9 @@ package Controller;
 
 import Model.DAO.ReportDAO;
 import Model.DAO.DocumentDAO;
-import Model.DAO.ReportReasonDAO;
 import Model.DTO.Report;
 import Model.DTO.Document;
-import Model.DTO.ReportReason;
+import Model.Service.ReportService;
 import Utils.Access;
 import Utils.Validation;
 
@@ -21,6 +20,8 @@ import java.util.List;
 public class AdminReportController extends HttpServlet {
 
     private static final java.util.logging.Logger LOG = java.util.logging.Logger.getLogger(AdminReportController.class.getName());
+
+    private final ReportService reportService = new ReportService();
 
     protected void processRequest(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
@@ -81,47 +82,8 @@ public class AdminReportController extends HttpServlet {
                 int reportId = Integer.parseInt(request.getParameter("reportId"));
                 int documentId = Integer.parseInt(request.getParameter("documentId"));
 
-                // Lấy thông tin report trước khi xóa để lấy mã lỗi (reason code)
-                Report targetReport = null;
-                List<Report> reps = reportDao.getReportList(documentId);
-                for (Report r : reps) {
-                    if (r.getReportId() == reportId) {
-                        targetReport = r;
-                        break;
-                    }
-                }
-
-                if (targetReport != null) {
-                    ReportReasonDAO reasonDao = new ReportReasonDAO();
-                    ReportReason reason = reasonDao.getReasonByCode(targetReport.getReasonCode());
-                    double scoreToDeduct = (reason != null) ? reason.getBaseScore() : 0.0;
-                    double autoFlagThreshold = (reason != null) ? reason.getAutoFlagThreshold() : 999.0;
-
-                    // Thực hiện xóa report
-                    boolean isDeleted = reportDao.deleteReport(targetReport);
-                    
-                    if (isDeleted) {
-                        // Cập nhật và trừ điểm lại cho Document
-                        Document doc = docDao.findById(documentId);
-                        if (doc != null) {
-                            double newScore = doc.getTotalReportScore() - scoreToDeduct;
-                            if (newScore < 0) {
-                                newScore = 0.0;
-                            }
-                            doc.setTotalReportScore(newScore);
-
-                            // Cập nhật lại cờ vi phạm (Flag)
-                            if (newScore >= autoFlagThreshold && newScore > 0) {
-                                doc.setIsFlagged(true);
-                            } else {
-                                doc.setIsFlagged(false);
-                            }
-
-                            // Lưu điểm số mới xuống Database
-                            docDao.updateReportMetrics(doc.getDocumentId(), doc.getTotalReportScore(), doc.isFlagged());
-                        }
-                    }
-                }
+                // Xóa report và hoàn điểm cho tài liệu trong MỘT transaction (T4.7); điểm trừ trong SQL, không đọc-sửa-ghi
+                reportService.adminDeleteReport(reportId, documentId);
 
                 response.sendRedirect(request.getContextPath() + "/MainController?action=adminReportList&documentId=" + documentId);
 

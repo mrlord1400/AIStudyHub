@@ -614,24 +614,35 @@ public class DocumentDAO {
     }
 
     /**
-     * Cập nhật điểm tích lũy báo cáo vi phạm và trạng thái cắm cờ của tài liệu.
-     * Sử dụng trong luồng xử lý createReport khi tính toán lại điểm phạt.
+     * Cộng (delta &gt; 0) hoặc trừ (delta &lt; 0) điểm báo cáo của tài liệu và tính lại cờ ngay trong SQL (T4.7, F-75):
+     * không đọc-sửa-ghi trong Java, nên 10 người báo cáo cùng lúc cộng đúng tổng điểm. Điểm luôn nằm trong [0, 999.99]
+     * (cột DECIMAL(5,2)). Cờ: điểm mới &gt;= ngưỡng (và &gt; 0).
+     *
+     * @param keepFlag true khi thêm báo cáo: một báo cáo mới không bao giờ gỡ cờ đang có (điểm chỉ tăng)
+     * @return true nếu tài liệu tồn tại
      */
-    public boolean updateReportMetrics(int documentId, double totalReportScore, boolean isFlagged) {
-        String sql = "UPDATE documents SET total_report_score = ?, is_flagged = ?, updated_at = ? WHERE document_id = ?";
-
-        try ( Connection conn = DBUtils.getConnection();  PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setDouble(1, totalReportScore);
-            ps.setBoolean(2, isFlagged);
-            ps.setTimestamp(3, java.sql.Timestamp.valueOf(LocalDateTime.now()));
-            ps.setInt(4, documentId);
-
-            return ps.executeUpdate() > 0;
-        } catch (SQLException e) {
-            System.err.println("[DocumentDAO] updateReportMetrics failed: " + e.getMessage());
-            e.printStackTrace();
+    public boolean applyReportScoreDelta(Connection conn, int documentId, double delta, double flagThreshold, boolean keepFlag) throws SQLException {
+        String score = "(CASE WHEN total_report_score + ? < 0 THEN 0 WHEN total_report_score + ? > 999.99 THEN 999.99 ELSE total_report_score + ? END)";
+        String flag = keepFlag
+                ? "CASE WHEN " + score + " >= ? AND " + score + " > 0 THEN 1 ELSE is_flagged END"
+                : "CASE WHEN " + score + " >= ? AND " + score + " > 0 THEN 1 ELSE 0 END";
+        String sql = "UPDATE documents SET total_report_score = " + score + ", is_flagged = " + flag + ", updated_at = ? WHERE document_id = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            int i = 1;
+            for (int k = 0; k < 3; k++) {
+                ps.setDouble(i++, delta);
+            }
+            for (int k = 0; k < 3; k++) {
+                ps.setDouble(i++, delta);
+            }
+            ps.setDouble(i++, flagThreshold);
+            for (int k = 0; k < 3; k++) {
+                ps.setDouble(i++, delta);
+            }
+            ps.setTimestamp(i++, java.sql.Timestamp.valueOf(LocalDateTime.now()));
+            ps.setInt(i, documentId);
+            return ps.executeUpdate() == 1;
         }
-        return false;
     }
 
     public List<Document> getPublicDocumentsForAdmin() {
