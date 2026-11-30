@@ -49,12 +49,16 @@ src/java/
     CsrfFilter.java          POST needs the session token (403), GET on a mutating action = 405 (T3.2); runs last
   Listener/AppStartupListener.java   seeds dev test users only when DEV_SEED_TEST_USERS=true (T0.3)
   Listener/ConfigValidationListener.java   logs which required config keys are present/missing (T0.2)
-  Model/DAO/              12 DAOs, plain JDBC
+  Model/DAO/              12 DAOs, plain JDBC (+ `DataAccessException`, `DuplicateNameException`)
   Model/DTO/              10 POJOs
-  Model/Service/SubscriptionRenewalService.java
+  Model/Service/SubscriptionRenewalService.java   scheduler passes (warnings, renew-or-downgrade); renewals go through PremiumService
+  Model/Service/Tx.java             the one place that owns commit/rollback for a service (T4.1)
+  Model/Service/WalletService.java  deposit approval: conditional status change + credit in one transaction (T4.2)
+  Model/Service/PremiumService.java purchase / renew Premium atomically (T4.3)
+  Model/Service/ReportService.java  report create/change/delete + document score and flag in one transaction (T4.7)
   Model/Service/DocumentAccess.java   canView / canEdit: the one place that decides document visibility (T1.3)
   Utils/                  AppConfig, Access (who is calling), FileStorage + FileTypes (where uploads live, allowed types, T2), StorageMigration (one-off CLI, T2.2), AccessRules (public/admin/authenticated path lists), Html (`esc`, output escaping for scriptlets, T3.1),
-                          Validation (whitelists, ranged numbers), Csrf (token + the list of mutating actions), RateLimiter + AuthLimits (login/OTP limits), DBUtils, PasswordUtil, EmailUtil, GeminiService,
+                          Validation (whitelists, ranged numbers incl. `parseLongInRange`), DbErrors (`isDuplicateKey`, T4.6), Csrf (token + the list of mutating actions), RateLimiter + AuthLimits (login/OTP limits), DBUtils, PasswordUtil, EmailUtil, GeminiService,
                           LinkUtil, SubscriptionScheduler
 web/
   js/security.js          escapeHtml + renderMarkdown (DOMPurify) for pages that build HTML in the browser; loaded by pages as T3.1b-d convert them (none yet after T3.1a); public in AccessRules
@@ -111,14 +115,14 @@ Reviewed in T1.8 (2026-11-27). "Path gate" is `AuthFilter`/`AccessRules`. "In-co
 | | `viewPage`, `editDoc`, `updateDoc`, `deleteDoc`, `updatePermission` | authenticated | ✅ owner only (`canEdit`) + SQL `AND user_id = ?` (`*ForOwner` DAO methods); file deleted only after the DB delete matched 1 row; foreign `folderId` rejected. |
 | `UploadController` (multipart, 100 MB) | `upload`, `confirm`, `replace`, `keepBoth`, `cancel` | authenticated | ✅ ids come from the session wizard, DB writes are owner-scoped, `folderId` must be the caller's. ✅ (T2) file saved to `STORAGE_DIR/<uid>/<uuid>.<ext>`, extension allow-list + magic bytes, per-file cap from the tier. ⚠ total-quota literal: T6.4 |
 | `FolderController` | `createFolder`, `deleteFolder`, `viewFolder`, `editFolder`, `updateFolder` | authenticated | ✅ DAO SQL owner-scoped; parent/current/edit folder ids must be the caller's (T1.6); a folder cannot be its own parent. ⚠ deeper cycles (A under its own descendant): not prevented |
-| `ChatBotController` | POST message (text/plain) | authenticated (401 text) | ✅ session must belong to the caller before quota/storage; `VIEW/<id>` uses `canView`; `GETLINK/<id>` needs an owned folder. ⚠ quota race, error text, Gemini hardening: T4.5, T5.3, T6.2 |
+| `ChatBotController` | POST message (text/plain) | authenticated (401 text) | ✅ session must belong to the caller before quota/storage; `VIEW/<id>` uses `canView`; `GETLINK/<id>` needs an owned folder; the daily quota is one conditional UPDATE and is refunded when the answer fails (T4.5). ⚠ error text, Gemini hardening: T5.3, T6.2 |
 | `SessionController` | `chatMain`, `createSession`, `viewSession`, `deleteSession` | authenticated | ✅ owner-checked (as before) |
 | | `updateSessionName`, `pinSession`, `deleteMessagesFrom`, `findSessionByName` (JSON) | authenticated (401 JSON) | ✅ SQL scoped to the session owner (messages via sub-select); not-yours = 404. ⚠ JSON envelope/status codes: T5.5 |
 | `SearchController` | search own docs/folders | authenticated | ✅ both queries filter `user_id`. ⚠ LIKE wildcards: T6.5 |
 | `FriendController` | `createFriendship`, `updateFriendshipStatus`, `deleteFriendship`, lists, `findUserByEmail` | authenticated | ✅ state machine in SQL (`acceptRequest` addressee-only on PENDING; `block` never overwrites a block; BLOCKED rows deletable only by the blocker); reverse-duplicate request refused; `returnPath` whitelisted. ⚠ DB-level unique for the pair: T4.6 |
-| `ReportController` | `report`, `createReport`, `updateReport` | authenticated | ✅ reporting needs `canView`; one PENDING report per user per document; update scoped to the reporter. ⚠ score recalculation is read-modify-write: T4.7 |
-| `TransactionController` | `createTransaction`, `listTransactions`, `buyPremium` | authenticated | ✅ `listTransactions` scoped to the caller. ⚠ type/amount unvalidated, balance races, non-atomic Premium: T4.1-T4.4 |
-| | `adminListTransactions`, `adminUpdateTransaction` | **admin** (any `admin*` action on this URL) | ✅ also `Access.isAdmin`; status whitelist `PROCESSING/SUCCESS/CANCELLED`. ⚠ double approval: T4.2 |
+| `ReportController` | `report`, `createReport`, `updateReport` | authenticated | ✅ reporting needs `canView`; one PENDING report per user per document (also under a race); update scoped to the reporter; score/flag changed in SQL inside the report's transaction (`ReportService`, T4.7) |
+| `TransactionController` | `createTransaction`, `listTransactions`, `buyPremium` | authenticated | ✅ `listTransactions` scoped to the caller; `createTransaction` = DEPOSIT only, integer coins in `[1, MAX_DEPOSIT]`; `buyPremium` = `PremiumService.purchase` (atomic, refused while Premium is active, no price fallback) |
+| | `adminListTransactions`, `adminUpdateTransaction` | **admin** (any `admin*` action on this URL) | ✅ also `Access.isAdmin`; status whitelist `PROCESSING/SUCCESS/CANCELLED`; `WalletService.updateStatus` makes the transition conditional and credits once |
 | `AdminController` | all (`listUsers`, `listDashboard`, `listTransactions`, `profile`, `listPublicDocs`, `adminViewDoc`, `updateAdminProfile`, `createUser`, `updateUser`, `deleteUser`) | **admin** | ✅ also `Access.isAdmin`; role/status/tier/balance/name/email/password validated; an admin cannot demote, ban or delete themself |
 | `AdminReportController` | `adminReportList`, `adminUpdateReportStatus`, `adminDeleteReport`, `adminDeleteDocument` | **admin** | ✅ also `Access.isAdmin`; status whitelisted; `adminDeleteDocument` removes the physical file after the DB delete (`Utils.FileStorage`). ⚠ mutations are GET-able: T3.2 |
 | `ReportConfigController` (`/admin/report-config`, `/ReportConfigController`) | GET `reportConfigList`; POST `reportConfigAdd/Update/Delete` | **admin** | ✅ also `Access.isAdmin`; code/severity/scores validated; delete is POST-only (GET answers 405) |
@@ -153,14 +157,14 @@ The cookie is HttpOnly, SameSite=Lax (Tomcat `CookieProcessor` in `META-INF/cont
 |---|---|
 | `subscriptions` | `tier_id` IDENTITY: **1 Guest, 2 Free, 3 Premium** (seed order). `max_storage_mb`, `ai_prompt_limit_per_day`, `price DECIMAL(10,2)`, `total_storage_mb` (Free 5120, Premium 51200) |
 | `users` | `role` CHECK GUEST/STUDENT/ADMIN; `status` CHECK ACTIVE/SUSPENDED/BANNED; `tier_id` FK, default 2; **`balance INT`**; `ai_prompts_today`, `last_prompt_reset`; `expires_at` (Premium expiry), `expiry_notified`, `downgrade_notice_pending`; `email` UNIQUE NULL |
-| `folders` | `user_id`, self-FK `parent_folder_id`, `folder_name`, `sharing_permission`. No uniqueness constraint on name |
-| `documents` | `user_id`, `folder_id`, `title`, `file_extension`, **`cloud_storage_url`** (a **storage key** `<uid>/<uuid>.<ext>` since T2; rows not yet migrated by T2.2 still hold `/AIStudyHub/uploads/...` and answer 404), `file_size_mb DECIMAL(5,2)`, `ai_parsing_status` PENDING/PROCESSING/READY/FAILED, `sharing_permission`, `share_link_token` UNIQUE, `total_report_score`, `is_flagged`, `bookmark_count`, `download_count` |
+| `folders` | `user_id`, self-FK `parent_folder_id`, `folder_name`, `sharing_permission`. `UQ_folders_user_parent_name (user_id, parent_folder_id, folder_name)` (T4.6; NULL parent counts as equal in SQL Server) |
+| `documents` | `user_id`, `folder_id`, `title`, `file_extension`, **`cloud_storage_url`** (a **storage key** `<uid>/<uuid>.<ext>` since T2; rows not yet migrated by T2.2 still hold `/AIStudyHub/uploads/...` and answer 404), `file_size_mb DECIMAL(5,2)`, `ai_parsing_status` PENDING/PROCESSING/READY/FAILED, `sharing_permission`, `share_link_token` UNIQUE, `total_report_score`, `is_flagged`, `bookmark_count`, `download_count`. `UQ_documents_user_folder_title (user_id, folder_id, title)` (T4.6): an unconfirmed upload carries the placeholder title `<name> [đang tải lên xxxxxxxx]` until confirm/keepBoth/replace |
 | `bookmarks` | `UQ_user_document (user_id, document_id)` |
 | `chat_sessions` | `session_id`, `session_name`, `user_id`, `is_pinned` |
 | `chat_messages` | `session_id`, `sender` USER/BOT, `message_content NVARCHAR(MAX)`, `display` bit (hidden system/tool messages have `display=0`) |
 | `transactions` | `amount DECIMAL(10,2)` (negative for WITHDRAW), `type` DEPOSIT/WITHDRAW, `status` PENDING/PROCESSING/SUCCESS/CANCELLED, `started_at`, `completed_at` |
 | `document_extracted_text` | one row per document (UNIQUE `document_id`), used by the chatbot |
-| `friendships` | `requester_id`, `addressee_id`, `status` PENDING/ACCEPTED/BLOCKED, `blocker_id`. `UQ_friendship(requester_id, addressee_id)` does **not** stop the reverse pair (B,A) |
+| `friendships` | `requester_id`, `addressee_id`, `status` PENDING/ACCEPTED/BLOCKED, `blocker_id`. `UQ_friendship(requester_id, addressee_id)` plus `UQ_friendships_pair` on the persisted computed `pair_low`/`pair_high` (T4.6, migration 002) stop the reverse pair (B,A) |
 | `report_reason_configs` | PK `reason_code`; `severity_level`, `base_score`, `auto_flag_threshold` |
 | `document_reports` | `document_id`, `reporter_id`, `reason_code`, `status` PENDING/REVIEWED/DISMISSED/ACTION_TAKEN, `resolved_by_admin_id` |
 
@@ -172,15 +176,15 @@ Triggers maintain `updated_at` on `users`, `documents` and `friendships`.
 |---|---|
 | `Utils.AppConfig` | All secrets/env settings: env var → system property → `~/.aistudyhub/app.properties`. `require(key)` fails closed with `Missing required config: KEY` |
 | `Utils.DBUtils` | `getConnection()` (credentials from `AppConfig`: `DB_URL`, `DB_USER`, `DB_PASSWORD`), `closeConnection()` |
-| `UserDAO` | register/login/get/update user, `updateBalance` (read-modify-write, F-20), `updatePassword(email,…)`, AI usage, premium expiry helpers, friend lists, `deleteUserAndAssociatedData` (**the one place that uses a real transaction**, a good pattern to copy), `seedTestUsers(password)` (dev only, T0.3) |
+| `UserDAO` | register/login/get/update user, `adjustBalance(conn, id, delta)` (the only way a balance changes), `updatePassword(email,…)`, `tryConsumeAiPrompt`/`refundAiPrompt`, premium helpers (`activatePremium`, `renewIfDue`, conditional `downgradeToFree`), friend lists, `deleteUserAndAssociatedData` (**the one place that uses a real transaction**, a good pattern to copy), `seedTestUsers(password)` (dev only, T0.3) |
 | `DocumentDAO` | ~780 lines: CRUD (mutations are `*ForOwner`: `updateDocumentInfoForOwner`, `updateSharingPermissionForOwner`, `replaceDocumentFileForOwner`, `deleteDocumentForOwner`; admin deletes via `deleteDocumentAndDependencies`), explore query (`getExploreDocuments`, builds ORDER BY from a whitelist, so it's safe), duplicates, bookmarks, storage totals, admin listing, `privatizePublicDocumentsByUserId` |
 | `DocumentTextDAO` | extracted text CRUD |
 | `FolderDAO` | owner-scoped CRUD, recursive CTE delete, `buildFolderTree` (text tree for the chatbot), `isOwnedBy(folderId, userId)` for ids that come from a request. `getFolderById` is **unscoped**: compare `getUserId()` or use `isOwnedBy` |
 | `ChatSessionDAO` / `ChatMessageDAO` | sessions and messages (`updateSessionNameForOwner`, `pinSessionForOwner`, `findSessionByName(userId, ...)`, `deleteMessagesFromId(msg, session, userId)` are owner-scoped); `ChatMessageDAO` also builds the **system prompt** (~line 28) and attachment messages |
 | `FriendshipDAO` | status by user pair, `areFriends`, `createFriendship` (refuses an existing pair in either direction), `acceptRequest`, `block`, guarded `deleteFriendshipByUsers` |
 | `ReportDAO`, `ReportReasonDAO` | reports and reason configs |
-| `TransactionDAO` | create, list, get, `updateTransactionStatus` (unconditional, F-21) |
-| `SubscriptionDAO` | tiers, `getPremiumPrice()` (returns <0 on failure) |
+| `TransactionDAO` | create, list, get, and the `Connection` overloads `insert`, `getById`, `transitionStatus` (conditional on PENDING/PROCESSING) used by the services |
+| `SubscriptionDAO` | tiers, `getPremiumPriceCoins` (whole coins, throws `DataAccessException` when missing: no fallback) |
 | `AdminDAO` | `getAllUsers`, `createUser` |
 | `Utils.PasswordUtil` | BCrypt hash/verify ✅ |
 | `Model.Service.RememberMeService` + `RememberTokenDAO` | remember-me issue / authenticate+rotate / forget (T3.4) |
@@ -205,7 +209,7 @@ Triggers maintain `updated_at` on `users`, `documents` and `friendships`.
 
 **Reports**: the reporter picks a `reason_code`; the document's `total_report_score += base_score`. When the score is ≥ `auto_flag_threshold`, `is_flagged = 1`. Flagged documents sort last and are hidden from others in Explore. Admins resolve reports in `AdminReportController`.
 
-**Wallet / Premium**: the user creates a DEPOSIT (PENDING). An admin sets SUCCESS → balance += amount. `buyPremium` deducts the price, sets tier 3 and `expires_at = now + 30 days`. The scheduler auto-renews or downgrades.
+**Wallet / Premium**: the user creates a DEPOSIT (PENDING, integer coins). An admin sets SUCCESS → `WalletService` flips the status conditionally and adds the amount in the same transaction. `buyPremium` → `PremiumService.purchase`: claim tier 3 (refused if already active), deduct the price, record the WITHDRAW row, all or nothing. The scheduler calls `PremiumService.renew` for expired users and downgrades when the balance is short.
 
 **Sessions**: the timeout is 30 min (`web.xml`). SessionSyncFilter refreshes role/tier/balance every 60 s and kicks banned or deleted users out.
 
@@ -221,6 +225,8 @@ Triggers maintain `updated_at` on `users`, `documents` and `friendships`.
 - `getFolderById`, `DocumentDAO.findById`, `ChatSessionDAO.getSessionById` are **unscoped lookups**. Always follow them with an ownership/`DocumentAccess` check.
 - **Files are only touched through `Utils.FileStorage`** (`resolve`/`fileOrNull`/`delete`/`deleteUserFiles`). Never build a path from `cloud_storage_url` yourself, never call `getRealPath` for uploads. Delete the DB row first and the file after (`deleteDoc`, `adminDeleteDocument`, `deleteFolder`, account deletion all do). New code that stores a file must use `FileStorage.save` and `FileTypes` (extension allow-list + `contentMatches`).
 - **Escape every value you print** (Conv §3): `<%= Utils.Html.esc(x) %>` in scriptlets, `<c:out>`/`fn:escapeXml` in EL, `data-*` attributes instead of `onclick='fn("...")'`. `T31Test` renders the admin pages with hostile data and fails on any raw payload; add the new page to it when you convert one.
+- **Money and "exactly once" changes** (Conv §8): never read a value in Java and write it back. Use `UserDAO.adjustBalance`, a conditional UPDATE and its row count, and run multi-step changes through `Model.Service.Tx`. `ReportService` locks the document row first (score update) so reports on one document queue up.
+- **Unique names** (T4.6): a DAO that writes a folder name, document title or friendship throws `DuplicateNameException` on a clash; the controller must catch it (the generic `catch (Exception)` would send the user to the system-error page). New upload code must not write the real title before `confirm`: the pending row keeps the placeholder from `UploadController.pendingTitle`.
 - Comments are a mix of Vietnamese and English. User-facing strings are Vietnamese, so keep them Vietnamese.
 - Many JSPs contain scriptlets that call DAOs directly (e.g. `user_dashboard.jsp`, `login.jsp`). Grep JSPs too when you change a DAO signature.
 - The seeded `user@gmail.com` uses tier 1 (Guest), but registration uses tier 2. The tier ids are magic numbers (F-70).

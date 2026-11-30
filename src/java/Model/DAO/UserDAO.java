@@ -118,11 +118,16 @@ public class UserDAO {
         return null; // User not found or error occurred
     }
 
+    /**
+     * Cập nhật hồ sơ do ADMIN sửa: tên, email, vai trò, trạng thái. KHÔNG ghi số dư hay gói: đó là dữ liệu mà các luồng khác
+     * (duyệt nạp, mua/gia hạn Premium) đổi song song, ghi lại giá trị đã đọc sẽ làm mất cập nhật của họ (F-20, T4.1).
+     * Số dư đổi qua adjustBalance / setBalanceIfUnchanged, gói qua setTier.
+     */
     public boolean updateUser(User user) {
 
         String sql
                 = "UPDATE users "
-                + "SET username = ?, email = ?, role = ?, status = ?, balance = ?, tier_id = ? "
+                + "SET username = ?, email = ?, role = ?, status = ? "
                 + "WHERE user_id = ?";
 
         Connection conn = null;
@@ -140,11 +145,9 @@ public class UserDAO {
             // Set the new admin-editable fields
             ps.setString(3, user.getRole());
             ps.setString(4, user.getStatus());
-            ps.setInt(5, user.getBalance());
-            ps.setInt(6, user.getTierId());
 
             // Set the WHERE condition
-            ps.setInt(7, user.getUserId());
+            ps.setInt(5, user.getUserId());
 
             boolean updated = ps.executeUpdate() > 0;
             // Khóa/cấm: mọi thiết bị đã "ghi nhớ đăng nhập" mất hiệu lực (T3.4).
@@ -163,6 +166,53 @@ public class UserDAO {
         }
 
         return false;
+    }
+
+    /**
+     * Người dùng tự sửa hồ sơ: chỉ tên và email của CHÍNH họ. Không ghi lại vai trò/trạng thái/số dư/gói đã đọc trước đó,
+     * nên một lần lưu hồ sơ không thể hoàn tác việc admin khóa tài khoản, một khoản nạp hay một lần mua Premium vừa xảy ra.
+     */
+    public boolean updateProfile(int userId, String username, String email) {
+        String sql = "UPDATE users SET username = ?, email = ? WHERE user_id = ?";
+        try ( Connection conn = DBUtils.getConnection();  PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, username);
+            ps.setString(2, email);
+            ps.setInt(3, userId);
+            return ps.executeUpdate() == 1;
+        } catch (SQLException e) {
+            System.out.println("[UserDAO.updateProfile] " + e.getMessage());
+        }
+        return false;
+    }
+
+    /**
+     * Admin đặt số dư tuyệt đối, nhưng chỉ khi số dư vẫn đúng bằng giá trị admin vừa đọc (compare-and-set): nếu một khoản
+     * nạp/mua đã đổi số dư giữa chừng thì KHÔNG ghi đè.
+     *
+     * @return true nếu đã đặt; false nếu user không còn hoặc số dư đã đổi
+     */
+    public boolean setBalanceIfUnchanged(int userId, int expectedBalance, int newBalance) {
+        String sql = "UPDATE users SET balance = ? WHERE user_id = ? AND balance = ?";
+        try ( Connection conn = DBUtils.getConnection();  PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, newBalance);
+            ps.setInt(2, userId);
+            ps.setInt(3, expectedBalance);
+            return ps.executeUpdate() == 1;
+        } catch (SQLException e) {
+            throw new DataAccessException("setBalanceIfUnchanged failed userId=" + userId, e);
+        }
+    }
+
+    /** Admin đổi gói (chỉ gọi khi giá trị khác hiện tại). */
+    public boolean setTier(int userId, int tierId) {
+        String sql = "UPDATE users SET tier_id = ? WHERE user_id = ?";
+        try ( Connection conn = DBUtils.getConnection();  PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, tierId);
+            ps.setInt(2, userId);
+            return ps.executeUpdate() == 1;
+        } catch (SQLException e) {
+            throw new DataAccessException("setTier failed userId=" + userId, e);
+        }
     }
 
     /**
@@ -264,8 +314,12 @@ public class UserDAO {
         // Xóa documents (sẽ tự động cascade xóa document_extracted_text, document_reports và bookmarks của file này)
         String deleteDocumentsSql = "DELETE FROM documents WHERE user_id = ?";
 
-        // Gỡ tham chiếu folder cha - con trước khi xóa folder để tránh lỗi Self-referencing FK
-        String updateFoldersSql = "UPDATE folders SET parent_folder_id = NULL WHERE user_id = ?";
+        // Xóa thư mục từ LÁ lên gốc (self-referencing FK). Không đặt parent_folder_id = NULL hàng loạt như trước: "Tuần 1/Ghi chú"
+        // và "Tuần 2/Ghi chú" sẽ cùng thành (user, NULL, "Ghi chú") và vi phạm UQ_folders_user_parent_name (T4.6).
+        String deleteLeafFoldersSql = "DELETE FROM folders WHERE user_id = ? AND folder_id NOT IN "
+                + "(SELECT parent_folder_id FROM folders WHERE parent_folder_id IS NOT NULL)";
+        // Chu trình (A nằm dưới con cháu của chính nó, chưa bị chặn) không có lá: gỡ cha và đặt tên bằng id (duy nhất) rồi xóa
+        String breakCyclesSql = "UPDATE folders SET parent_folder_id = NULL, folder_name = CAST(folder_id AS NVARCHAR(20)) WHERE user_id = ?";
         String deleteFoldersSql = "DELETE FROM folders WHERE user_id = ?";
 
         String deleteUserSql = "DELETE FROM users WHERE user_id = ?";
@@ -275,7 +329,7 @@ public class UserDAO {
             conn.setAutoCommit(false);
 
             try (
-                     PreparedStatement psUpdateAdmin = conn.prepareStatement(updateAdminReportsSql);  PreparedStatement psDeleteReporter = conn.prepareStatement(deleteReporterReportsSql);  PreparedStatement psFriendships = conn.prepareStatement(deleteFriendshipsSql);  PreparedStatement psBookmarks = conn.prepareStatement(deleteBookmarksSql);  PreparedStatement psTransactions = conn.prepareStatement(deleteTransactionsSql);  PreparedStatement psChat = conn.prepareStatement(deleteChatSessionsSql);  PreparedStatement psDocs = conn.prepareStatement(deleteDocumentsSql);  PreparedStatement psUpdateFolders = conn.prepareStatement(updateFoldersSql);  PreparedStatement psFolders = conn.prepareStatement(deleteFoldersSql);  PreparedStatement psUser = conn.prepareStatement(deleteUserSql)) {
+                     PreparedStatement psUpdateAdmin = conn.prepareStatement(updateAdminReportsSql);  PreparedStatement psDeleteReporter = conn.prepareStatement(deleteReporterReportsSql);  PreparedStatement psFriendships = conn.prepareStatement(deleteFriendshipsSql);  PreparedStatement psBookmarks = conn.prepareStatement(deleteBookmarksSql);  PreparedStatement psTransactions = conn.prepareStatement(deleteTransactionsSql);  PreparedStatement psChat = conn.prepareStatement(deleteChatSessionsSql);  PreparedStatement psDocs = conn.prepareStatement(deleteDocumentsSql);  PreparedStatement psLeafFolders = conn.prepareStatement(deleteLeafFoldersSql);  PreparedStatement psBreakCycles = conn.prepareStatement(breakCyclesSql);  PreparedStatement psFolders = conn.prepareStatement(deleteFoldersSql);  PreparedStatement psUser = conn.prepareStatement(deleteUserSql)) {
                 // Bước A: Xử lý các Report (Gỡ tên Admin đã xử lý & xóa report do user này tạo)
                 psUpdateAdmin.setInt(1, userId);
                 psUpdateAdmin.executeUpdate();
@@ -304,11 +358,14 @@ public class UserDAO {
                 psDocs.executeUpdate();
 
                 // Bước E: Xóa Thư mục (Folders)
-                psUpdateFolders.setInt(1, userId);
-                psUpdateFolders.executeUpdate(); // Cắt đứt quan hệ cha con giữa các folder
-
+                psLeafFolders.setInt(1, userId);
+                while (psLeafFolders.executeUpdate() > 0) {
+                    // mỗi vòng gỡ một tầng lá; dừng khi không còn lá nào
+                }
+                psBreakCycles.setInt(1, userId);
+                psBreakCycles.executeUpdate();   // chỉ còn dòng nếu có chu trình
                 psFolders.setInt(1, userId);
-                psFolders.executeUpdate();       // Xóa an toàn
+                psFolders.executeUpdate();
 
                 // Bước F: Cuối cùng, xóa User
                 psUser.setInt(1, userId);
@@ -414,53 +471,87 @@ public class UserDAO {
         return null;
     }
 
-    public boolean updateBalance(int userId, int amount) {
-        String sql
-                = "UPDATE users "
-                + "SET balance = ? "
-                + "WHERE user_id = ?";
-
-        Connection conn = null;
-
-        try {
-
-            conn = DBUtils.getConnection();
-            User user = getUserById(userId);
-            int newBalance = user.getBalance() + amount;
-            PreparedStatement ps = conn.prepareStatement(sql);
-
-            // Set the original fields
-            ps.setInt(1, newBalance);
+    /**
+     * Cộng/trừ số dư bằng MỘT câu lệnh có điều kiện (Conv §8, F-20): không đọc-sửa-ghi trong Java nên các lần gọi
+     * song song không làm mất cập nhật, và số dư không bao giờ âm.
+     *
+     * @param conn kết nối của service đang giữ transaction (người gọi commit/rollback)
+     * @return true khi đúng 1 dòng được cập nhật; false nếu user không tồn tại hoặc số dư sẽ âm
+     * @throws SQLException khi CSDL lỗi (kể cả tràn số INT) để service rollback
+     */
+    public boolean adjustBalance(Connection conn, int userId, int delta) throws SQLException {
+        String sql = "UPDATE users SET balance = balance + ? WHERE user_id = ? AND balance + ? >= 0";
+        try ( PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, delta);
             ps.setInt(2, userId);
-
-            return ps.executeUpdate() > 0;
-
-        } catch (SQLException e) {
-
-            System.out.println("[UserDAO.updateUserBalance] " + e.getMessage());
-
-        } finally {
-
-            DBUtils.closeConnection(conn);
+            ps.setInt(3, delta);
+            return ps.executeUpdate() == 1;
         }
-
-        return false;
     }
 
-    // --- HÀM MỚI: DÙNG ĐỂ CẬP NHẬT HOẶC RESET LƯỢT HỎI AI ---
-    public boolean updateAiUsage(int userId, int promptsToday, java.sql.Timestamp lastReset) {
-        String sql = "UPDATE users SET ai_prompts_today = ?, last_prompt_reset = ? WHERE user_id = ?";
-        try ( Connection conn = DBUtils.getConnection();  PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setInt(1, promptsToday);
-            ps.setTimestamp(2, lastReset);
-            ps.setInt(3, userId);
-
-            return ps.executeUpdate() > 0;
-        } catch (Exception e) {
-            System.out.println("[UserDAO.updateAiUsage] " + e.getMessage());
+    /** Như trên nhưng tự mở kết nối (một câu lệnh, tự commit). Lỗi CSDL -> DataAccessException. */
+    public boolean adjustBalance(int userId, int delta) {
+        try ( Connection conn = DBUtils.getConnection()) {
+            return adjustBalance(conn, userId, delta);
+        } catch (SQLException e) {
+            throw new DataAccessException("adjustBalance failed userId=" + userId, e);
         }
-        return false;
+    }
+
+    /**
+     * Giữ chỗ một lượt hỏi AI (F-24): tự reset bộ đếm nếu đã qua 24 giờ, rồi tăng 1 chỉ khi còn dưới giới hạn.
+     * Hai câu lệnh có điều kiện, mỗi câu nguyên tử; không đọc-sửa-ghi trong Java.
+     *
+     * @return true nếu giữ được một lượt; false nếu đã hết lượt (người gọi trả 429)
+     */
+    public boolean tryConsumeAiPrompt(int userId, int limitPerDay) {
+        String resetSql = "UPDATE users SET ai_prompts_today = 0, last_prompt_reset = GETDATE() "
+                + "WHERE user_id = ? AND (last_prompt_reset IS NULL OR last_prompt_reset <= DATEADD(HOUR, -24, GETDATE()))";
+        String takeSql = "UPDATE users SET ai_prompts_today = ai_prompts_today + 1 WHERE user_id = ? AND ai_prompts_today < ?";
+        try ( Connection conn = DBUtils.getConnection()) {
+            try ( PreparedStatement ps = conn.prepareStatement(resetSql)) {
+                ps.setInt(1, userId);
+                ps.executeUpdate();
+            }
+            try ( PreparedStatement ps = conn.prepareStatement(takeSql)) {
+                ps.setInt(1, userId);
+                ps.setInt(2, limitPerDay);
+                return ps.executeUpdate() == 1;
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("tryConsumeAiPrompt failed userId=" + userId, e);
+        }
+    }
+
+    /**
+     * Số phút còn lại tới lần reset lượt hỏi AI tiếp theo, tính bằng ĐỒNG HỒ CỦA CSDL (last_prompt_reset được ghi bằng GETDATE()),
+     * nên không lệch nếu múi giờ của Tomcat khác SQL Server. 0 nếu không có mốc reset hoặc đã quá hạn.
+     */
+    public long minutesUntilAiReset(int userId) {
+        String sql = "SELECT DATEDIFF(MINUTE, GETDATE(), DATEADD(DAY, 1, last_prompt_reset)) FROM users WHERE user_id = ?";
+        try ( Connection conn = DBUtils.getConnection();  PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, userId);
+            try ( ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    long m = rs.getLong(1);
+                    return rs.wasNull() ? 0 : Math.max(0, m);
+                }
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("minutesUntilAiReset failed userId=" + userId, e);
+        }
+        return 0;
+    }
+
+    /** Trả lại một lượt hỏi AI khi Gemini lỗi (Q-3); không bao giờ xuống dưới 0. */
+    public void refundAiPrompt(int userId) {
+        String sql = "UPDATE users SET ai_prompts_today = ai_prompts_today - 1 WHERE user_id = ? AND ai_prompts_today > 0";
+        try ( Connection conn = DBUtils.getConnection();  PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, userId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new DataAccessException("refundAiPrompt failed userId=" + userId, e);
+        }
     }
 
     /**
@@ -695,35 +786,64 @@ public class UserDAO {
         return false;
     }
 
-    /**
-     * Gia hạn premium thêm kỳ mới, reset cờ cảnh báo
-     */
-    public boolean renewPremium(int userId, Timestamp newExpiresAt) {
-        String sql = "UPDATE users SET expires_at = ?, expiry_notified = 0 WHERE user_id = ?";
-        try ( Connection conn = DBUtils.getConnection();  PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setTimestamp(1, newExpiresAt);
-            ps.setInt(2, userId);
-            return ps.executeUpdate() > 0;
-        } catch (SQLException e) {
-            System.out.println("[UserDAO.renewPremium] " + e.getMessage());
+    public boolean exists(Connection conn, int userId) throws SQLException {
+        try ( PreparedStatement ps = conn.prepareStatement("SELECT 1 FROM users WHERE user_id = ?")) {
+            ps.setInt(1, userId);
+            try ( ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
         }
-        return false;
     }
 
     /**
-     * Hạ cấp về Free do không đủ tiền gia hạn, bật cờ để FE hiển thị banner lần
-     * sau
+     * Mua Premium (F-22): chiếm gói bằng MỘT câu lệnh có điều kiện, nên hai lần bấm song song chỉ một lần thắng.
+     * Từ chối khi đang là Premium còn hạn (hoặc Premium không có ngày hết hạn, vd. admin cấp tay): D-23.
+     * Chạy trong transaction của PremiumService: nếu bước trừ tiền sau đó thất bại thì cả câu này được rollback.
+     *
+     * @return true nếu user vừa được nâng lên Premium 30 ngày; false nếu không tồn tại hoặc đã là Premium còn hạn
+     */
+    public boolean activatePremium(Connection conn, int userId, int days) throws SQLException {
+        String sql = "UPDATE users SET tier_id = 3, expires_at = DATEADD(DAY, ?, GETDATE()), expiry_notified = 0 "
+                + "WHERE user_id = ? AND NOT (ISNULL(tier_id, 0) = 3 AND (expires_at IS NULL OR expires_at > GETDATE()))";
+        try ( PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, days);
+            ps.setInt(2, userId);
+            return ps.executeUpdate() == 1;
+        }
+    }
+
+    /**
+     * Gia hạn Premium đã hết hạn (bộ lập lịch): chỉ khi user VẪN là Premium và ĐÃ đến hạn, nên hai lượt quét chồng nhau
+     * hoặc một lần user tự mua trước đó không gia hạn/trừ tiền thêm lần nữa. Reset cờ cảnh báo cho chu kỳ mới.
+     *
+     * @return true nếu đúng lần gọi này gia hạn được
+     */
+    public boolean renewIfDue(Connection conn, int userId, int days) throws SQLException {
+        String sql = "UPDATE users SET expires_at = DATEADD(DAY, ?, GETDATE()), expiry_notified = 0 "
+                + "WHERE user_id = ? AND tier_id = 3 AND expires_at IS NOT NULL AND expires_at <= GETDATE()";
+        try ( PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, days);
+            ps.setInt(2, userId);
+            return ps.executeUpdate() == 1;
+        }
+    }
+
+    /**
+     * Hạ cấp về Free do không đủ tiền gia hạn, bật cờ để FE hiển thị banner lần sau.
+     * Chỉ khi user vẫn là Premium đã đến hạn (không hạ cấp người vừa gia hạn/mua trong lúc bộ lập lịch đang chạy).
+     *
+     * @return true nếu đúng lần gọi này hạ cấp được
      */
     public boolean downgradeToFree(int userId) {
         String sql = "UPDATE users SET tier_id = 2, expires_at = NULL, expiry_notified = 0, "
-                + "downgrade_notice_pending = 1 WHERE user_id = ?";
+                + "downgrade_notice_pending = 1 "
+                + "WHERE user_id = ? AND tier_id = 3 AND expires_at IS NOT NULL AND expires_at <= GETDATE()";
         try ( Connection conn = DBUtils.getConnection();  PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, userId);
-            return ps.executeUpdate() > 0;
+            return ps.executeUpdate() == 1;
         } catch (SQLException e) {
-            System.out.println("[UserDAO.downgradeToFree] " + e.getMessage());
+            throw new DataAccessException("downgradeToFree failed userId=" + userId, e);
         }
-        return false;
     }
 
     /**

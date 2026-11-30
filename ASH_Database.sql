@@ -4,6 +4,12 @@
 -- Target: Microsoft SQL Server
 -- ==========================================
 
+-- QUOTED_IDENTIFIER / ANSI_NULLS must be ON when tables with indexed computed columns (friendships, T4.6) and their triggers are created
+-- (SSMS does this by default; with sqlcmd pass -I).
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
+GO
+
 -- Check if database exists, create if it doesn't
 IF NOT EXISTS (SELECT * FROM sys.databases WHERE name = 'ai_study_hub')
 BEGIN
@@ -84,7 +90,9 @@ CREATE TABLE folders (
     sharing_permission NVARCHAR(20) DEFAULT 'PRIVATE' CHECK (sharing_permission IN ('PRIVATE', 'FRIENDS_ONLY', 'PUBLIC')),
     created_at DATETIME2 DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
-    FOREIGN KEY (parent_folder_id) REFERENCES folders(folder_id) -- Self-referencing foreign key
+    FOREIGN KEY (parent_folder_id) REFERENCES folders(folder_id), -- Self-referencing foreign key
+    -- T4.6 (F-25): one name per parent. SQL Server treats NULL parents as equal in a unique constraint, so root folders are covered too.
+    CONSTRAINT UQ_folders_user_parent_name UNIQUE (user_id, parent_folder_id, folder_name)
 );
 GO
 
@@ -110,7 +118,9 @@ CREATE TABLE documents (
     created_at DATETIME2 DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME2 DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(user_id), -- Cascade removed to prevent multiple path errors
-    FOREIGN KEY (folder_id) REFERENCES folders(folder_id) -- Set Null removed to prevent multiple path errors
+    FOREIGN KEY (folder_id) REFERENCES folders(folder_id), -- Set Null removed to prevent multiple path errors
+    -- T4.6 (F-25): one title per folder (folder_id NULL = the root). The upload wizard parks unconfirmed uploads under a unique placeholder title.
+    CONSTRAINT UQ_documents_user_folder_title UNIQUE (user_id, folder_id, title)
 );
 GO
 
@@ -205,12 +215,16 @@ CREATE TABLE friendships (
 	blocker_id INT NULL,
     created_at DATETIME2 DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME2 DEFAULT CURRENT_TIMESTAMP,
+    -- T4.6 (F-25): the unordered pair, so (A,B) and (B,A) cannot both exist
+    pair_low  AS (CASE WHEN requester_id < addressee_id THEN requester_id ELSE addressee_id END) PERSISTED,
+    pair_high AS (CASE WHEN requester_id < addressee_id THEN addressee_id ELSE requester_id END) PERSISTED,
     
 	FOREIGN KEY (blocker_id) REFERENCES users(user_id),
     FOREIGN KEY (requester_id) REFERENCES users(user_id),
     FOREIGN KEY (addressee_id) REFERENCES users(user_id),
     
     CONSTRAINT UQ_friendship UNIQUE (requester_id, addressee_id),
+    CONSTRAINT UQ_friendships_pair UNIQUE (pair_low, pair_high),
     CONSTRAINT CHK_not_self_friend CHECK (requester_id <> addressee_id),
 	CONSTRAINT FK_friendships_blocker FOREIGN KEY (blocker_id) REFERENCES users(user_id)
 );
@@ -269,6 +283,10 @@ CREATE TABLE document_reports (
     FOREIGN KEY (reason_code) REFERENCES report_reason_configs(reason_code),
     FOREIGN KEY (resolved_by_admin_id) REFERENCES users(user_id)
 );
+GO
+
+-- T4.6: serves the "no PENDING report by this user on this document" check in ReportService.createReport
+CREATE INDEX IX_document_reports_reporter_doc ON document_reports (reporter_id, document_id, status);
 GO
 
 -- -----------------------------------------------------

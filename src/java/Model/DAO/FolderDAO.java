@@ -40,6 +40,9 @@ public class FolderDAO {
             return true;
 
         } catch (SQLException e) {
+            if (Utils.DbErrors.isDuplicateKey(e)) {
+                throw new DuplicateNameException("folder name already exists", e);
+            }
             System.err.println("[FolderDAO.createFolder] Lỗi khi tạo thư mục: " + e.getMessage());
         }
         return false;
@@ -116,6 +119,9 @@ public class FolderDAO {
             ps.setInt(5, userId);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
+            if (Utils.DbErrors.isDuplicateKey(e)) {
+                throw new DuplicateNameException("folder name already exists", e);
+            }
             System.err.println("[FolderDAO.updateFolderInfo] Lỗi cập nhật thư mục: " + e.getMessage());
         }
         return false;

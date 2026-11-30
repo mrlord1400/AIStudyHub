@@ -99,6 +99,9 @@ public class DocumentDAO {
 
             return ps.executeUpdate() == 1;
         } catch (SQLException e) {
+            if (Utils.DbErrors.isDuplicateKey(e)) {
+                throw new DuplicateNameException("document title already exists in this folder", e);
+            }
             System.err.println("[DocumentDAO] updateDocumentInfoForOwner failed: " + e.getMessage());
             e.printStackTrace();
         }
@@ -148,6 +151,9 @@ public class DocumentDAO {
             return ps.executeUpdate() == 1;
 
         } catch (SQLException e) {
+            if (Utils.DbErrors.isDuplicateKey(e)) {
+                throw new DuplicateNameException("document title already exists in this folder", e);
+            }
             System.err.println("[DocumentDAO] replaceDocumentFileForOwner failed: " + e.getMessage());
             e.printStackTrace();
         }
@@ -614,24 +620,40 @@ public class DocumentDAO {
     }
 
     /**
-     * Cập nhật điểm tích lũy báo cáo vi phạm và trạng thái cắm cờ của tài liệu.
-     * Sử dụng trong luồng xử lý createReport khi tính toán lại điểm phạt.
+     * Cộng (delta &gt; 0) hoặc trừ (delta &lt; 0) điểm báo cáo của tài liệu ngay trong SQL (T4.7, F-75): không đọc-sửa-ghi
+     * trong Java, nên 10 người báo cáo cùng lúc cộng đúng tổng điểm. Điểm luôn nằm trong [0, 999.99] (cột DECIMAL(5,2)).
+     * Câu lệnh này cũng KHÓA dòng tài liệu cho tới hết transaction, nên các thao tác báo cáo trên cùng một tài liệu xếp hàng.
+     * Cờ không đổi ở đây: gọi {@link #recomputeFlag} sau khi dòng báo cáo đã được thêm/sửa/xóa.
+     *
+     * @return true nếu tài liệu tồn tại
      */
-    public boolean updateReportMetrics(int documentId, double totalReportScore, boolean isFlagged) {
-        String sql = "UPDATE documents SET total_report_score = ?, is_flagged = ?, updated_at = ? WHERE document_id = ?";
-
-        try ( Connection conn = DBUtils.getConnection();  PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setDouble(1, totalReportScore);
-            ps.setBoolean(2, isFlagged);
-            ps.setTimestamp(3, java.sql.Timestamp.valueOf(LocalDateTime.now()));
-            ps.setInt(4, documentId);
-
-            return ps.executeUpdate() > 0;
-        } catch (SQLException e) {
-            System.err.println("[DocumentDAO] updateReportMetrics failed: " + e.getMessage());
-            e.printStackTrace();
+    public boolean applyReportScoreDelta(Connection conn, int documentId, double delta) throws SQLException {
+        String sql = "UPDATE documents SET total_report_score = "
+                + "(CASE WHEN ISNULL(total_report_score, 0) + ? < 0 THEN 0 WHEN ISNULL(total_report_score, 0) + ? > 999.99 THEN 999.99 "
+                + "ELSE ISNULL(total_report_score, 0) + ? END), updated_at = ? WHERE document_id = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setDouble(1, delta);
+            ps.setDouble(2, delta);
+            ps.setDouble(3, delta);
+            ps.setTimestamp(4, java.sql.Timestamp.valueOf(LocalDateTime.now()));
+            ps.setInt(5, documentId);
+            return ps.executeUpdate() == 1;
         }
-        return false;
+    }
+
+    /**
+     * Tính lại cờ từ các báo cáo CÒN LẠI (D-26): cắm cờ khi điểm &gt; 0 và còn ít nhất một báo cáo mà ngưỡng tự cắm cờ của lý do
+     * của nó &lt;= điểm hiện tại. Xóa/sửa một báo cáo nhẹ vì thế không gỡ cờ mà báo cáo nặng hơn vẫn đủ để giữ.
+     */
+    public void recomputeFlag(Connection conn, int documentId) throws SQLException {
+        String sql = "UPDATE documents SET is_flagged = CASE WHEN total_report_score > 0 AND EXISTS ("
+                + "SELECT 1 FROM document_reports r JOIN report_reason_configs c ON c.reason_code = r.reason_code "
+                + "WHERE r.document_id = documents.document_id AND c.auto_flag_threshold <= documents.total_report_score) THEN 1 ELSE 0 END "
+                + "WHERE document_id = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, documentId);
+            ps.executeUpdate();
+        }
     }
 
     public List<Document> getPublicDocumentsForAdmin() {

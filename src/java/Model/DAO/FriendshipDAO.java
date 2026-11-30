@@ -16,7 +16,7 @@ public class FriendshipDAO {
      */
     public boolean createFriendship(Friendship fship) {
         // Chỉ chèn khi chưa có dòng nào giữa hai user theo BẤT KỲ chiều nào (chặn cặp đảo B->A khi đã có A->B).
-        // Ràng buộc UNIQUE ở DB sẽ bổ sung ở T4.6; câu lệnh này thu hẹp khoảng race.
+        // Câu lệnh này lo thông báo thân thiện; UQ_friendships_pair (T4.6) mới là thứ chặn race.
         String sql = "INSERT INTO friendships (requester_id, addressee_id, status) "
                 + "SELECT ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM friendships "
                 + "WHERE (requester_id = ? AND addressee_id = ?) OR (requester_id = ? AND addressee_id = ?))";
@@ -48,7 +48,10 @@ public class FriendshipDAO {
             }
 
         } catch (SQLException e) {
-            System.out.println("[FriendshipDAO.createFriendship] " + e.getMessage());
+            // UQ_friendships_pair: hai yêu cầu đối xứng cùng lúc, chỉ một cái được tạo (T4.6); cái còn lại = "đã tồn tại"
+            if (!Utils.DbErrors.isDuplicateKey(e)) {
+                System.out.println("[FriendshipDAO.createFriendship] " + e.getMessage());
+            }
         } finally {
             DBUtils.closeConnection(conn);
         }

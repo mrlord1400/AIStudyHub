@@ -1,33 +1,27 @@
 package Model.Service;
 
 import Model.DAO.SubscriptionDAO;
-import Model.DAO.TransactionDAO;
 import Model.DAO.UserDAO;
-import Model.DTO.Transaction;
 import Model.DTO.User;
 import Utils.EmailUtil;
 
-import java.sql.Timestamp;
-import java.time.LocalDateTime;
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public class SubscriptionRenewalService {
 
-    private static final int RENEW_PERIOD_DAYS = 30;
+    private static final Logger LOG = Logger.getLogger(SubscriptionRenewalService.class.getName());
+
     private static final int WARNING_HOURS_BEFORE_EXPIRY = 72;
 
     private final UserDAO userDAO = new UserDAO();
-    private final TransactionDAO transactionDAO = new TransactionDAO();
     private final SubscriptionDAO subscriptionDAO = new SubscriptionDAO();
-
-    private double getPremiumPrice() {
-        double price = subscriptionDAO.getPremiumPrice();
-        return price < 0 ? 99000 : price;
-    }
+    private final PremiumService premiumService = new PremiumService();
 
     /** Gửi cảnh báo cho user Premium sắp hết hạn trong 72h mà không đủ tiền gia hạn */
     public void processExpiryWarnings() {
-        double premiumPrice = getPremiumPrice();
+        int premiumPrice = subscriptionDAO.getPremiumPriceCoins(); // không có giá dự phòng (F-23): thiếu giá -> dừng lượt quét này
         List<User> soonExpiring = userDAO.getPremiumUsersNeedingWarning(WARNING_HOURS_BEFORE_EXPIRY);
 
         for (User u : soonExpiring) {
@@ -42,37 +36,30 @@ public class SubscriptionRenewalService {
         }
     }
 
-    /** Tự động gia hạn hoặc hạ cấp các user Premium đã hết hạn */
+    /**
+     * Tự động gia hạn hoặc hạ cấp các user Premium đã hết hạn. Số dư KHÔNG đọc trước ở đây (đã cũ khi dùng):
+     * PremiumService.renew trừ tiền có điều kiện và báo INSUFFICIENT_BALANCE nếu không đủ.
+     */
     public void processExpiredSubscriptions() {
-        double premiumPrice = getPremiumPrice();
         List<User> expiredUsers = userDAO.getExpiredPremiumUsers();
 
         for (User u : expiredUsers) {
-            if (u.getBalance() >= premiumPrice) {
-                renew(u, premiumPrice);
-            } else {
-                downgrade(u);
+            try {
+                PremiumService.Result r = premiumService.renew(u.getUserId());
+                if (r == PremiumService.Result.INSUFFICIENT_BALANCE) {
+                    downgrade(u);
+                }
+                // NOT_DUE: một lượt quét khác hoặc chính user đã gia hạn/hạ cấp, không làm gì
+            } catch (RuntimeException e) {
+                // Một user lỗi không được chặn các user còn lại; lượt quét sau sẽ thử lại (renew đã rollback)
+                LOG.log(Level.SEVERE, "renewal failed userId=" + u.getUserId(), e);
             }
         }
     }
 
-    private void renew(User u, double premiumPrice) {
-        boolean balanceOk = userDAO.updateBalance(u.getUserId(), -Math.abs((int) premiumPrice));
-        if (!balanceOk) return;
-
-        Transaction t = new Transaction();
-        t.setUserId(u.getUserId());
-        t.setAmount(-premiumPrice);
-        t.setType("WITHDRAW");
-        t.setStatus("SUCCESS");
-        transactionDAO.createTransaction(t);
-
-        Timestamp newExpiry = Timestamp.valueOf(LocalDateTime.now().plusDays(RENEW_PERIOD_DAYS));
-        userDAO.renewPremium(u.getUserId(), newExpiry);
-    }
-
     private void downgrade(User u) {
-        userDAO.downgradeToFree(u.getUserId());
-        EmailUtil.sendPremiumDowngraded(u.getEmail(), u.getUsername());
+        if (userDAO.downgradeToFree(u.getUserId())) {
+            EmailUtil.sendPremiumDowngraded(u.getEmail(), u.getUsername());
+        }
     }
 }

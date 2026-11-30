@@ -198,7 +198,7 @@ Path cat = tmp("aish-catalina");        System.setProperty("catalina.base", cat.
         r = upload(uc, A, "../../evil.pdf", PDF, sess);
         String evilKey = keyOf(sess);
         Db.check("T2.1 a path-like submitted name cannot influence the on-disk name", evilKey != null && evilKey.matches("^" + A + "/[0-9a-f-]{36}\\.pdf$")
-                && Db.count("SELECT COUNT(*) FROM documents WHERE user_id=? AND title='evil'", A) == 1);
+                && Db.count("SELECT COUNT(*) FROM documents WHERE user_id=? AND title LIKE 'evil %đang tải lên%'", A) == 1);
         act(uc, A, sess, "action", "cancel");
 
         Db.exec("UPDATE subscriptions SET max_storage_mb = 1 WHERE tier_id = 2");
@@ -219,7 +219,7 @@ Path cat = tmp("aish-catalina");        System.setProperty("catalina.base", cat.
         Integer pend1 = (Integer) sess.get("pendingDocumentId");
         Db.check("T2.1 valid pdf: redirect to step=edit, row holds a storage key (not a URL), file under STORAGE_DIR/<uid>/",
                 r.redirect != null && r.redirect.contains("step=edit") && key1 != null && key1.matches("^" + A + "/[0-9a-f-]{36}\\.pdf$")
-                && Db.count("SELECT COUNT(*) FROM documents WHERE document_id=? AND cloud_storage_url=? AND file_extension='pdf' AND title='Lecture 1'", pend1, key1) == 1
+                && Db.count("SELECT COUNT(*) FROM documents WHERE document_id=? AND cloud_storage_url=? AND file_extension='pdf' AND title LIKE 'Lecture 1 %đang tải lên%'", pend1, key1) == 1
                 && Files.isRegularFile(storage.resolve(key1)));
         r = act(uc, A, sess, "action", "confirm", "title", "Lecture 1", "sharingPermission", "PUBLIC");
         Db.check("T2.1 confirm keeps the same key and file (no rename), title/permission updated", r.redirect != null && r.redirect.contains("uploadSuccess=1")

@@ -95,24 +95,30 @@ Status of each finding lives in `TASKS.md` (the task that fixes it), not here. A
 ## Concurrency, money & versioning (checklist §07, §04)
 
 ### F-20 (H) Balance updates are read-modify-write (lost updates)
+- **Status (2026-11-30): fixed in code by T4.1 (`adjustBalance`), checked by `T4Test`, not yet run against SQL Server.** The bullets below describe the original defect.
 - `UserDAO.updateBalance` (`:403-422`) reads the user in Java, adds, writes the absolute value. Concurrent calls lose updates. Also opens a second connection via `getUserById`, and leaks the `PreparedStatement`.
 
 ### F-21 (H) Deposit approval can be applied twice
+- **Status (2026-11-30): fixed in code by T4.2 (`WalletService`), checked by `T4Test`.** The bullets below describe the original defect.
 - `TransactionController.java:197-209` checks status in Java, then `updateTransactionStatus` unconditionally, then credits. Two concurrent approvals → double credit. Status update and credit are not in one DB transaction.
 
 ### F-22 (H) Premium purchase / renewal not atomic
+- **Status (2026-11-30): fixed in code by T4.3 (`PremiumService`, scheduler uses `renew`), checked by `T4Test`.** The bullets below describe the original defect.
 - `TransactionController.handleBuyPremium` (`:220-284`): balance check → insert WITHDRAW → deduct → set tier → set expiry; 4 separate statements, no transaction. Double-submit → double charge; partial failure → Premium without payment or payment without Premium.
 - `Model/Service/SubscriptionRenewalService.java:59-72`: same pattern in the scheduler.
 
 ### F-23 (H) Money types inconsistent / lossy
+- **Status (2026-11-30): fixed in code by T4.4 (integer coins, DEPOSIT only, `MAX_DEPOSIT`, no price fallback), checked by `T4Test`.** The bullets below describe the original defect.
 - `users.balance` is `INT`; `transactions.amount` and `subscriptions.price` are `DECIMAL(10,2)`; Java uses `double` and casts to `int` (`TransactionController.java:87,209,259`).
 - User-supplied `type` on `createTransaction` is not whitelisted; amount has no cap.
 - Premium price lookup failure silently falls back to 99000 (`TransactionController.java:233`, `SubscriptionRenewalService.java:25`) — fail-open.
 
 ### F-24 (M) AI daily quota race
+- **Status (2026-11-30): fixed in code by T4.5 (`tryConsumeAiPrompt`, refund on failure), checked by `T4Test`.** The bullets below describe the original defect.
 - `ChatBotController.java:116-148` reads `ai_prompts_today`, increments in Java, writes. Parallel requests exceed the limit.
 
 ### F-25 (M) Uniqueness enforced only by pre-checks
+- **Status (2026-11-30): fixed in code by T4.6 (constraints + migration 002 not yet run on SQL Server), checked by `T4Test` on H2.** The bullets below describe the original defect.
 - Folder name per parent (`FolderDAO.isFolderNameExists`) and document title per folder (`DocumentDAO.findDuplicateByTitle`) have no DB constraint.
 
 ---
@@ -201,6 +207,7 @@ Not audited in depth. Spot observations: clickable `<div>`s and icon-only button
 - `FolderController.createFolder` / `updateFolder` accepted any `currentFolderId` / `parentFolderId` (a folder could be hung under another user's folder), and `viewFolder` / `editFolder` loaded another user's folder by id (`FolderDAO.getFolderById` is unscoped). Fixed with `FolderDAO.isOwnedBy` checks. Deeper cycles (folder under its own descendant) are still not prevented.
 
 ### F-75 (M) Report abuse: unlimited reports and non-atomic scoring
+- **Status (2026-11-30): second half (score recomputation) fixed in code by T4.7 (`ReportService`), checked by `T4Test`.** The bullets below describe the original defect.
 - `ReportController.createReport` had no "one PENDING report per user per document" check (only the form view called `checkValid`), so a user could repeat the POST to push any visible document over its auto-flag threshold. Duplicate guard fixed in T1.8.
 - Still open: the score recomputation is read-modify-write in Java in `createReport`, `updateReport` and `AdminReportController.adminDeleteReport` (lost updates under concurrency) -> T4.7.
 
