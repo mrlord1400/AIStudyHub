@@ -41,7 +41,7 @@ public class ChatSessionDAO {
                 }
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            throw new DataAccessException("ChatSessionDAO.createSession failed", e);
         }
         return newSession;
     }
@@ -59,9 +59,8 @@ public class ChatSessionDAO {
 
             return ps.executeUpdate() == 1;
         } catch (Exception e) {
-            e.printStackTrace();
+            throw new DataAccessException("ChatSessionDAO.updateSessionNameForOwner failed", e);
         }
-        return false;
     }
 
     /**
@@ -77,9 +76,8 @@ public class ChatSessionDAO {
 
             return ps.executeUpdate() == 1;
         } catch (Exception e) {
-            e.printStackTrace();
+            throw new DataAccessException("ChatSessionDAO.pinSessionForOwner failed", e);
         }
-        return false;
     }
 
     /**
@@ -129,13 +127,13 @@ public class ChatSessionDAO {
 
                 } catch (SQLException ex) {
                     conn.rollback(); // Nếu có lỗi ở bất kỳ bước nào thì hoàn tác lại
-                    ex.printStackTrace();
+                    throw ex;
                 } finally {
                     conn.setAutoCommit(true); // Trả lại trạng thái mặc định
                 }
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            throw new DataAccessException("ChatSessionDAO.deleteSession failed", e);
         }
         return false;
     }
@@ -159,7 +157,7 @@ public class ChatSessionDAO {
                 }
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            throw new DataAccessException("ChatSessionDAO.findSessionByName failed", e);
         }
         return list;
     }
@@ -184,8 +182,7 @@ public class ChatSessionDAO {
                 }
             }
         } catch (Exception e) {
-            System.err.println("[ChatSessionDAO.getAllSessionsByUserId] Lỗi: " + e.getMessage());
-            e.printStackTrace();
+            throw new DataAccessException("ChatSessionDAO.getAllSessionsByUserId failed", e);
         }
         return list;
     }
@@ -214,10 +211,8 @@ public class ChatSessionDAO {
         try ( Connection conn = DBUtils.getConnection()) {
             return getSessionById(sessionId, conn);
         } catch (SQLException e) {
-            System.err.println("[ChatSessionDAO.getSessionById] Lỗi: " + e.getMessage());
-            e.printStackTrace();
+            throw new DataAccessException("ChatSessionDAO.getSessionById failed", e);
         }
-        return null;
     }
 
     /**
