@@ -42,16 +42,19 @@ ASH_Database.sql          schema + seed data
 src/java/
   Controller/             17 servlets (one per feature area)
   Filter/                 package `Filter` (directory renamed from the "FIlter" typo in T0.4)
+    RequestIdFilter.java     first filter: X-Request-Id in/out, ThreadLocal for the log lines, logs an uncaught exception (T5.2, T5.3)
     SecurityHeadersFilter.java   nosniff, X-Frame-Options SAMEORIGIN, Referrer-Policy; runs first, also on error pages (T3.3)
     RememberMeFilter.java    signs the user in from the remember_token cookie when there is no session (T3.4)
     SessionSyncFilter.java   registered in web.xml (no longer @WebFilter)
     AuthFilter.java          default-deny gate (T1.1), REQUEST + FORWARD
     CsrfFilter.java          POST needs the session token (403), GET on a mutating action = 405 (T3.2); runs last
   Listener/AppStartupListener.java   seeds dev test users only when DEV_SEED_TEST_USERS=true (T0.3)
+  Listener/LoggingListener.java   attaches Utils.RequestLogFormatter to the five package roots; level from LOG_LEVEL (T5.2)
   Listener/ConfigValidationListener.java   logs which required config keys are present/missing (T0.2)
   Model/DAO/              12 DAOs, plain JDBC (+ `DataAccessException`, `DuplicateNameException`)
   Model/DTO/              10 POJOs
   Model/Service/SubscriptionRenewalService.java   scheduler passes (warnings, renew-or-downgrade); renewals go through PremiumService
+  Model/Service/AuditLog.java       one audit_log row per admin/money action, never throws (T5.6); AuditLogDAO writes it
   Model/Service/Tx.java             the one place that owns commit/rollback for a service (T4.1)
   Model/Service/WalletService.java  deposit approval: conditional status change + credit in one transaction (T4.2)
   Model/Service/PremiumService.java purchase / renew Premium atomically (T4.3)
@@ -59,11 +62,13 @@ src/java/
   Model/Service/DocumentAccess.java   canView / canEdit: the one place that decides document visibility (T1.3)
   Utils/                  AppConfig, Access (who is calling), FileStorage + FileTypes (where uploads live, allowed types, T2), StorageMigration (one-off CLI, T2.2), AccessRules (public/admin/authenticated path lists), Html (`esc`, output escaping for scriptlets, T3.1),
                           Validation (whitelists, ranged numbers incl. `parseLongInRange`), DbErrors (`isDuplicateKey`, T4.6), Csrf (token + the list of mutating actions), RateLimiter + AuthLimits (login/OTP limits), DBUtils, PasswordUtil, EmailUtil, GeminiService,
+                          RequestContext + RequestLogFormatter (request id in log lines), Errors (the one way to answer an unexpected failure), ApiResponse (the JSON envelope), AuditActions (audit action names),
                           LinkUtil, SubscriptionScheduler
 web/
   js/security.js          escapeHtml + renderMarkdown (DOMPurify) for pages that build HTML in the browser; loaded by pages as T3.1b-d convert them (none yet after T3.1a); public in AccessRules
   *.jsp                   30 pages (no WEB-INF protection: all directly reachable)
-  WEB-INF/web.xml         maps SystemConfigController, declares the filter order (SecurityHeadersFilter, RememberMeFilter, SessionSyncFilter, AuthFilter, CsrfFilter), session timeout 30 min
+  error.jsp               the generic error page (web.xml error-page for 400/401/403/404/405/500 and Throwable): fixed text + request id only (T5.3)
+  WEB-INF/web.xml         maps SystemConfigController, declares LoggingListener and the filter order (RequestIdFilter, SecurityHeadersFilter, RememberMeFilter, SessionSyncFilter, AuthFilter, CsrfFilter), session timeout 30 min
   WEB-INF/jspf/admin_error_banner.jspf   shared error banner included by admin_manageUser / admin_manageTrans / admin_report_config
   WEB-INF/tags/AdminLayout.tag   shared admin chrome
   WEB-INF/lib/            runtime jars
@@ -76,6 +81,7 @@ docs/standards/           review checklist
 
 ```
 Browser
+  └─> RequestIdFilter (web.xml, REQUEST + ERROR)           X-Request-Id (honours a valid one, else UUID) -> request attribute `requestId` + ThreadLocal + response header
   └─> SecurityHeadersFilter (web.xml, REQUEST + ERROR)   nosniff / X-Frame-Options SAMEORIGIN / Referrer-Policy on every response
   └─> RememberMeFilter (web.xml, REQUEST)    no session but a remember_token cookie: validate (selector/validator), rotate the cookie, sign in
   └─> SessionSyncFilter (web.xml, REQUEST)   every 60 s re-reads user from DB: refreshes role/tier/balance,
@@ -166,6 +172,7 @@ The cookie is HttpOnly, SameSite=Lax (Tomcat `CookieProcessor` in `META-INF/cont
 | `document_extracted_text` | one row per document (UNIQUE `document_id`), used by the chatbot |
 | `friendships` | `requester_id`, `addressee_id`, `status` PENDING/ACCEPTED/BLOCKED, `blocker_id`. `UQ_friendship(requester_id, addressee_id)` plus `UQ_friendships_pair` on the persisted computed `pair_low`/`pair_high` (T4.6, migration 002) stop the reverse pair (B,A) |
 | `report_reason_configs` | PK `reason_code`; `severity_level`, `base_score`, `auto_flag_threshold` |
+| `audit_log` | T5.6, migration 003: `audit_id BIGINT`, `occurred_at`, `actor_user_id` (no FK; NULL = system), `action`, `target_type`, `target_id VARCHAR`, `outcome` SUCCESS/FAILED (default FAILED), `request_id`, `metadata` JSON. Insert-only |
 | `document_reports` | `document_id`, `reporter_id`, `reason_code`, `status` PENDING/REVIEWED/DISMISSED/ACTION_TAKEN, `resolved_by_admin_id` |
 
 Triggers maintain `updated_at` on `users`, `documents` and `friendships`.
@@ -174,6 +181,7 @@ Triggers maintain `updated_at` on `users`, `documents` and `friendships`.
 
 | Class | Notes |
 |---|---|
+| DAO convention (T5.4) | Every DAO except `RememberTokenDAO` throws `DataAccessException` on a SQL failure. `null` / empty / `false` mean "not found / no row matched" only. A UNIQUE or FK violation the user can cause is translated with `Utils.DbErrors` into `false` or `DuplicateNameException`. A DAO never logs: the layer that handles the exception does, once |
 | `Utils.AppConfig` | All secrets/env settings: env var → system property → `~/.aistudyhub/app.properties`. `require(key)` fails closed with `Missing required config: KEY` |
 | `Utils.DBUtils` | `getConnection()` (credentials from `AppConfig`: `DB_URL`, `DB_USER`, `DB_PASSWORD`), `closeConnection()` |
 | `UserDAO` | register/login/get/update user, `adjustBalance(conn, id, delta)` (the only way a balance changes), `updatePassword(email,…)`, `tryConsumeAiPrompt`/`refundAiPrompt`, premium helpers (`activatePremium`, `renewIfDue`, conditional `downgradeToFree`), friend lists, `deleteUserAndAssociatedData` (**the one place that uses a real transaction**, a good pattern to copy), `seedTestUsers(password)` (dev only, T0.3) |
@@ -227,6 +235,9 @@ Triggers maintain `updated_at` on `users`, `documents` and `friendships`.
 - **Escape every value you print** (Conv §3): `<%= Utils.Html.esc(x) %>` in scriptlets, `<c:out>`/`fn:escapeXml` in EL, `data-*` attributes instead of `onclick='fn("...")'`. `T31Test` renders the admin pages with hostile data and fails on any raw payload; add the new page to it when you convert one.
 - **Money and "exactly once" changes** (Conv §8): never read a value in Java and write it back. Use `UserDAO.adjustBalance`, a conditional UPDATE and its row count, and run multi-step changes through `Model.Service.Tx`. `ReportService` locks the document row first (score update) so reports on one document queue up.
 - **Unique names** (T4.6): a DAO that writes a folder name, document title or friendship throws `DuplicateNameException` on a clash; the controller must catch it (the generic `catch (Exception)` would send the user to the system-error page). New upload code must not write the real title before `confirm`: the pending row keeps the placeholder from `UploadController.pendingTitle`.
+- **Failures** (Conv §5-§7): a controller catch-all calls `Utils.Errors.systemError(request, response, LOG, "what", e)` (log once + error page / JSON envelope / text). Never `e.getMessage()` in a response, never redirect to the login page for an error, never `System.out`. A new JSON endpoint goes through `Utils.ApiResponse` and `AccessRules.isJsonEndpoint`, and its JS reads `data.ok`.
+- **Audit** (Conv §12): an admin or money action ends with `AuditLog.record(...)`; names are in `Utils.AuditActions`. It never throws and is not part of the action's transaction.
+- **DB down is an error, not an answer**: with DAOs that throw, code such as `getUserById(...) == null -> log the user out` must only see "not found" (`SessionSyncFilter` shows the pattern: catch `RuntimeException`, answer with `Errors`).
 - Comments are a mix of Vietnamese and English. User-facing strings are Vietnamese, so keep them Vietnamese.
 - Many JSPs contain scriptlets that call DAOs directly (e.g. `user_dashboard.jsp`, `login.jsp`). Grep JSPs too when you change a DAO signature.
 - The seeded `user@gmail.com` uses tier 1 (Guest), but registration uses tier 2. The tier ids are magic numbers (F-70).
@@ -259,3 +270,11 @@ key names are missing; any code path that needs a missing key throws `Missing re
    SELECT user_id, email, role FROM users WHERE email IN ('admin@gmail.com', 'user@gmail.com');
    -- then either DELETE them (check their documents first) or UPDATE users SET password_hash = '<new bcrypt hash>' WHERE email = '...';
    ```
+
+## 12. Logging, request id, error pages, audit (Phase 5)
+
+- **Logging**: `java.util.logging`, one `Logger` per class. `Listener.LoggingListener` (in `web.xml`) puts a console handler (stderr, i.e. `catalina.out`) with `Utils.RequestLogFormatter` on the loggers `Controller`, `Filter`, `Listener`, `Model`, `Utils` and sets their level from `LOG_LEVEL` (default `INFO`; `FINE` for more). Line format: `2026-11-30 11:23:04.716 SEVERE [<request id>] Controller.FooController - message`, stack trace below. `[-]` = outside a request (startup, scheduler). Tomcat's own log is untouched. To change the level set `LOG_LEVEL` in `app.properties` and restart/redeploy.
+- **Request id**: `RequestIdFilter` sets `X-Request-Id` (a valid inbound one is reused, `[A-Za-z0-9-]{8,64}`), the `requestId` request attribute and `Utils.RequestContext`. The error page and `Errors.systemMessage` print it so a user can quote it; search the log for it to find the stack trace.
+- **Error pages**: `web/error.jsp` via `web.xml` (400/401/403/404/405/500 + `Throwable`). Page flows with a *known* problem still redirect with `?error=<code>`; only unexpected failures go to the error page.
+- **JSON endpoints** (ForgotPasswordController, SessionController JSON actions, `toggleBookmark`): `{"ok":true,...}` / `{"ok":false,"code","message"}` + a real status. The chat endpoint stays `text/plain` (D-28).
+- **Audit**: see CONVENTIONS §12 and the TASKS T5.6 notes for the list of actions. Query example: `SELECT TOP 100 * FROM audit_log ORDER BY audit_id DESC;` and join on `request_id` with the application log.

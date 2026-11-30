@@ -109,8 +109,9 @@ Pinned browser libraries (T3.1a; both SRI hashes were computed from the jsDelivr
 - Levels: expected rejections (validation, permission, not found) → `WARNING`; unexpected failures → `SEVERE`; start/end of significant work → `INFO`.
 - **Never log** passwords, OTPs, tokens, cookies, API keys, file contents, chat message contents, or full request bodies.
   Log `userId`, not email.
-- Every line carries the request id (§7) once T5.2 lands.
-- Replace `System.out` / `System.err` / `printStackTrace` in any file you touch. Leave untouched files for T5.1.
+- Every line carries the request id (§7): `Listener.LoggingListener` attaches `Utils.RequestLogFormatter`. Do not format the id into the message yourself.
+- No `System.out` / `System.err` / `printStackTrace()` anywhere (T5.1 is done). A DAO does not log: it throws `DataAccessException` and the layer that handles it logs once.
+- Admin and money actions also write an audit row (§12).
 
 ## 6. Errors and status codes (T5.3–T5.5)
 
@@ -122,7 +123,9 @@ Pinned browser libraries (T3.1a; both SRI hashes were computed from the jsDelivr
 - **DAO convention (new and modified methods):** throw `Model.DAO.DataAccessException` (an unchecked exception that wraps the
   `SQLException`) on failure. Return `null`/empty **only** for "not found". Return `boolean` only to mean "a row matched".
   Migrate old methods when you touch them; there's no big-bang rewrite.
-- Users see a generic message for unexpected errors: "Đã xảy ra lỗi hệ thống. Vui lòng thử lại." plus the request id.
+- Users see a generic message for unexpected errors: "Đã xảy ra lỗi hệ thống. Vui lòng thử lại." plus the request id. **Always through `Utils.Errors.systemError(request, response, LOG, "what failed", e)`**: it logs once and answers with the error page (HTML), the envelope (JSON endpoints, `AccessRules.isJsonEndpoint`) or `text/plain` (chat). Never put `e.getMessage()` in a response.
+- JSON endpoints answer through `Utils.ApiResponse` (`ok` / `error`), never by concatenating a string. New JSON endpoint: add it to `AccessRules.isJsonEndpoint`, and make its JS read `data.ok` (the body is JSON for every status).
+- A DAO method whose SQL error is a normal outcome (a UNIQUE or FK violation the user can cause) translates it with `Utils.DbErrors` and returns `false` / throws `DuplicateNameException`; every other `SQLException` becomes `DataAccessException`.
 
 ## 7. Request id (T5.2)
 
@@ -187,6 +190,13 @@ curl -s -b a.txt -d "action=deleteDoc&docId=<B's doc id>" "$BASE/DocumentControl
 After T3.2 (CSRF) lands, first GET a page to obtain `csrfToken`, then send `_csrf=` with each POST.
 Record the exact commands and results in the task's notes in `TASKS.md`.
 
+## 12. Audit trail (T5.6)
+
+- `Model.Service.AuditLog.record(actorUserId, AuditActions.X, AuditActions.T_Y, targetId, success, metadataMap)` after the action: one row per admin or money action. Action names and target types are constants in `Utils.AuditActions`; add yours there.
+- `success` is the real outcome: `false` when the action was attempted and refused or not applied (already completed, duplicate, not found). A request rejected by validation attempted nothing and writes nothing.
+- Metadata: ids, field names, old->new values of non-personal data. Never passwords, tokens, e-mails, names or file/chat content.
+- It never throws. Do not wrap it in your own try/catch and do not put it inside the action's DB transaction.
+
 ---
 
 ## Decisions log
@@ -219,3 +229,8 @@ Record the exact commands and results in the task's notes in `TASKS.md`.
 | D-24 | 2026-11-30 | The AI prompt is refunded when the answer fails after the prompt was reserved (Q-3 default) | A Gemini outage should not use up the user's daily quota | Adopted in T4.5 |
 | D-25 | 2026-11-30 | One UNIQUE constraint per table (`UQ_folders_user_parent_name`, `UQ_documents_user_folder_title`) instead of the filtered pair of indexes the task describes; unconfirmed uploads use a unique placeholder title `<name> [đang tải lên xxxxxxxx]` until confirm/keepBoth/replace | SQL Server treats NULL as equal in a unique constraint, so the NULL parent/folder case is covered; no filtered index (H2 cannot run those). Without the placeholder the upload wizard's duplicate step would hit the constraint at upload time | Adopted in T4.6 |
 | D-26 | 2026-11-30 | After any report is added, changed or deleted, the document's flag is recomputed from the reports that remain: flagged when the score is > 0 and at least one remaining report's reason has `auto_flag_threshold <=` the score | Thresholds are per reason. The old Java compared against the threshold of the reason being changed only, so deleting a light report could clear a flag that a heavier one still justified (found in the Phase 4 review) | Adopted in T4.7 |
+| D-27 | 2026-11-30 | The request id reaches the log through a `Handler` attached by `Listener.LoggingListener` (declared in `web.xml`), not through a `WEB-INF/classes/logging.properties` | Handlers created from a properties file load the formatter class with the system class loader, which cannot see a class of the web app, and silently use `SimpleFormatter`. Code cannot fail that way. Level via `LOG_LEVEL` | Adopted in T5.2 |
+| D-28 | 2026-11-30 | `ChatBotController` keeps `text/plain` (answer text, errors as text) with meaningful status codes instead of the JSON envelope | The payload is markdown the client renders; the client already shows the body of any non-2xx answer; converting it adds nothing but a client rewrite | Adopted in T5.5 |
+| D-29 | 2026-11-30 | `audit_log` has no foreign key on `actor_user_id`; the row is written after the action, separately from its transaction, and a failed write is only logged | The trail must outlive the account of the admin or the target; an audit outage must not stop an admin from banning someone. Cost: a crash between the action and the audit write loses that row | Adopted in T5.6 |
+| D-30 | 2026-11-30 | One audit row per admin request; an edit that changes several user fields is named after the most important one (status > role > balance > tier) and lists all changes in the metadata. Metadata never holds passwords, tokens, e-mails or names (field names only) | Keeps "one action = one row" queryable and keeps personal data out of a table that is kept for a long time | Adopted in T5.6 |
+| D-31 | 2026-11-30 | `RememberTokenDAO` is not converted to throw | Remember-me is a convenience; its callers fail closed to "log in with a password" and it already logs once | Adopted in T5.4 |
