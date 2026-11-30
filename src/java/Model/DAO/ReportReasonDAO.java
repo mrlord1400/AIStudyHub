@@ -41,7 +41,7 @@ public class ReportReasonDAO {
                 }
             }
         } catch (SQLException e) {
-            System.out.println("[ReportReasonDAO.getAllReportReason] " + e.getMessage());
+            throw new DataAccessException("ReportReasonDAO.getAllReportReason failed", e);
         } finally {
             DBUtils.closeConnection(conn);
         }
@@ -69,11 +69,10 @@ public class ReportReasonDAO {
                 return ps.executeUpdate() > 0;
             }
         } catch (SQLException e) {
-            System.out.println("[ReportReasonDAO.updateReportReason] " + e.getMessage());
+            throw new DataAccessException("ReportReasonDAO.updateReportReason failed", e);
         } finally {
             DBUtils.closeConnection(conn);
         }
-        return false;
     }
 
     /**
@@ -96,11 +95,10 @@ public class ReportReasonDAO {
                 return ps.executeUpdate() > 0;
             }
         } catch (SQLException e) {
-            System.out.println("[ReportReasonDAO.createReportReason] " + e.getMessage());
+            throw new DataAccessException("ReportReasonDAO.createReportReason failed", e);
         } finally {
             DBUtils.closeConnection(conn);
         }
-        return false;
     }
 
     /**
@@ -117,11 +115,10 @@ public class ReportReasonDAO {
                 return ps.executeUpdate() > 0;
             }
         } catch (SQLException e) {
-            System.out.println("[ReportReasonDAO.deleteReportReason] " + e.getMessage());
+            throw new DataAccessException("ReportReasonDAO.deleteReportReason failed", e);
         } finally {
             DBUtils.closeConnection(conn);
         }
-        return false;
     }
 
     /**
@@ -151,7 +148,7 @@ public class ReportReasonDAO {
                 }
             }
         } catch (SQLException e) {
-            System.out.println("[ReportReasonDAO.getReasonByCode] " + e.getMessage());
+            throw new DataAccessException("ReportReasonDAO.getReasonByCode failed", e);
         } finally {
             DBUtils.closeConnection(conn);
         }
