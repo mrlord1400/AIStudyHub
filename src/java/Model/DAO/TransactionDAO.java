@@ -155,40 +155,45 @@ public class TransactionDAO {
         return null;
     }
 
-    /**
-     * Admin cập nhật trạng thái giao dịch. Nếu status = SUCCESS hoặc CANCELLED
-     * thì set completed_at = GETDATE().
-     */
-    public boolean updateTransactionStatus(int transactionId, String newStatus) {
-
-        String sql;
-
-        if ("SUCCESS".equals(newStatus) || "CANCELLED".equals(newStatus)) {
-            sql = "UPDATE transactions SET status = ?, completed_at = GETDATE() "
-                    + "WHERE transaction_id = ?";
-        } else {
-            sql = "UPDATE transactions SET status = ? "
-                    + "WHERE transaction_id = ?";
+    /** Như createTransaction nhưng dùng kết nối của service (cùng transaction); lỗi CSDL được ném ra để rollback. */
+    public void insert(Connection conn, Transaction t) throws SQLException {
+        String sql = "INSERT INTO transactions(user_id, amount, type, status) VALUES(?, ?, ?, ?)";
+        try ( PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, t.getUserId());
+            ps.setDouble(2, t.getAmount());
+            ps.setString(3, t.getType());
+            ps.setString(4, t.getStatus() != null && !t.getStatus().trim().isEmpty() ? t.getStatus() : "PENDING");
+            if (ps.executeUpdate() != 1) {
+                throw new SQLException("transaction insert affected no row");
+            }
         }
+    }
 
-        Connection conn = null;
+    /** Đọc một giao dịch trong transaction của service (sau UPDATE, dòng đã bị khóa bởi chính ta). */
+    public Transaction getById(Connection conn, int transactionId) throws SQLException {
+        try ( PreparedStatement ps = conn.prepareStatement("SELECT * FROM transactions WHERE transaction_id = ?")) {
+            ps.setInt(1, transactionId);
+            try ( ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? mapRow(rs) : null;
+            }
+        }
+    }
 
-        try {
-            conn = DBUtils.getConnection();
-
-            PreparedStatement ps = conn.prepareStatement(sql);
+    /**
+     * Chuyển trạng thái CÓ ĐIỀU KIỆN (Conv §8, F-21): chỉ khi giao dịch chưa hoàn tất (PENDING hoặc PROCESSING, D-12).
+     * SUCCESS/CANCELLED ghi thêm completed_at.
+     *
+     * @return true nếu ĐÚNG người gọi này chuyển được; false nếu không tồn tại hoặc người khác đã xử lý xong
+     */
+    public boolean transitionStatus(Connection conn, int transactionId, String newStatus) throws SQLException {
+        boolean finishing = "SUCCESS".equals(newStatus) || "CANCELLED".equals(newStatus);
+        String sql = "UPDATE transactions SET status = ?" + (finishing ? ", completed_at = GETDATE()" : "")
+                + " WHERE transaction_id = ? AND status IN ('PENDING', 'PROCESSING')";
+        try ( PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, newStatus);
             ps.setInt(2, transactionId);
-
-            return ps.executeUpdate() > 0;
-
-        } catch (SQLException e) {
-            System.out.println("[TransactionDAO.updateTransactionStatus] " + e.getMessage());
-        } finally {
-            DBUtils.closeConnection(conn);
+            return ps.executeUpdate() == 1;
         }
-
-        return false;
     }
 
     /**

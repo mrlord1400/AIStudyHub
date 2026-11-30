@@ -1,11 +1,11 @@
 package Controller;
 
-import Model.DAO.SubscriptionDAO;
 import Model.DTO.Transaction;
 import Model.DAO.TransactionDAO;
-import Model.DTO.User;
-import Model.DAO.UserDAO;
+import Model.Service.PremiumService;
+import Model.Service.WalletService;
 import Utils.Access;
+import Utils.AppConfig;
 import Utils.Validation;
 
 import javax.servlet.ServletException;
@@ -16,9 +16,19 @@ import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 import java.io.IOException;
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 @WebServlet(name = "TransactionController", urlPatterns = {"/TransactionController"})
 public class TransactionController extends HttpServlet {
+
+    private static final Logger LOG = Logger.getLogger(TransactionController.class.getName());
+
+    /** Trần nạp mặc định (coin) khi MAX_DEPOSIT không được cấu hình; khớp app.properties.example. */
+    private static final int DEFAULT_MAX_DEPOSIT = 10_000_000;
+
+    private final WalletService walletService = new WalletService();
+    private final PremiumService premiumService = new PremiumService();
 
     protected void processRequest(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
@@ -53,46 +63,37 @@ public class TransactionController extends HttpServlet {
                     break;
             }
         } catch (Exception e) {
-            System.err.println("[TransactionController Error] " + e.getMessage());
+            LOG.log(Level.SEVERE, "request failed action=" + action, e);
             response.sendRedirect(request.getContextPath() + "/login.jsp?error=system_error");
         }
     }
 
     /**
-     * User tạo giao dịch mới. Nhận từ JSP: amount, type (DEPOSIT / WITHDRAW)
-     * Status mặc định = PENDING
+     * User tạo giao dịch NẠP TIỀN mới (T4.4). Chỉ chấp nhận type=DEPOSIT; amount là số nguyên coin trong
+     * [1, MAX_DEPOSIT] (D-04). Status mặc định = PENDING, chờ admin duyệt.
      */
     private void handleCreateTransaction(HttpServletRequest request,
             HttpServletResponse response)
             throws IOException {
 
-        HttpSession session = request.getSession(false);
-        if (session == null || session.getAttribute("userId") == null) {
+        Integer userId = Access.currentUserId(request);
+        if (userId == null) {
             response.sendRedirect(request.getContextPath() + "/login.jsp");
             return;
         }
 
-        int userId = (int) session.getAttribute("userId");
-
         String amountStr = request.getParameter("amount");
         String type = request.getParameter("type");
 
-        // Validate input
-        if (amountStr == null || type == null || amountStr.trim().isEmpty()) {
+        if (amountStr == null || amountStr.trim().isEmpty() || !"DEPOSIT".equals(type)) {
             response.sendRedirect(request.getContextPath()
                     + "/CreditWallet.jsp?error=invalid_input");
             return;
         }
 
-        double amount;
-        try {
-            amount = Double.parseDouble(amountStr);
-            if (amount <= 0) {
-                response.sendRedirect(request.getContextPath()
-                        + "/CreditWallet.jsp?error=invalid_amount");
-                return;
-            }
-        } catch (NumberFormatException e) {
+        // "1.5", "1e12", "-5", "abc" và số quá lớn đều bị từ chối: không dùng double cho tiền
+        Long coins = Validation.parseLongInRange(amountStr, 1, AppConfig.getInt("MAX_DEPOSIT", DEFAULT_MAX_DEPOSIT));
+        if (coins == null) {
             response.sendRedirect(request.getContextPath()
                     + "/CreditWallet.jsp?error=invalid_amount");
             return;
@@ -100,8 +101,8 @@ public class TransactionController extends HttpServlet {
 
         Transaction t = new Transaction();
         t.setUserId(userId);
-        t.setAmount(amount);
-        t.setType(type);
+        t.setAmount(coins);
+        t.setType("DEPOSIT");
 
         TransactionDAO dao = new TransactionDAO();
         boolean success = dao.createTransaction(t);
@@ -157,9 +158,8 @@ public class TransactionController extends HttpServlet {
     }
 
     /**
-     * Admin cập nhật trạng thái giao dịch. Nếu approve (SUCCESS): - DEPOSIT →
-     * cộng balance cho user - WITHDRAW → trừ balance cho user Nếu cancel
-     * (CANCELLED): - Không thay đổi balance
+     * Admin cập nhật trạng thái giao dịch (T4.2). Chuyển trạng thái có điều kiện và cộng tiền (nếu SUCCESS + DEPOSIT)
+     * nằm trong một transaction ở WalletService, nên bấm duyệt hai lần / từ hai tab chỉ cộng một lần.
      */
     private void handleUpdateTransactionStatus(HttpServletRequest request,
             HttpServletResponse response)
@@ -180,107 +180,50 @@ public class TransactionController extends HttpServlet {
             return;
         }
 
-        int transactionId = transactionIdParsed;
+        WalletService.Outcome outcome = walletService.updateStatus(transactionIdParsed, newStatus);
 
-        TransactionDAO transactionDAO = new TransactionDAO();
-        UserDAO userDAO = new UserDAO();
-
-        // Lấy thông tin giao dịch hiện tại
-        Transaction t = transactionDAO.getTransactionById(transactionId);
-
-        if (t == null) {
-            response.sendRedirect(request.getContextPath()
-                    + "/MainController?action=adminListTransactions&error=not_found");
-            return;
+        String target = "/MainController?action=adminListTransactions";
+        switch (outcome) {
+            case OK:
+                target += "&updateSuccess=1";
+                break;
+            case NOT_FOUND:
+                target += "&error=not_found";
+                break;
+            default:
+                target += "&error=already_completed";
+                break;
         }
-
-        // Chỉ cho phép thay đổi khi giao dịch chưa hoàn thành
-        if ("SUCCESS".equals(t.getStatus()) || "CANCELLED".equals(t.getStatus())) {
-            response.sendRedirect(request.getContextPath()
-                    + "/MainController?action=adminListTransactions&error=already_completed");
-            return;
-        }
-
-        // Cập nhật trạng thái
-        boolean statusUpdated = transactionDAO.updateTransactionStatus(transactionId, newStatus);
-
-        if (statusUpdated && "SUCCESS".equals(newStatus)) {
-
-            if ("DEPOSIT".equals(t.getType())) {
-                userDAO.updateBalance(t.getUserId(), Math.abs((int) t.getAmount()));
-            }
-//            else if ("WITHDRAW".equals(t.getType())) {
-//                userDAO.updateBalance(t.getUserId(), -Math.abs((int) t.getAmount())); //NOTE: WITHDRAW never shows up as not being SUCCESS, so this part is basically useless
-//            }
-        }
-
-        response.sendRedirect(request.getContextPath()
-                + "/MainController?action=adminListTransactions&updateSuccess=1");
+        response.sendRedirect(request.getContextPath() + target);
     }
 
     private void handleBuyPremium(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
 
-        HttpSession session = request.getSession(false);
-        if (session == null || session.getAttribute("userId") == null) {
+        Integer userId = Access.currentUserId(request);
+        if (userId == null) {
             response.sendRedirect(request.getContextPath() + "/login.jsp");
             return;
         }
 
-        int userId = (int) session.getAttribute("userId");
-        SubscriptionDAO sDao = new SubscriptionDAO();
-        double premiumCost = sDao.getPremiumPrice();
-        if (premiumCost < 0) {
-            premiumCost = 99000;
-        }
+        // Giá Premium thiếu/không hợp lệ -> DataAccessException -> trang lỗi hệ thống (không có giá dự phòng, F-23)
+        PremiumService.Result result = premiumService.purchase(userId);
 
-        UserDAO userDAO = new UserDAO();
-        TransactionDAO transactionDAO = new TransactionDAO();
-
-        User currentUser = userDAO.getUserById(userId);
-        if (currentUser == null) {
-            response.sendRedirect(request.getContextPath() + "/login.jsp");
-            return;
-        }
-
-        if (currentUser.getBalance() < premiumCost) {
-            response.sendRedirect(request.getContextPath() + "/MainController?action=listTransactions&error=insufficient_balance");
-            return;
-        }
-
-        Transaction t = new Transaction();
-        t.setUserId(userId);
-        t.setAmount(-premiumCost);
-        t.setType("WITHDRAW");
-        t.setStatus("SUCCESS");
-
-        boolean txSuccess = transactionDAO.createTransaction(t);
-
-        if (txSuccess) {
-            boolean balanceUpdated = userDAO.updateBalance(userId, -Math.abs((int) premiumCost));
-
-            if (balanceUpdated) {
-                User updatedUser = userDAO.getUserById(userId);
-                updatedUser.setTierId(3);
-                boolean tierUpdated = userDAO.updateUser(updatedUser);
-
-                // NEW: kích hoạt hạn dùng Premium 30 ngày kể từ lúc mua,
-                // đồng thời reset cờ cảnh báo hết hạn để chu kỳ mới bắt đầu sạch.
-                java.sql.Timestamp expiresAt
-                        = java.sql.Timestamp.valueOf(java.time.LocalDateTime.now().plusDays(30));
-                boolean expiryUpdated = userDAO.renewPremium(userId, expiresAt);
-
-                if (tierUpdated && expiryUpdated) {
-                    session.setAttribute("tierId", 3);
-                    response.sendRedirect(request.getContextPath() + "/MainController?action=listTransactions&premiumSuccess=1");
-                } else {
-                    response.sendRedirect(request.getContextPath() + "/MainController?action=listTransactions&error=activation_failed");
-                }
-            } else {
-                response.sendRedirect(request.getContextPath() + "/MainController?action=listTransactions&error=balance_update_failed");
-            }
-        } else {
-            response.sendRedirect(request.getContextPath() + "/MainController?action=listTransactions&error=transaction_failed");
+        String base = request.getContextPath() + "/MainController?action=listTransactions";
+        switch (result) {
+            case OK:
+                request.getSession(false).setAttribute("tierId", 3);
+                response.sendRedirect(base + "&premiumSuccess=1");
+                break;
+            case INSUFFICIENT_BALANCE:
+                response.sendRedirect(base + "&error=insufficient_balance");
+                break;
+            case ALREADY_PREMIUM:
+                response.sendRedirect(base + "&error=already_premium");
+                break;
+            default:
+                response.sendRedirect(request.getContextPath() + "/login.jsp");
+                break;
         }
     }
 

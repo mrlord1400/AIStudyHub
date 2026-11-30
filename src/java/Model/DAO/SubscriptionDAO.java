@@ -88,17 +88,30 @@ public class SubscriptionDAO {
         return false;
     }
 
-    public double getPremiumPrice() {
-        String sql = "SELECT * FROM subscriptions WHERE tier_id = 3";
-
-        try (Connection conn = DBUtils.getConnection(); PreparedStatement ps = conn.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
-
-            if (rs.next()) {
-                return rs.getDouble("price");
+    /**
+     * Giá Premium theo coin nguyên (D-04), đọc trong transaction của service. KHÔNG có giá trị dự phòng (F-23):
+     * thiếu gói hoặc giá âm -> DataAccessException để việc mua/gia hạn dừng thay vì tính sai tiền.
+     * Giá lẻ được làm tròn LÊN (không bao giờ thu thiếu so với giá cấu hình).
+     */
+    public int getPremiumPriceCoins(Connection conn) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement("SELECT price FROM subscriptions WHERE tier_id = 3");
+                ResultSet rs = ps.executeQuery()) {
+            if (!rs.next()) {
+                throw new DataAccessException("Premium tier (tier_id=3) not found");
             }
-        } catch (Exception e) {
-            e.printStackTrace();
+            java.math.BigDecimal price = rs.getBigDecimal("price");
+            if (price == null || price.signum() < 0 || price.compareTo(java.math.BigDecimal.valueOf(Integer.MAX_VALUE)) > 0) {
+                throw new DataAccessException("Premium price is not usable: " + price);
+            }
+            return price.setScale(0, java.math.RoundingMode.CEILING).intValueExact();
         }
-        return -1;
+    }
+
+    public int getPremiumPriceCoins() {
+        try (Connection conn = DBUtils.getConnection()) {
+            return getPremiumPriceCoins(conn);
+        } catch (SQLException e) {
+            throw new DataAccessException("Premium price lookup failed", e);
+        }
     }
 }

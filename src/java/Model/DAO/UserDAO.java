@@ -414,53 +414,67 @@ public class UserDAO {
         return null;
     }
 
-    public boolean updateBalance(int userId, int amount) {
-        String sql
-                = "UPDATE users "
-                + "SET balance = ? "
-                + "WHERE user_id = ?";
-
-        Connection conn = null;
-
-        try {
-
-            conn = DBUtils.getConnection();
-            User user = getUserById(userId);
-            int newBalance = user.getBalance() + amount;
-            PreparedStatement ps = conn.prepareStatement(sql);
-
-            // Set the original fields
-            ps.setInt(1, newBalance);
+    /**
+     * Cộng/trừ số dư bằng MỘT câu lệnh có điều kiện (Conv §8, F-20): không đọc-sửa-ghi trong Java nên các lần gọi
+     * song song không làm mất cập nhật, và số dư không bao giờ âm.
+     *
+     * @param conn kết nối của service đang giữ transaction (người gọi commit/rollback)
+     * @return true khi đúng 1 dòng được cập nhật; false nếu user không tồn tại hoặc số dư sẽ âm
+     * @throws SQLException khi CSDL lỗi (kể cả tràn số INT) để service rollback
+     */
+    public boolean adjustBalance(Connection conn, int userId, int delta) throws SQLException {
+        String sql = "UPDATE users SET balance = balance + ? WHERE user_id = ? AND balance + ? >= 0";
+        try ( PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, delta);
             ps.setInt(2, userId);
-
-            return ps.executeUpdate() > 0;
-
-        } catch (SQLException e) {
-
-            System.out.println("[UserDAO.updateUserBalance] " + e.getMessage());
-
-        } finally {
-
-            DBUtils.closeConnection(conn);
+            ps.setInt(3, delta);
+            return ps.executeUpdate() == 1;
         }
-
-        return false;
     }
 
-    // --- HÀM MỚI: DÙNG ĐỂ CẬP NHẬT HOẶC RESET LƯỢT HỎI AI ---
-    public boolean updateAiUsage(int userId, int promptsToday, java.sql.Timestamp lastReset) {
-        String sql = "UPDATE users SET ai_prompts_today = ?, last_prompt_reset = ? WHERE user_id = ?";
-        try ( Connection conn = DBUtils.getConnection();  PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setInt(1, promptsToday);
-            ps.setTimestamp(2, lastReset);
-            ps.setInt(3, userId);
-
-            return ps.executeUpdate() > 0;
-        } catch (Exception e) {
-            System.out.println("[UserDAO.updateAiUsage] " + e.getMessage());
+    /** Như trên nhưng tự mở kết nối (một câu lệnh, tự commit). Lỗi CSDL -> DataAccessException. */
+    public boolean adjustBalance(int userId, int delta) {
+        try ( Connection conn = DBUtils.getConnection()) {
+            return adjustBalance(conn, userId, delta);
+        } catch (SQLException e) {
+            throw new DataAccessException("adjustBalance failed userId=" + userId, e);
         }
-        return false;
+    }
+
+    /**
+     * Giữ chỗ một lượt hỏi AI (F-24): tự reset bộ đếm nếu đã qua 24 giờ, rồi tăng 1 chỉ khi còn dưới giới hạn.
+     * Hai câu lệnh có điều kiện, mỗi câu nguyên tử; không đọc-sửa-ghi trong Java.
+     *
+     * @return true nếu giữ được một lượt; false nếu đã hết lượt (người gọi trả 429)
+     */
+    public boolean tryConsumeAiPrompt(int userId, int limitPerDay) {
+        String resetSql = "UPDATE users SET ai_prompts_today = 0, last_prompt_reset = GETDATE() "
+                + "WHERE user_id = ? AND (last_prompt_reset IS NULL OR last_prompt_reset <= DATEADD(HOUR, -24, GETDATE()))";
+        String takeSql = "UPDATE users SET ai_prompts_today = ai_prompts_today + 1 WHERE user_id = ? AND ai_prompts_today < ?";
+        try ( Connection conn = DBUtils.getConnection()) {
+            try ( PreparedStatement ps = conn.prepareStatement(resetSql)) {
+                ps.setInt(1, userId);
+                ps.executeUpdate();
+            }
+            try ( PreparedStatement ps = conn.prepareStatement(takeSql)) {
+                ps.setInt(1, userId);
+                ps.setInt(2, limitPerDay);
+                return ps.executeUpdate() == 1;
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("tryConsumeAiPrompt failed userId=" + userId, e);
+        }
+    }
+
+    /** Trả lại một lượt hỏi AI khi Gemini lỗi (Q-3); không bao giờ xuống dưới 0. */
+    public void refundAiPrompt(int userId) {
+        String sql = "UPDATE users SET ai_prompts_today = ai_prompts_today - 1 WHERE user_id = ? AND ai_prompts_today > 0";
+        try ( Connection conn = DBUtils.getConnection();  PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, userId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new DataAccessException("refundAiPrompt failed userId=" + userId, e);
+        }
     }
 
     /**
@@ -695,35 +709,64 @@ public class UserDAO {
         return false;
     }
 
-    /**
-     * Gia hạn premium thêm kỳ mới, reset cờ cảnh báo
-     */
-    public boolean renewPremium(int userId, Timestamp newExpiresAt) {
-        String sql = "UPDATE users SET expires_at = ?, expiry_notified = 0 WHERE user_id = ?";
-        try ( Connection conn = DBUtils.getConnection();  PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setTimestamp(1, newExpiresAt);
-            ps.setInt(2, userId);
-            return ps.executeUpdate() > 0;
-        } catch (SQLException e) {
-            System.out.println("[UserDAO.renewPremium] " + e.getMessage());
+    public boolean exists(Connection conn, int userId) throws SQLException {
+        try ( PreparedStatement ps = conn.prepareStatement("SELECT 1 FROM users WHERE user_id = ?")) {
+            ps.setInt(1, userId);
+            try ( ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
         }
-        return false;
     }
 
     /**
-     * Hạ cấp về Free do không đủ tiền gia hạn, bật cờ để FE hiển thị banner lần
-     * sau
+     * Mua Premium (F-22): chiếm gói bằng MỘT câu lệnh có điều kiện, nên hai lần bấm song song chỉ một lần thắng.
+     * Từ chối khi đang là Premium còn hạn (hoặc Premium không có ngày hết hạn, vd. admin cấp tay): D-23.
+     * Chạy trong transaction của PremiumService: nếu bước trừ tiền sau đó thất bại thì cả câu này được rollback.
+     *
+     * @return true nếu user vừa được nâng lên Premium 30 ngày; false nếu không tồn tại hoặc đã là Premium còn hạn
+     */
+    public boolean activatePremium(Connection conn, int userId, int days) throws SQLException {
+        String sql = "UPDATE users SET tier_id = 3, expires_at = DATEADD(DAY, ?, GETDATE()), expiry_notified = 0 "
+                + "WHERE user_id = ? AND NOT (tier_id = 3 AND (expires_at IS NULL OR expires_at > GETDATE()))";
+        try ( PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, days);
+            ps.setInt(2, userId);
+            return ps.executeUpdate() == 1;
+        }
+    }
+
+    /**
+     * Gia hạn Premium đã hết hạn (bộ lập lịch): chỉ khi user VẪN là Premium và ĐÃ đến hạn, nên hai lượt quét chồng nhau
+     * hoặc một lần user tự mua trước đó không gia hạn/trừ tiền thêm lần nữa. Reset cờ cảnh báo cho chu kỳ mới.
+     *
+     * @return true nếu đúng lần gọi này gia hạn được
+     */
+    public boolean renewIfDue(Connection conn, int userId, int days) throws SQLException {
+        String sql = "UPDATE users SET expires_at = DATEADD(DAY, ?, GETDATE()), expiry_notified = 0 "
+                + "WHERE user_id = ? AND tier_id = 3 AND expires_at IS NOT NULL AND expires_at <= GETDATE()";
+        try ( PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, days);
+            ps.setInt(2, userId);
+            return ps.executeUpdate() == 1;
+        }
+    }
+
+    /**
+     * Hạ cấp về Free do không đủ tiền gia hạn, bật cờ để FE hiển thị banner lần sau.
+     * Chỉ khi user vẫn là Premium đã đến hạn (không hạ cấp người vừa gia hạn/mua trong lúc bộ lập lịch đang chạy).
+     *
+     * @return true nếu đúng lần gọi này hạ cấp được
      */
     public boolean downgradeToFree(int userId) {
         String sql = "UPDATE users SET tier_id = 2, expires_at = NULL, expiry_notified = 0, "
-                + "downgrade_notice_pending = 1 WHERE user_id = ?";
+                + "downgrade_notice_pending = 1 "
+                + "WHERE user_id = ? AND tier_id = 3 AND expires_at IS NOT NULL AND expires_at <= GETDATE()";
         try ( Connection conn = DBUtils.getConnection();  PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, userId);
-            return ps.executeUpdate() > 0;
+            return ps.executeUpdate() == 1;
         } catch (SQLException e) {
-            System.out.println("[UserDAO.downgradeToFree] " + e.getMessage());
+            throw new DataAccessException("downgradeToFree failed userId=" + userId, e);
         }
-        return false;
     }
 
     /**

@@ -91,6 +91,7 @@ public class ChatBotController extends HttpServlet {
             return;
         }
 
+        boolean promptReserved = false; // đã giữ một lượt hỏi và chưa trả lời được -> hoàn lại nếu lỗi (Q-3)
         try {
             int sessionId = Integer.parseInt(sessionIdStr);
 
@@ -127,39 +128,23 @@ public class ChatBotController extends HttpServlet {
             }
 
             int limitPerDay = userSub.getAiPromptLimitPerDay();
-            int currentPrompts = user.getAiPromptsToday();
-            Timestamp lastResetTs = user.getLastPromptReset();
             LocalDateTime now = LocalDateTime.now();
 
-            int finalPromptsToday = currentPrompts;
-            Timestamp finalResetTs = lastResetTs;
-
-            if (lastResetTs == null) {
-                finalPromptsToday = 0;
-                finalResetTs = Timestamp.valueOf(now);
-            } else {
-                LocalDateTime lastResetTime = lastResetTs.toLocalDateTime();
-                long hoursSinceReset = Duration.between(lastResetTime, now).toHours();
-
-                if (hoursSinceReset >= 24) {
-                    finalPromptsToday = 0;
-                    finalResetTs = Timestamp.valueOf(now);
-                }
-            }
-
-            if (finalPromptsToday >= limitPerDay) {
-                LocalDateTime nextResetTime = finalResetTs.toLocalDateTime().plusDays(1);
+            // Giữ chỗ một lượt bằng câu lệnh UPDATE có điều kiện (reset sau 24 giờ rồi +1 chỉ khi còn dưới giới hạn, F-24):
+            // các request song song không thể vượt giới hạn.
+            if (!userDAO.tryConsumeAiPrompt(userId, limitPerDay)) {
+                User fresh = userDAO.getUserById(userId);
+                Timestamp resetTs = fresh != null ? fresh.getLastPromptReset() : null;
+                LocalDateTime nextResetTime = (resetTs != null ? resetTs.toLocalDateTime() : now).plusDays(1);
                 Duration cooldown = Duration.between(now, nextResetTime);
-                long hoursLeft = cooldown.toHours();
-                long minsLeft = cooldown.toMinutes() % 60;
+                long hoursLeft = Math.max(0, cooldown.toHours());
+                long minsLeft = Math.max(0, cooldown.toMinutes() % 60);
 
                 response.setStatus(429); 
                 out.print("Hết lượt câu hỏi! Gói của bạn tối đa " + limitPerDay + " câu/ngày.\nThời gian hồi lượt tiếp theo còn: " + hoursLeft + " giờ " + minsLeft + " phút.");
                 return;
             }
-
-            finalPromptsToday += 1;
-            userDAO.updateAiUsage(userId, finalPromptsToday, finalResetTs);
+            promptReserved = true;
 
             // --- BƯỚC 3: XỬ LÝ LƯU THÔNG TIN TIN NHẮN ĐỂ LẤY ID THẬT ---
             int firstInsertedId = -1;
@@ -336,12 +321,25 @@ public class ChatBotController extends HttpServlet {
             out.print(finalResponse);
 
         } catch (NumberFormatException e) {
+            refundIfReserved(promptReserved, userId);
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             out.print("ID Phiên trò chuyện không hợp lệ.");
         } catch (Exception e) {
+            refundIfReserved(promptReserved, userId);
             e.printStackTrace();
             response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR); 
             out.print("Đã xảy ra lỗi hệ thống từ máy chủ AI: " + e.getMessage());
+        }
+    }
+
+    /** Gemini/DB lỗi trước khi có câu trả lời: người dùng không mất lượt (Q-3). Lỗi hoàn lượt không được che lỗi gốc. */
+    private void refundIfReserved(boolean reserved, int userId) {
+        if (reserved) {
+            try {
+                userDAO.refundAiPrompt(userId);
+            } catch (RuntimeException refundError) {
+                System.err.println("[ChatBotController] refund failed userId=" + userId);
+            }
         }
     }
 

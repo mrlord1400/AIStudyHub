@@ -53,6 +53,19 @@ public final class Validation {
         }
     }
 
+    /** @return số nguyên (chỉ chữ số, có thể có dấu) trong [min, max], hoặc null nếu thiếu / "1.5" / "1e12" / ngoài khoảng. */
+    public static Long parseLongInRange(String value, long min, long max) {
+        if (value == null) {
+            return null;
+        }
+        try {
+            long n = Long.parseLong(value.trim());
+            return (n >= min && n <= max) ? Long.valueOf(n) : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
     /** @return số thực hữu hạn trong [min, max] (chấp nhận dấu phẩy thập phân), hoặc null. */
     public static Double parseDoubleInRange(String value, double min, double max) {
         if (value == null) {
