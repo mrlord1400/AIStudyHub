@@ -64,11 +64,104 @@ public class T5Test {
         try {
             requestId();
             errorPages();
+            databaseDown();
         } finally {
             Web.stop();
             System.setErr(realErr);
         }
         Db.done();
+    }
+
+    // ------------------------------------------------------------------ T5.4
+    static final String GOOD_URL = Db.URL;
+    static final String BAD_URL = "jdbc:h2:mem:t5_does_not_exist;IFEXISTS=TRUE";
+
+    static void databaseDown() throws Exception {
+        String hash = Utils.PasswordUtil.hashPassword("Passw0rd!");
+        int bob = Db.user("t5bob", "STUDENT");
+        Db.exec("UPDATE users SET password_hash = ? WHERE user_id = ?", hash, bob);
+
+        // 1. login while the database is down is an error, not "wrong password"
+        Web.forgetCookies();
+        String token = Web.csrf("/login.jsp");
+        System.setProperty("DB_URL", BAD_URL);
+        Web.Resp login;
+        try {
+            login = Web.post("/AuthController", "action=login&_csrf=" + Web.enc(token) + "&email=t5bob%40x.com&password=" + Web.enc("Passw0rd!"),
+                    header("X-Request-Id", "trace-dbdown-0001"));
+        } finally {
+            System.setProperty("DB_URL", GOOD_URL);
+        }
+        check("login with the database down answers 500, not 'invalid credentials'", login.status == 500 && login.location == null, login.status + " " + login.location);
+        check("...with the generic page and the request id", login.body.contains("Đã xảy ra lỗi hệ thống") && login.body.contains("trace-dbdown-0001"), login.body.substring(0, Math.min(300, login.body.length())));
+        check("...and nothing technical on the page", !login.body.toLowerCase().contains("jdbc") && !login.body.contains("t5_does_not_exist") && !login.body.contains("SQLException") && !login.body.contains("DataAccessException"), "");
+        String log = logText();
+        boolean traced = false;
+        for (String line : log.split("\\R")) {
+            if (line.contains("[trace-dbdown-0001]") && line.contains("SEVERE")) {
+                traced = true;
+            }
+        }
+        check("the full stack trace is in the log, under the same id", traced && log.contains("DataAccessException") && log.contains("UserDAO.getUserByEmail failed"), log.substring(Math.max(0, log.length() - 600)));
+        check("and the login did work once the database is back", Web.login("t5bob@x.com", "Passw0rd!").status == 302, "");
+
+        // 2. a signed-in user is NOT logged out because the database blinked (SessionSyncFilter), and pages show the error
+        Web.forgetCookies();
+        Web.Resp in = Web.login("t5bob@x.com", "Passw0rd!");
+        check("login ok", in.status == 302, in.status + "");
+        System.setProperty("DB_URL", BAD_URL);
+        Web.Resp page;
+        try {
+            page = Web.get("/FolderController?action=viewFolder");
+        } finally {
+            System.setProperty("DB_URL", GOOD_URL);
+        }
+        check("first page after the blink: error page, not a redirect to login", page.status == 500 && page.body.contains("Mã yêu cầu"), page.status + " " + page.location);
+        Web.Resp after = Web.get("/FolderController?action=viewFolder");
+        check("when the database is back the same session still works (not logged out)", after.status == 200, after.status + " " + after.location);
+
+        // 3. AJAX endpoints get the JSON envelope with a real status
+        Web.forgetCookies();
+        Web.login("t5bob@x.com", "Passw0rd!");
+        System.setProperty("DB_URL", BAD_URL);
+        Web.Resp json;
+        try {
+            Map<String, String> h = header("X-Requested-With", "XMLHttpRequest");
+            json = Web.post("/DocumentController?action=toggleBookmark&docId=1", "docId=1", h);
+        } finally {
+            System.setProperty("DB_URL", GOOD_URL);
+        }
+        check("toggleBookmark with the database down: 500 and the JSON envelope", json.status == 500 && json.body.contains("\"ok\":false") && json.body.contains("SERVER_ERROR"), json.status + " " + json.body);
+        check("the envelope message is generic", json.body.contains("Đã xảy ra lỗi hệ thống") && !json.body.contains("jdbc"), json.body);
+        Web.forgetCookies();
+
+        // 4. the DAO convention itself: failure throws, "not found" returns null/false
+        Model.DAO.UserDAO users = new Model.DAO.UserDAO();
+        check("not found is null, not an exception", users.getUserById(999999) == null && !users.checkPassword(999999, "x"), "");
+        System.setProperty("DB_URL", BAD_URL);
+        int thrown = 0;
+        try {
+            users.getUserById(bob);
+        } catch (Model.DAO.DataAccessException e) {
+            thrown++;
+        }
+        try {
+            new Model.DAO.FolderDAO().isOwnedBy(1, bob);
+        } catch (Model.DAO.DataAccessException e) {
+            thrown++;
+        }
+        try {
+            new Model.DAO.DocumentDAO().findById(1);
+        } catch (Model.DAO.DataAccessException e) {
+            thrown++;
+        }
+        try {
+            new Model.DAO.FriendshipDAO().areFriends(1, 2);
+        } catch (Model.DAO.DataAccessException e) {
+            thrown++;
+        }
+        System.setProperty("DB_URL", GOOD_URL);
+        check("with the database down the DAOs throw DataAccessException (UserDAO, FolderDAO, DocumentDAO, FriendshipDAO)", thrown == 4, thrown + "/4");
     }
 
     // ------------------------------------------------------------------ T5.3

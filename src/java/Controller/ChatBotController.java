@@ -255,7 +255,8 @@ public class ChatBotController extends HttpServlet {
                         }
 
                         chatMessageDAO.createSystemMessage(systemMessage, sessionId);
-                    } catch (Exception ex) {
+                    } catch (NumberFormatException ex) {
+                        // Chỉ lỗi định dạng id mới được báo cho AI; lỗi CSDL phải lên tới catch ngoài (500 + hoàn lượt)
                         chatMessageDAO.createSystemMessage("Lỗi định dạng lệnh: ID tài liệu phải là số. Ví dụ: VIEW/123", sessionId);
                     }
                     chatHistory = chatMessageDAO.getAllMessageFromSession(sessionId);
@@ -292,7 +293,7 @@ public class ChatBotController extends HttpServlet {
                         }
 
                         chatMessageDAO.createSystemMessage(systemMessage, sessionId);
-                    } catch (Exception ex) {
+                    } catch (NumberFormatException ex) {
                         chatMessageDAO.createSystemMessage("Lỗi định dạng lệnh: ID folder phải là số. Ví dụ: GETLINK/123", sessionId);
                     }
                     chatHistory = chatMessageDAO.getAllMessageFromSession(sessionId);
@@ -310,9 +311,13 @@ public class ChatBotController extends HttpServlet {
                 finalResponse = "Xin lỗi, hệ thống AI đang gặp sự cố xử lý. Vui lòng thử lại sau.";
             }
 
-            boolean isBotMsgSaved = chatMessageDAO.createBotMessage(finalResponse, sessionId);
-            if (!isBotMsgSaved) {
-                LOG.log(Level.SEVERE, "AI answer was produced but could not be saved sessionId={0}", sessionId);
+            // Câu trả lời đã có (và lượt đã dùng): lỗi lưu lịch sử chỉ được ghi log, người dùng vẫn nhận câu trả lời
+            try {
+                if (!chatMessageDAO.createBotMessage(finalResponse, sessionId)) {
+                    LOG.log(Level.SEVERE, "AI answer was produced but could not be saved sessionId={0}", sessionId);
+                }
+            } catch (RuntimeException saveError) {
+                LOG.log(Level.SEVERE, "AI answer was produced but could not be saved sessionId=" + sessionId, saveError);
             }
 
             // GẮN ID THẬT VÀO CUSTOM HEADER TRƯỚC KHI FLUSH TEXT ĐỂ JS BẮT ĐƯỢC

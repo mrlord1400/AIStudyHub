@@ -2,15 +2,19 @@ package Filter;
 
 import Model.DAO.UserDAO;
 import Model.DTO.User;
+import Utils.Errors;
 
 import javax.servlet.*;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 import java.io.IOException;
+import java.util.logging.Logger;
 
 // Đăng ký trong web.xml (không dùng @WebFilter) để đảm bảo chạy trước AuthFilter.
 public class SessionSyncFilter implements Filter {
+
+    private static final Logger LOG = Logger.getLogger(SessionSyncFilter.class.getName());
 
     // Khoảng thời gian tối thiểu giữa 2 lần đồng bộ, tránh query DB mỗi request
     private static final long SYNC_INTERVAL_MS = 60_000; // 1 phút (test có thể để 5_000)
@@ -32,7 +36,14 @@ public class SessionSyncFilter implements Filter {
 
             if (lastSync == null || (now - lastSync) >= SYNC_INTERVAL_MS) {
                 int userId = (int) session.getAttribute("userId");
-                User freshUser = userDAO.getUserById(userId);
+                User freshUser;
+                try {
+                    freshUser = userDAO.getUserById(userId);
+                } catch (RuntimeException e) {
+                    // CSDL lỗi không có nghĩa là user đã bị xóa: không đăng xuất, chỉ báo lỗi (F-30)
+                    Errors.systemError(request, response, LOG, "session sync failed userId=" + userId, e);
+                    return;
+                }
 
                 if (freshUser != null) {
                     // Nếu tài khoản bị BAN giữa chừng -> logout ngay
