@@ -43,9 +43,8 @@ public class FolderDAO {
             if (Utils.DbErrors.isDuplicateKey(e)) {
                 throw new DuplicateNameException("folder name already exists", e);
             }
-            System.err.println("[FolderDAO.createFolder] Lỗi khi tạo thư mục: " + e.getMessage());
+            throw new DataAccessException("FolderDAO.createFolder failed", e);
         }
-        return false;
     }
 
     public List<Folder> getFoldersByUserId(int userId) {
@@ -68,7 +67,7 @@ public class FolderDAO {
                 }
             }
         } catch (SQLException e) {
-            System.err.println("[FolderDAO.getFoldersByUserId] " + e.getMessage());
+            throw new DataAccessException("FolderDAO.getFoldersByUserId failed", e);
         }
         return list;
     }
@@ -99,7 +98,7 @@ public class FolderDAO {
                 }
             }
         } catch (java.sql.SQLException e) {
-            System.err.println("[FolderDAO.getAllFoldersByUserId] " + e.getMessage());
+            throw new DataAccessException("FolderDAO.getAllFoldersByUserId failed", e);
         }
         return list;
     }
@@ -122,9 +121,8 @@ public class FolderDAO {
             if (Utils.DbErrors.isDuplicateKey(e)) {
                 throw new DuplicateNameException("folder name already exists", e);
             }
-            System.err.println("[FolderDAO.updateFolderInfo] Lỗi cập nhật thư mục: " + e.getMessage());
+            throw new DataAccessException("FolderDAO.updateFolderInfo failed", e);
         }
-        return false;
     }
 
     public List<Document> getRecursiveDocumentsInFolder(int folderId, int userId) {
@@ -152,7 +150,7 @@ public class FolderDAO {
                 }
             }
         } catch (SQLException e) {
-            System.err.println("[FolderDAO.getRecursiveDocumentsInFolder] Lỗi: " + e.getMessage());
+            throw new DataAccessException("FolderDAO.getRecursiveDocumentsInFolder failed", e);
         }
         return list;
     }
@@ -191,14 +189,13 @@ public class FolderDAO {
                 return foldersDeleted > 0;
             } catch (SQLException ex) {
                 conn.rollback();
-                System.err.println("[FolderDAO.deleteFolderAndDocumentsRecursive] Transaction rolled back: " + ex.getMessage());
+                throw ex;
             } finally {
                 conn.setAutoCommit(true);
             }
         } catch (SQLException e) {
-            System.err.println("[FolderDAO.deleteFolderAndDocumentsRecursive] Connection error: " + e.getMessage());
+            throw new DataAccessException("FolderDAO.deleteFolderAndDocumentsRecursive failed", e);
         }
-        return false;
     }
 
     public List<Folder> getChildFolders(int userId, Integer parentFolderId) {
@@ -235,8 +232,7 @@ public class FolderDAO {
                 }
             }
         } catch (SQLException e) {
-            System.err.println("[FolderDAO.getChildFolders] Lỗi truy vấn thư mục con: " + e.getMessage());
-            e.printStackTrace();
+            throw new DataAccessException("FolderDAO.getChildFolders failed", e);
         }
         return list;
     }
@@ -251,9 +247,8 @@ public class FolderDAO {
                 return rs.next() && rs.getInt(1) > 0;
             }
         } catch (SQLException e) {
-            System.err.println("[FolderDAO.isOwnedBy] " + e.getMessage());
+            throw new DataAccessException("FolderDAO.isOwnedBy failed", e);
         }
-        return false;
     }
 
     public Folder getFolderById(int folderId) {
@@ -280,8 +275,7 @@ public class FolderDAO {
                 }
             }
         } catch (SQLException e) {
-            System.err.println("[FolderDAO.getFolderById] Lỗi tìm thư mục theo ID: " + e.getMessage());
-            e.printStackTrace();
+            throw new DataAccessException("FolderDAO.getFolderById failed", e);
         }
         return null;
     }
@@ -379,7 +373,7 @@ public class FolderDAO {
                 }
             }
         } catch (java.sql.SQLException e) {
-            System.err.println("[FolderDAO.isFolderNameExists] Lỗi kiểm tra trùng tên: " + e.getMessage());
+            throw new DataAccessException("FolderDAO.isFolderNameExists failed", e);
         }
         return false;
     }
@@ -400,7 +394,7 @@ public class FolderDAO {
                 list.add(f);
             }
         } catch (SQLException e) {
-            System.err.println("[FolderDAO] getPublicFolders Error: " + e.getMessage());
+            throw new DataAccessException("FolderDAO.getPublicFolders failed", e);
         }
         return list;
     }
@@ -436,8 +430,7 @@ public class FolderDAO {
                 }
             }
         } catch (SQLException e) {
-            System.err.println("[FolderDAO.searchFoldersByUserId] " + e.getMessage());
-            e.printStackTrace();
+            throw new DataAccessException("FolderDAO.searchFoldersByUserId failed", e);
         }
         return list;
     }
