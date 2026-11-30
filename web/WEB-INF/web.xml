@@ -2,6 +2,10 @@
 <web-app metadata-complete="false" version="3.1" xmlns="http://xmlns.jcp.org/xml/ns/javaee" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://xmlns.jcp.org/xml/ns/javaee                              http://xmlns.jcp.org/xml/ns/javaee/web-app_3_1.xsd">
     <display-name>AIStudyHub</display-name>
     <!-- metadata-complete="false" => Tomcat will read @WebServlet, @MultipartConfig annotations -->
+    <!-- Declared here (not @WebListener) so it runs before the other listeners: request id in every log line (T5.2) -->
+    <listener>
+        <listener-class>Listener.LoggingListener</listener-class>
+    </listener>
     <servlet>
         <servlet-name>SystemConfigController</servlet-name>
         <servlet-class>Controller.SystemConfigController</servlet-class>
@@ -11,9 +15,13 @@
         <url-pattern>/admin/system-config</url-pattern>
     </servlet-mapping>
 
-    <!-- Filter order is the order of these <filter-mapping> entries: SecurityHeadersFilter, RememberMeFilter, SessionSyncFilter, AuthFilter, then CsrfFilter.
+    <!-- Filter order is the order of these <filter-mapping> entries: RequestIdFilter, SecurityHeadersFilter, RememberMeFilter, SessionSyncFilter, AuthFilter, then CsrfFilter.
          AuthFilter must also run on FORWARD because MainController forwards to the real controller;
          CsrfFilter only needs the original REQUEST. -->
+    <filter>
+        <filter-name>RequestIdFilter</filter-name>
+        <filter-class>Filter.RequestIdFilter</filter-class>
+    </filter>
     <filter>
         <filter-name>SecurityHeadersFilter</filter-name>
         <filter-class>Filter.SecurityHeadersFilter</filter-class>
@@ -34,6 +42,12 @@
         <filter-name>CsrfFilter</filter-name>
         <filter-class>Filter.CsrfFilter</filter-class>
     </filter>
+    <filter-mapping>
+        <filter-name>RequestIdFilter</filter-name>
+        <url-pattern>/*</url-pattern>
+        <dispatcher>REQUEST</dispatcher>
+        <dispatcher>ERROR</dispatcher>
+    </filter-mapping>
     <filter-mapping>
         <filter-name>SecurityHeadersFilter</filter-name>
         <url-pattern>/*</url-pattern>
