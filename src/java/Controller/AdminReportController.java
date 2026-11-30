@@ -7,6 +7,7 @@ import Model.DTO.Document;
 import Model.Service.ReportService;
 import Utils.Access;
 import Utils.Validation;
+import Utils.Errors;
 
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
@@ -103,8 +104,7 @@ public class AdminReportController extends HttpServlet {
                 }
             }
         } catch (Exception e) {
-            LOG.log(java.util.logging.Level.SEVERE, "request failed", e);
-            response.sendRedirect(request.getContextPath() + "/MainController?action=listDashboard&error=system_error");
+            Errors.systemError(request, response, LOG, "request failed", e);
         }
     }
 

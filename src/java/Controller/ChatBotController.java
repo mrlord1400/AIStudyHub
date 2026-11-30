@@ -15,6 +15,7 @@ import Model.DAO.ChatSessionDAO;
 import Model.DTO.ChatSession;
 import Model.Service.DocumentAccess;
 import Utils.Access;
+import Utils.Errors;
 import Utils.GeminiService;
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
@@ -327,9 +328,8 @@ public class ChatBotController extends HttpServlet {
             out.print("ID Phiên trò chuyện không hợp lệ.");
         } catch (Exception e) {
             refundIfReserved(promptReserved, userId);
-            LOG.log(Level.SEVERE, "chat request failed userId=" + userId, e);
-            response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR); 
-            out.print("Đã xảy ra lỗi hệ thống từ máy chủ AI: " + e.getMessage());
+            // Không đưa e.getMessage() ra ngoài (có thể chứa đường dẫn, SQL hoặc phản hồi của Gemini): chỉ câu chung và mã yêu cầu
+            Errors.systemError(request, response, LOG, "chat request failed userId=" + userId, e);
         }
     }
 

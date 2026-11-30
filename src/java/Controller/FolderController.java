@@ -6,6 +6,7 @@ import Model.DTO.Folder;
 import Model.DAO.DuplicateNameException;
 import Model.DAO.FolderDAO;
 import Utils.FileStorage;
+import Utils.Errors;
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServlet;
@@ -214,8 +215,7 @@ public class FolderController extends HttpServlet {
             }
 
         } catch (Exception e) {
-            LOG.log(java.util.logging.Level.SEVERE, "request failed", e);
-            response.sendRedirect(request.getContextPath() + "/user_dashboard.jsp?error=system_error");
+            Errors.systemError(request, response, LOG, "request failed", e);
         }
     }
 

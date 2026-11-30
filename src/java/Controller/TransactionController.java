@@ -5,6 +5,7 @@ import Model.DAO.TransactionDAO;
 import Model.Service.PremiumService;
 import Model.Service.WalletService;
 import Utils.Access;
+import Utils.Errors;
 import Utils.AppConfig;
 import Utils.Validation;
 
@@ -63,15 +64,7 @@ public class TransactionController extends HttpServlet {
                     break;
             }
         } catch (Exception e) {
-            LOG.log(Level.SEVERE, "request failed action=" + action, e);
-            // Người đang đăng nhập ở lại đúng khu vực của mình (admin: danh sách giao dịch; user: ví), không bị đẩy ra trang đăng nhập
-            if (Access.currentUserId(request) == null) {
-                response.sendRedirect(request.getContextPath() + "/login.jsp?error=system_error");
-            } else if (action != null && action.startsWith("admin")) {
-                response.sendRedirect(request.getContextPath() + "/MainController?action=adminListTransactions&error=system_error");
-            } else {
-                response.sendRedirect(request.getContextPath() + "/MainController?action=listTransactions&error=system_error");
-            }
+            Errors.systemError(request, response, LOG, "request failed action=" + action, e);
         }
     }
 

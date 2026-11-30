@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import Utils.Errors;
 
 @WebServlet(name = "FriendController", urlPatterns = {"/FriendController"})
 public class FriendController extends HttpServlet {
@@ -181,8 +182,7 @@ public class FriendController extends HttpServlet {
             }
 
         } catch (Exception e) {
-            LOG.log(Level.SEVERE, "friend request failed", e);
-            response.sendRedirect(request.getContextPath() + "/user_dashboard.jsp?error=system_error");
+            Errors.systemError(request, response, LOG, "friend request failed", e);
         }
     }
 

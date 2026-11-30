@@ -4,6 +4,7 @@ import Model.DTO.User;
 import Model.DAO.UserDAO;
 import Utils.PasswordUtil;
 import Utils.Validation;
+import Utils.Errors;
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServlet;
@@ -109,8 +110,7 @@ public class UserController extends HttpServlet {
                 }
             }
         } catch (Exception e) {
-            LOG.log(java.util.logging.Level.SEVERE, "request failed", e);
-            response.sendRedirect(request.getContextPath() + "/MainController?action=profile&error=system_error");
+            Errors.systemError(request, response, LOG, "request failed", e);
         }
     }
 

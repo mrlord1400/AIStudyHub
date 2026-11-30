@@ -6,6 +6,7 @@ import Model.DAO.ChatSessionDAO;
 import Model.DTO.ChatMessage;
 
 import Utils.Access;
+import Utils.Errors;
 import com.google.gson.Gson;
 
 import javax.servlet.ServletException;
@@ -77,8 +78,7 @@ public class SessionController extends HttpServlet {
                     break;
             }
         } catch (Exception e) {
-            LOG.log(Level.SEVERE, "chat session request failed", e);
-            response.sendRedirect(request.getContextPath() + "/login.jsp?error=system_error");
+            Errors.systemError(request, response, LOG, "chat session request failed", e);
         }
     }
 

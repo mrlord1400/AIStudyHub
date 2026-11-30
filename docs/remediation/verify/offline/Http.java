@@ -91,6 +91,7 @@ public class Http {
                 case "getParameterValues": return params.get(a[0]);
                 case "getSession": return (userId == null && a.length == 1 && Boolean.FALSE.equals(a[0])) ? null : session;
                 case "getContextPath": return "/AIStudyHub";
+                case "getServletPath": return "/" + servlet.getClass().getSimpleName();
                 case "getPart": {
                     final UploadPart up = part;
                     if (up == null) return null;
@@ -121,6 +122,7 @@ public class Http {
             switch (m.getName()) {
                 case "sendRedirect": r.redirect = (String) a[0]; return null;
                 case "sendError": r.error = (Integer) a[0]; return null;
+                case "isCommitted": return r.redirect != null || r.error != null;
                 case "setStatus": r.status = (Integer) a[0]; return null;
                 case "getWriter": return new PrintWriter(sw, true);
                 case "getOutputStream": return new ServletOutputStream() {

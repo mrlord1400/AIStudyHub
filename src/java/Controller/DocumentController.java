@@ -11,6 +11,7 @@ import Model.Service.DocumentAccess;
 import Utils.Access;
 import Utils.FileStorage;
 import Utils.FileTypes;
+import Utils.Errors;
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServlet;
@@ -557,8 +558,7 @@ public class DocumentController extends HttpServlet {
                 return;
             }
         } catch (Exception e) {
-            LOG.log(java.util.logging.Level.SEVERE, "request failed", e);
-            response.sendRedirect(request.getContextPath() + "/user_dashboard.jsp?error=system_error");
+            Errors.systemError(request, response, LOG, "request failed", e);
         }
     }
 

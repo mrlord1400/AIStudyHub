@@ -2,6 +2,7 @@ package Controller;
 
 import Model.DAO.DocumentDAO;
 import Model.DTO.Document;
+import Utils.Errors;
 import java.io.IOException;
 import java.util.List;
 import javax.servlet.ServletException;
@@ -144,10 +145,11 @@ public class MainController extends HttpServlet {
                 }
             }
         } catch (Exception e) {
-            LOG.log(Level.SEVERE, "routing failed action=" + action, e);
-        } finally {
-            request.getRequestDispatcher(url).forward(request, response);
+            // Trước đây lỗi bị nuốt và người dùng bị đẩy về trang đăng nhập (F-30); giờ là trang lỗi chung kèm mã yêu cầu.
+            Errors.systemError(request, response, LOG, "routing failed action=" + action, e);
+            return;
         }
+        request.getRequestDispatcher(url).forward(request, response);
     }
 
     @Override

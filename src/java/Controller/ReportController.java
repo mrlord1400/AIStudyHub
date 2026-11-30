@@ -6,6 +6,7 @@ import Model.DTO.Report;
 import Model.Service.DocumentAccess;
 import Model.Service.ReportService;
 import Utils.Access;
+import Utils.Errors;
 
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
@@ -131,8 +132,7 @@ public class ReportController extends HttpServlet {
             }
 
         } catch (Exception e) {
-            LOG.log(Level.SEVERE, "report request failed", e);
-            response.sendRedirect(request.getContextPath() + "/FileExplore.jsp?error=system_error");
+            Errors.systemError(request, response, LOG, "report request failed", e);
         }
     }
 

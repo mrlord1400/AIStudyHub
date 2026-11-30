@@ -3,6 +3,8 @@ package Filter;
 import Utils.RequestContext;
 import java.io.IOException;
 import java.util.UUID;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import java.util.regex.Pattern;
 import javax.servlet.Filter;
 import javax.servlet.FilterChain;
@@ -20,6 +22,8 @@ import javax.servlet.http.HttpServletResponse;
  * và header phản hồi. Cũng chạy cho ERROR dispatch: lúc đó ThreadLocal đã được dọn, còn attribute thì vẫn còn.
  */
 public class RequestIdFilter implements Filter {
+
+    private static final Logger LOG = Logger.getLogger(RequestIdFilter.class.getName());
 
     private static final Pattern VALID = Pattern.compile("[A-Za-z0-9-]{8,64}");
 
@@ -44,6 +48,10 @@ public class RequestIdFilter implements Filter {
         RequestContext.set(id);
         try {
             chain.doFilter(req, res);
+        } catch (RuntimeException | ServletException | Error e) {
+            // Lỗi không ai bắt: ghi MỘT lần cùng mã yêu cầu rồi để container hiển thị error.jsp (T5.3). IOException (khách đóng kết nối) không ghi.
+            LOG.log(Level.SEVERE, "unhandled error path=" + request.getServletPath(), e);
+            throw e;
         } finally {
             // Lần ngoài cùng dọn sạch (previous == null); lần lồng nhau trả lại giá trị cũ
             RequestContext.set(previous);
