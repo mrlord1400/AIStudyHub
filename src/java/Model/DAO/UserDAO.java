@@ -45,12 +45,14 @@ public class UserDAO {
             return ps.executeUpdate() > 0;
 
         } catch (SQLException e) {
-            System.out.println("[UserDAO.register] " + e.getMessage());
+            // Hai lượt đăng ký cùng email cùng lúc: UNIQUE chặn lượt sau, trả "không đăng ký được" như khi pre-check thấy email đã có
+            if (Utils.DbErrors.isDuplicateKey(e)) {
+                return false;
+            }
+            throw new DataAccessException("UserDAO.register failed", e);
         } finally {
             DBUtils.closeConnection(conn);
         }
-
-        return false;
     }
 
     public User login(String email, String password) {
@@ -104,13 +106,12 @@ public class UserDAO {
 
                     return user; // Successful login
                 } else {
-                    System.out.println("[UserDAO.login] Invalid password for email: " + email);
-                    return null; // Passwords did not match
+                    return null; // Passwords did not match (không log email: PII, F-40)
                 }
             }
 
         } catch (SQLException e) {
-            System.out.println("[UserDAO.login] " + e.getMessage());
+            throw new DataAccessException("UserDAO.login failed", e);
         } finally {
             DBUtils.closeConnection(conn);
         }
@@ -157,15 +158,11 @@ public class UserDAO {
             return updated;
 
         } catch (SQLException e) {
-
-            System.out.println("[UserDAO.updateUser] " + e.getMessage());
-
+            throw new DataAccessException("UserDAO.updateUser failed", e);
         } finally {
 
             DBUtils.closeConnection(conn);
         }
-
-        return false;
     }
 
     /**
@@ -180,9 +177,8 @@ public class UserDAO {
             ps.setInt(3, userId);
             return ps.executeUpdate() == 1;
         } catch (SQLException e) {
-            System.out.println("[UserDAO.updateProfile] " + e.getMessage());
+            throw new DataAccessException("UserDAO.updateProfile failed", e);
         }
-        return false;
     }
 
     /**
@@ -243,12 +239,10 @@ public class UserDAO {
             return updated;
 
         } catch (SQLException e) {
-            System.out.println("[UserDAO.updatePassword] " + e.getMessage());
+            throw new DataAccessException("UserDAO.updatePassword failed", e);
         } finally {
             DBUtils.closeConnection(conn);
         }
-
-        return false;
     }
 
     public User getUserById(int userId) {
@@ -296,7 +290,7 @@ public class UserDAO {
             }
 
         } catch (SQLException e) {
-            System.out.println("[UserDAO.getUserById] " + e.getMessage());
+            throw new DataAccessException("UserDAO.getUserById failed", e);
         }
 
         return null;
@@ -378,17 +372,15 @@ public class UserDAO {
             } catch (SQLException ex) {
                 // 4. Rollback nếu có bất kỳ lỗi nào để bảo toàn dữ liệu
                 conn.rollback();
-                System.err.println("[UserDAO.deleteUserAndAssociatedData] Transaction rolled back: " + ex.getMessage());
+                throw ex;
             } finally {
                 // 5. Trả lại trạng thái auto-commit cho connection pool
                 conn.setAutoCommit(true);
             }
 
         } catch (SQLException e) {
-            System.err.println("[UserDAO.deleteUserAndAssociatedData] Connection error: " + e.getMessage());
+            throw new DataAccessException("UserDAO.deleteUserAndAssociatedData failed", e);
         }
-
-        return false;
     }
 
     public boolean checkPassword(int userId, String currentPassword) {
@@ -410,7 +402,7 @@ public class UserDAO {
             }
 
         } catch (SQLException e) {
-            System.out.println("[UserDAO.checkPassword] " + e.getMessage());
+            throw new DataAccessException("UserDAO.checkPassword failed", e);
         }
 
         return false;
@@ -465,7 +457,7 @@ public class UserDAO {
             }
 
         } catch (Exception e) {
-            e.printStackTrace();
+            throw new DataAccessException("UserDAO.getUserByEmail failed", e);
         }
 
         return null;
@@ -648,7 +640,7 @@ public class UserDAO {
             }
 
         } catch (SQLException e) {
-            System.out.println("[UserDAO.getAcceptedFriends] " + e.getMessage());
+            throw new DataAccessException("UserDAO.getAcceptedFriends failed", e);
         }
 
         return friendList;
@@ -703,7 +695,7 @@ public class UserDAO {
             }
 
         } catch (SQLException e) {
-            System.out.println("[UserDAO.getPendingRequests] " + e.getMessage());
+            throw new DataAccessException("UserDAO.getPendingRequests failed", e);
         }
 
         return pendingList;
@@ -739,7 +731,7 @@ public class UserDAO {
                 blockedList.add(user);
             }
         } catch (SQLException e) {
-            System.out.println("[UserDAO.getBlockedUsers] " + e.getMessage());
+            throw new DataAccessException("UserDAO.getBlockedUsers failed", e);
         }
         return blockedList;
     }
@@ -752,7 +744,7 @@ public class UserDAO {
                 list.add(mapExpiryUserRow(rs));
             }
         } catch (SQLException e) {
-            System.out.println("[UserDAO.getExpiredPremiumUsers] " + e.getMessage());
+            throw new DataAccessException("UserDAO.getExpiredPremiumUsers failed", e);
         }
         return list;
     }
@@ -770,7 +762,7 @@ public class UserDAO {
                 }
             }
         } catch (SQLException e) {
-            System.out.println("[UserDAO.getPremiumUsersNeedingWarning] " + e.getMessage());
+            throw new DataAccessException("UserDAO.getPremiumUsersNeedingWarning failed", e);
         }
         return list;
     }
@@ -781,9 +773,8 @@ public class UserDAO {
             ps.setInt(1, userId);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
-            System.out.println("[UserDAO.markExpiryNotified] " + e.getMessage());
+            throw new DataAccessException("UserDAO.markExpiryNotified failed", e);
         }
-        return false;
     }
 
     public boolean exists(Connection conn, int userId) throws SQLException {
@@ -855,9 +846,8 @@ public class UserDAO {
             ps.setInt(1, userId);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
-            System.out.println("[UserDAO.clearDowngradeNotice] " + e.getMessage());
+            throw new DataAccessException("UserDAO.clearDowngradeNotice failed", e);
         }
-        return false;
     }
 
     private User mapExpiryUserRow(ResultSet rs) throws SQLException {
