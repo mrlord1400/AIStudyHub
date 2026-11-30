@@ -65,11 +65,110 @@ public class T5Test {
             requestId();
             errorPages();
             databaseDown();
+            jsonEndpoints();
         } finally {
             Web.stop();
             System.setErr(realErr);
         }
         Db.done();
+    }
+
+    // ------------------------------------------------------------------ T5.5
+    static Map<String, String> ajax(String token) {
+        Map<String, String> h = new HashMap<>();
+        h.put("X-Requested-With", "fetch");
+        if (token != null) {
+            h.put("X-CSRF-Token", token);
+        }
+        return h;
+    }
+
+    static boolean envelope(Web.Resp r, int status, String code) {
+        return r.status == status && r.body.contains("\"ok\":false") && r.body.contains("\"code\":\"" + code + "\"")
+                && r.body.contains("\"message\"") && !r.body.contains("\"success\"") && r.header("Content-Type").startsWith("application/json");
+    }
+
+    static void jsonEndpoints() throws Exception {
+        // --- ForgotPasswordController (anonymous, public path)
+        Web.invokeInApp("Controller.ForgotPasswordController", "setOtpSenderForTests", new Class<?>[]{java.util.function.BiPredicate.class},
+                (java.util.function.BiPredicate<String, String>) (email, otp) -> true);
+        Web.forgetCookies();
+        String ftoken = Web.csrf("/login.jsp");
+        Map<String, String> fh = ajax(ftoken);
+        Web.Resp r = Web.post("/ForgotPasswordController", "action=sendOTP&email=", fh);
+        check("forgot: empty email -> 400 INVALID_INPUT envelope", envelope(r, 400, "INVALID_INPUT"), r.status + " " + r.body);
+        r = Web.post("/ForgotPasswordController", "action=bogus&email=a%40x.com", fh);
+        check("forgot: unknown action -> 400 INVALID_REQUEST", envelope(r, 400, "INVALID_REQUEST"), r.status + " " + r.body);
+        r = Web.post("/ForgotPasswordController", "action=verifyOTP&email=nobody%40x.com&otp=123456", fh);
+        check("forgot: verify without a code -> 400 OTP_NOT_FOUND", envelope(r, 400, "OTP_NOT_FOUND"), r.status + " " + r.body);
+        r = Web.post("/ForgotPasswordController", "action=sendOTP&email=t5bob%40x.com", fh);
+        check("forgot: send -> 200 {ok:true}", r.status == 200 && r.body.contains("\"ok\":true") && !r.body.contains("\"status\""), r.status + " " + r.body);
+        r = Web.post("/ForgotPasswordController", "action=verifyOTP&email=t5bob%40x.com&otp=000000", fh);
+        check("forgot: a wrong code -> 400 OTP_INVALID with the attempts left", envelope(r, 400, "OTP_INVALID") && r.body.contains("còn"), r.status + " " + r.body);
+        r = Web.post("/ForgotPasswordController", "action=sendOTP&email=t5bob%40x.com", fh);
+        check("forgot: sending again at once -> 429 TOO_MANY_REQUESTS, Retry-After and retryAfterSeconds",
+                envelope(r, 429, "TOO_MANY_REQUESTS") && r.header("Retry-After") != null && r.header("Retry-After").matches("\\d+") && r.body.contains("\"retryAfterSeconds\":"), r.status + " " + r.header("Retry-After") + " " + r.body);
+        Web.Resp noCsrf = Web.post("/ForgotPasswordController", "action=sendOTP&email=t5bob%40x.com", ajax(null));
+        check("forgot: CSRF rejection is the same envelope (403)", envelope(noCsrf, 403, "CSRF_INVALID"), noCsrf.status + " " + noCsrf.body);
+
+        // --- SessionController + toggleBookmark (signed in)
+        String hash = Utils.PasswordUtil.hashPassword("Passw0rd!");
+        int ann = Db.user("t5ann", "STUDENT");
+        int ben = Db.user("t5ben", "STUDENT");
+        Db.exec("UPDATE users SET password_hash = ? WHERE user_id IN (?, ?)", hash, ann, ben);
+        Db.exec("INSERT INTO chat_sessions (session_name, user_id) VALUES ('ann chat', ?)", ann);
+        Db.exec("INSERT INTO chat_sessions (session_name, user_id) VALUES ('ben chat', ?)", ben);
+        long annSession = Db.count("SELECT session_id FROM chat_sessions WHERE user_id = ?", ann);
+        long benSession = Db.count("SELECT session_id FROM chat_sessions WHERE user_id = ?", ben);
+        Db.exec("INSERT INTO documents (user_id, title, file_extension, cloud_storage_url, file_size_mb, sharing_permission) VALUES (?, 't5 public', 'pdf', 'x/y.pdf', 1, 'PUBLIC')", ben);
+        long docId = Db.count("SELECT document_id FROM documents WHERE user_id = ?", ben);
+
+        Web.forgetCookies();
+        Web.Resp anon = Web.post("/SessionController?action=pinSession", "sessionId=" + annSession + "&isPinned=true", ajax(null));
+        check("session JSON: not signed in -> 401 UNAUTHORIZED envelope", envelope(anon, 401, "UNAUTHORIZED"), anon.status + " " + anon.body);
+
+        check("ann logs in", Web.login("t5ann@x.com", "Passw0rd!").status == 302, "");
+        String token = Web.csrf("/SessionController?action=chatMain");
+        check("(the chat page carries a CSRF token)", token != null && !token.isEmpty(), "");
+        Map<String, String> h = ajax(token);
+        String S = "/SessionController?action=";
+
+        r = Web.post(S + "updateSessionName", "sessionId=" + annSession + "&sessionNewName=", h);
+        check("rename: empty name -> 400 INVALID_INPUT", envelope(r, 400, "INVALID_INPUT"), r.status + " " + r.body);
+        r = Web.post(S + "updateSessionName", "sessionId=abc&sessionNewName=x", h);
+        check("rename: non-numeric id -> 400 INVALID_INPUT", envelope(r, 400, "INVALID_INPUT"), r.status + " " + r.body);
+        r = Web.post(S + "updateSessionName", "sessionId=" + benSession + "&sessionNewName=pwned", h);
+        check("rename: another user's session -> 404 NOT_FOUND", envelope(r, 404, "NOT_FOUND"), r.status + " " + r.body);
+        r = Web.post(S + "updateSessionName", "sessionId=" + annSession + "&sessionNewName=renamed", h);
+        check("rename: own session -> 200 {ok:true}", r.status == 200 && r.body.contains("\"ok\":true") && !r.body.contains("success"), r.status + " " + r.body);
+        r = Web.post(S + "pinSession", "sessionId=" + annSession, h);
+        check("pin: missing isPinned -> 400 INVALID_INPUT", envelope(r, 400, "INVALID_INPUT"), r.status + " " + r.body);
+        r = Web.post(S + "pinSession", "sessionId=" + annSession + "&isPinned=true", h);
+        check("pin: own session -> 200 with isPinned", r.status == 200 && r.body.contains("\"ok\":true") && r.body.contains("\"isPinned\":true"), r.status + " " + r.body);
+        r = Web.post(S + "deleteMessagesFrom", "sessionId=" + benSession + "&messageId=1", h);
+        check("deleteMessagesFrom: another user's session -> 404", envelope(r, 404, "NOT_FOUND"), r.status + " " + r.body);
+        r = Web.post(S + "deleteMessagesFrom", "sessionId=x&messageId=1", h);
+        check("deleteMessagesFrom: bad id -> 400", envelope(r, 400, "INVALID_INPUT"), r.status + " " + r.body);
+        r = Web.post(S + "deleteSession", "sessionId=" + benSession + "&sessionName=" + Web.enc("ben chat"), h);
+        check("deleteSession: another user's session -> 404 and it is still there",
+                envelope(r, 404, "NOT_FOUND") && Db.count("SELECT COUNT(*) FROM chat_sessions WHERE session_id = ?", benSession) == 1, r.status + " " + r.body);
+        r = Web.post(S + "findSessionByName", "sessionName=renam", h);
+        check("findSessionByName: 200 {ok:true, sessions:[...]} with only my sessions", r.status == 200 && r.body.contains("\"ok\":true") && r.body.contains("\"sessions\":[{") && r.body.contains("renamed") && !r.body.contains("ben chat"), r.status + " " + r.body);
+        r = Web.post(S + "deleteSession", "sessionId=" + annSession + "&sessionName=renamed", h);
+        check("deleteSession: own session -> 200 and gone", r.status == 200 && r.body.contains("\"ok\":true") && Db.count("SELECT COUNT(*) FROM chat_sessions WHERE session_id = ?", annSession) == 0, r.status + " " + r.body);
+
+        String D = "/DocumentController?action=toggleBookmark&docId=";
+        r = Web.post(D + "abc", "", h);
+        check("bookmark: bad id -> 400 INVALID_INPUT", envelope(r, 400, "INVALID_INPUT"), r.status + " " + r.body);
+        r = Web.post(D + "99999", "", h);
+        check("bookmark: no such document -> 404 NOT_FOUND", envelope(r, 404, "NOT_FOUND"), r.status + " " + r.body);
+        r = Web.post(D + docId, "", h);
+        check("bookmark: public document -> 200 {ok:true, isBookmarked:true, newCount:1}", r.status == 200 && r.body.contains("\"ok\":true") && r.body.contains("\"isBookmarked\":true") && r.body.contains("\"newCount\":1"), r.status + " " + r.body);
+
+        // chat endpoint: stays text/plain, but the status code tells the outcome
+        Web.Resp chat = Web.post("/ChatBotController", "sessionId=" + benSession, h);
+        check("chat: missing message -> 400 text/plain", chat.status == 400 && chat.header("Content-Type").startsWith("text/plain") && chat.body.contains("Dữ liệu không hợp lệ"), chat.status + " " + chat.body);
+        Web.forgetCookies();
     }
 
     // ------------------------------------------------------------------ T5.4

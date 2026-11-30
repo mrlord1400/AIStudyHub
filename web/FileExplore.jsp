@@ -480,12 +480,12 @@
                 fetch(`<%= request.getContextPath()%>/DocumentController?action=toggleBookmark&docId=\${docId}`, {
                     method: 'POST'
                 })
-                        .then(response => {
-                            if (!response.ok) {
-                                throw new Error('HTTP ' + response.status);
+                        .then(response => response.json().catch(() => null).then(data => {
+                            if (!response.ok || !data || !data.ok) {
+                                throw new Error((data && data.message) || ('HTTP ' + response.status));
                             }
-                            return response.json();
-                        })
+                            return data;
+                        }))
                         .then(data => {
                             const docIndex = internalDocs.findIndex(d => d.id == docId);
                             if (docIndex !== -1) {
@@ -495,7 +495,10 @@
                                 renderDocuments();
                             }
                         })
-                        .catch(error => console.error('Lỗi toggle bookmark:', error));
+                        .catch(error => {
+                            console.error('Lỗi toggle bookmark:', error);
+                            alert('Không thể cập nhật bookmark. Vui lòng thử lại.');
+                        });
             }
 
             function handleLoadMore() {

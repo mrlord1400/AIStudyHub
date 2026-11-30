@@ -95,10 +95,8 @@ public class AuthFilter implements Filter {
 
         if (AccessRules.isJsonEndpoint(path, action)) {
             String message = loggedIn ? MSG_FORBIDDEN : MSG_UNAUTHORIZED;
-            // "success" là cờ cũ mà JS hiện tại đọc; "ok"/"code" là envelope chuẩn (Conv §6, T5.5).
             Map<String, Object> body = new LinkedHashMap<String, Object>();
             body.put("ok", false);
-            body.put("success", false);
             body.put("code", loggedIn ? "FORBIDDEN" : "UNAUTHORIZED");
             body.put("message", message);
             response.setStatus(status);

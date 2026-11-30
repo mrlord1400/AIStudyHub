@@ -543,7 +543,7 @@
                 })
                         .then(response => response.json())
                         .then(data => {
-                            if (data.success) {
+                            if (data.ok) {
                                 // Cập nhật text UI
                                 document.getElementById('title-text-' + id).textContent = newName;
                                 // Cập nhật data-name cho chức năng search
@@ -574,14 +574,17 @@
                     })
                             .then(response => response.json())
                             .then(data => {
-                                if (data.success) {
+                                if (data.ok) {
                                     // Tải lại trang để đồng bộ
                                     window.location.reload();
                                 } else {
-                                    alert("Có lỗi xảy ra, không thể xóa cuộc trò chuyện.");
+                                    alert(data.message || "Có lỗi xảy ra, không thể xóa cuộc trò chuyện.");
                                 }
                             })
-                            .catch(err => console.error("Delete Error:", err));
+                            .catch(err => {
+                                console.error("Delete Error:", err);
+                                alert("Không thể kết nối máy chủ. Vui lòng thử lại.");
+                            });
                 }
             }
             // ADDED: Toggle pin/unpin a chat session
@@ -603,7 +606,7 @@
                 })
                         .then(response => response.json())
                         .then(data => {
-                            if (data.success) {
+                            if (data.ok) {
                                 // --- Update pin button icon (filled = pinned, outline = unpinned) ---
                                 svgEl.setAttribute('fill', newState ? 'currentColor' : 'none');
                                 btnEl.setAttribute('title', newState ? 'Bỏ ghim' : 'Ghim');
@@ -648,7 +651,10 @@
                                 alert("Lỗi: " + (data.message || "Không thể cập nhật trạng thái ghim."));
                             }
                         })
-                        .catch(err => console.error("Pin Error:", err));
+                        .catch(err => {
+                            console.error("Pin Error:", err);
+                            alert("Không thể kết nối máy chủ. Vui lòng thử lại.");
+                        });
             }
         </script>
     </body>

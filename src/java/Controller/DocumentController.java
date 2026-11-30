@@ -11,6 +11,7 @@ import Model.Service.DocumentAccess;
 import Utils.Access;
 import Utils.FileStorage;
 import Utils.FileTypes;
+import Utils.ApiResponse;
 import Utils.Errors;
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
@@ -19,7 +20,9 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 import java.io.IOException;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @WebServlet(name = "DocumentController", urlPatterns = {"/DocumentController"})
 public class DocumentController extends HttpServlet {
@@ -537,14 +540,17 @@ public class DocumentController extends HttpServlet {
                 }
 
             } else if ("toggleBookmark".equals(action)) {
-                int docId = Integer.parseInt(request.getParameter("docId"));
+                int docId;
+                try {
+                    docId = Integer.parseInt(request.getParameter("docId"));
+                } catch (NumberFormatException e) {
+                    ApiResponse.error(response, HttpServletResponse.SC_BAD_REQUEST, "INVALID_INPUT", "Mã tài liệu không hợp lệ.");
+                    return;
+                }
 
                 // Chỉ bookmark được tài liệu mình có quyền xem
                 if (!documentAccess.canView(dao.findById(docId), sessionUserId, isAdmin)) {
-                    response.setStatus(HttpServletResponse.SC_NOT_FOUND);
-                    response.setContentType("application/json");
-                    response.setCharacterEncoding("UTF-8");
-                    response.getWriter().write("{\"ok\": false, \"code\": \"NOT_FOUND\", \"message\": \"Tài liệu không tồn tại.\"}");
+                    ApiResponse.error(response, HttpServletResponse.SC_NOT_FOUND, "NOT_FOUND", "Tài liệu không tồn tại.");
                     return;
                 }
 
@@ -552,9 +558,10 @@ public class DocumentController extends HttpServlet {
                 int newCount = dao.getBookmarkCount(docId);
 
                 // Trả về JSON chứa trạng thái mới
-                response.setContentType("application/json");
-                response.setCharacterEncoding("UTF-8");
-                response.getWriter().write("{\"isBookmarked\": " + isNowBookmarked + ", \"newCount\": " + newCount + "}");
+                Map<String, Object> data = new LinkedHashMap<String, Object>();
+                data.put("isBookmarked", isNowBookmarked);
+                data.put("newCount", newCount);
+                ApiResponse.ok(response, data);
                 return;
             }
         } catch (Exception e) {

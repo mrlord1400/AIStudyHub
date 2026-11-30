@@ -191,14 +191,14 @@ public class T35Test {
             SENT.clear();
             Browser v = new Browser();
             Web.Raw s1 = v.otp("sendOTP", "alice@x.com", null);
-            check("otp: first send succeeds", has(s1, "\"status\":\"success\"") && SENT.size() == 1, s1.body + " sent=" + SENT);
+            check("otp: first send succeeds", has(s1, "\"ok\":true") && SENT.size() == 1, s1.body + " sent=" + SENT);
             String code1 = SENT.get(0).substring(SENT.get(0).indexOf('|') + 1);
             check("otp: the code is 6 digits", code1.matches("\\d{6}"), code1);
             Web.Raw s2 = v.otp("sendOTP", "alice@x.com", null);
             check("otp: sending again within the cooldown is refused politely, nothing is sent",
-                    has(s2, "\"throttled\":true") && has(s2, "đợi") && SENT.size() == 1 && !has(s2, "\"status\":\"success\""), s2.body);
+                    s2.status == 429 && has(s2, "TOO_MANY_REQUESTS") && has(s2, "đợi") && SENT.size() == 1 && !has(s2, "\"ok\":true"), s2.body);
             Web.Raw sUnknown = v.otp("sendOTP", "ghost@x.com", null);
-            check("otp: an unknown email gets the same success answer (no enumeration)", has(sUnknown, "\"status\":\"success\"") && SENT.size() == 1, sUnknown.body);
+            check("otp: an unknown email gets the same success answer (no enumeration)", has(sUnknown, "\"ok\":true") && SENT.size() == 1, sUnknown.body);
 
             // wrong guesses are counted per issued code, in the requester's own session
             Web.Raw w1 = v.otp("verifyOTP", "alice@x.com", "000000".equals(code1) ? "111111" : "000000");
@@ -209,7 +209,7 @@ public class T35Test {
             }
             String sidBefore = v.sid;
             Web.Raw stillOk = v.otp("verifyOTP", "alice@x.com", code1);
-            check("otp: another browser failing 5 times does not lock the victim out; the right code still works", has(stillOk, "\"status\":\"success\""), stillOk.body);
+            check("otp: another browser failing 5 times does not lock the victim out; the right code still works", has(stillOk, "\"ok\":true"), stillOk.body);
             check("otp: the session id changes when reset is allowed", v.sid != null && !v.sid.equals(sidBefore), sidBefore + " -> " + v.sid);
 
             // three failures on one code destroy that code
@@ -224,10 +224,10 @@ public class T35Test {
             Web.Raw third = w.otp("verifyOTP", "alice@x.com", wrong);
             check("otp: the 3rd wrong guess destroys the code", has(third, "Mã đã bị hủy") && !has(third, "\"locked\""), third.body);
             Web.Raw afterDead = w.otp("verifyOTP", "alice@x.com", code2);
-            check("otp: the destroyed code no longer works even if guessed", has(afterDead, "không tồn tại hoặc đã bị hủy") && !has(afterDead, "\"status\":\"success\""), afterDead.body);
+            check("otp: the destroyed code no longer works even if guessed", has(afterDead, "không tồn tại hoặc đã bị hủy") && !has(afterDead, "\"ok\":true"), afterDead.body);
             Thread.sleep(2200);
             Web.Raw again = w.otp("sendOTP", "alice@x.com", null);
-            check("otp: no email-wide lock: after the cooldown a new code can be requested", has(again, "\"status\":\"success\"") && SENT.size() == 2, again.body);
+            check("otp: no email-wide lock: after the cooldown a new code can be requested", has(again, "\"ok\":true") && SENT.size() == 2, again.body);
 
             // hourly caps: per (ip, email) 5/hour
             resetLimits();
@@ -239,7 +239,7 @@ public class T35Test {
             Web.Raw lastHour = null;
             for (int i = 0; i < 7; i++) {
                 lastHour = h.otp("sendOTP", "alice@x.com", null);
-                if (has(lastHour, "\"status\":\"success\"")) {
+                if (has(lastHour, "\"ok\":true")) {
                     accepted++;
                 }
                 Thread.sleep(1100);
@@ -256,7 +256,7 @@ public class T35Test {
             SENT.clear();
             Browser agg = new Browser();
             Web.Raw aggR = agg.otp("sendOTP", "Alice@X.com ", null);
-            check("otp: the per-email aggregate cap (10/hour, all IPs together) stops a new send for that email", has(aggR, "\"throttled\":true") && SENT.isEmpty(), aggR.body);
+            check("otp: the per-email aggregate cap (10/hour, all IPs together) stops a new send for that email", aggR.status == 429 && has(aggR, "TOO_MANY_REQUESTS") && SENT.isEmpty(), aggR.body);
 
             // ----- the whole reset flow, end to end -----
             resetLimits();
@@ -266,7 +266,7 @@ public class T35Test {
             String rcode = SENT.get(0).substring(SENT.get(0).indexOf('|') + 1);
             String sidBeforeReset = rf.sid;
             Web.Raw okOtp = rf.otp("verifyOTP", "bob@x.com", rcode);
-            check("reset flow: the right code is accepted and the session id changes", has(okOtp, "\"status\":\"success\"") && !rf.sid.equals(sidBeforeReset), okOtp.body);
+            check("reset flow: the right code is accepted and the session id changes", has(okOtp, "\"ok\":true") && !rf.sid.equals(sidBeforeReset), okOtp.body);
             rf.refresh("/reset_password.jsp?email=" + Web.enc("bob@x.com"));
             Web.Raw page = Web.raw("GET", "/reset_password.jsp?email=" + Web.enc("bob@x.com"), null, "JSESSIONID=" + rf.sid);
             check("reset flow: the reset page opens for that session and carries a fresh token", page.status == 200 && page.body.contains("csrf-token"), page.status + " " + page.location);

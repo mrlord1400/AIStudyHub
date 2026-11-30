@@ -19,10 +19,18 @@ public final class ApiResponse {
     }
 
     public static void error(HttpServletResponse response, int status, String code, String message) throws IOException {
+        error(response, status, code, message, null);
+    }
+
+    /** Như {@link #error(HttpServletResponse, int, String, String)} kèm trường phụ (ví dụ {@code retryAfterSeconds}). */
+    public static void error(HttpServletResponse response, int status, String code, String message, Map<String, ?> extra) throws IOException {
         Map<String, Object> body = new LinkedHashMap<String, Object>();
         body.put("ok", false);
         body.put("code", code);
         body.put("message", message);
+        if (extra != null) {
+            body.putAll(extra);
+        }
         write(response, status, body);
     }
 

@@ -152,7 +152,7 @@ public class T32Test {
             Map<String, String> ajax = new HashMap<>();
             ajax.put("X-Requested-With", "fetch");
             r = Web.post("/SessionController?action=pinSession", "sessionId=" + sess + "&isPinned=true", ajax);
-            check("AJAX POST without token -> 403 JSON with code CSRF_INVALID", r.status == 403 && r.body.contains("\"CSRF_INVALID\"") && r.body.contains("\"success\":false"), d(r) + " " + r.body);
+            check("AJAX POST without token -> 403 JSON with code CSRF_INVALID", r.status == 403 && r.body.contains("\"CSRF_INVALID\"") && r.body.contains("\"ok\":false"), d(r) + " " + r.body);
             check("... and nothing changed", Db.count("SELECT COUNT(*) FROM chat_sessions WHERE session_id = ? AND is_pinned = TRUE", sess) == 0, "");
             ajax.put("X-CSRF-Token", token);
             r = Web.post("/SessionController?action=pinSession", "sessionId=" + sess + "&isPinned=true", ajax);

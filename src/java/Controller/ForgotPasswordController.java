@@ -2,13 +2,13 @@ package Controller;
 
 import Model.DAO.UserDAO;
 import Model.DTO.User;
+import Utils.ApiResponse;
 import Utils.AuthLimits;
 import Utils.Csrf;
 import Utils.EmailUtil;
+import Utils.Errors;
 import Utils.RateLimiter;
-import com.google.gson.Gson;
 import java.io.IOException;
-import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
@@ -33,14 +33,14 @@ import javax.servlet.http.HttpSession;
  *   bị hủy và phải xin mã mới. Không còn khóa theo email, nên một phiên khác không khóa được mã của bạn (trần theo email chỉ là giới hạn cộng gộp chống dội mail).
  * - Xác minh thành công đổi id phiên và token CSRF (quyền đặt lại là một thay đổi đặc quyền).
  *
- * Các phản hồi giữ nguyên dạng JSON cũ {status, message, locked?} với HTTP 200 vì forgot_password.jsp đọc thế; T5.5 sẽ đổi sang mã trạng thái thật.
+ * Phản hồi theo envelope chung (Conv §6, T5.5): thành công {"ok":true} (200); lỗi {"ok":false,"code","message"} với 400 (đầu vào/OTP sai),
+ * 429 (bị giới hạn, kèm retryAfterSeconds và header Retry-After) hoặc 500. forgot_password.jsp rẽ nhánh theo "ok".
  */
 @WebServlet(name = "ForgotPasswordController", urlPatterns = {"/ForgotPasswordController"})
 public class ForgotPasswordController extends HttpServlet {
 
     private static final Logger LOG = Logger.getLogger(ForgotPasswordController.class.getName());
     private static final SecureRandom RANDOM = new SecureRandom();
-    private static final Gson GSON = new Gson();
     private static final int MAX_EMAIL_LENGTH = 100;
 
     /** Cách gửi OTP; test thay bằng bản bắt mã thay vì gọi SMTP. */
@@ -61,36 +61,34 @@ public class ForgotPasswordController extends HttpServlet {
         request.setCharacterEncoding("UTF-8");
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
-        PrintWriter out = response.getWriter();
 
         String action = request.getParameter("action");
         String email = request.getParameter("email");
         email = email == null ? "" : email.trim();
 
         if (email.isEmpty()) {
-            error(out, "Email không được để trống");
+            badRequest(response, "INVALID_INPUT", "Email không được để trống");
             return;
         }
         if (email.length() > MAX_EMAIL_LENGTH) {
-            error(out, "Email không hợp lệ");
+            badRequest(response, "INVALID_INPUT", "Email không hợp lệ");
             return;
         }
 
         try {
             if ("sendOTP".equals(action)) {
-                sendOtp(request, out, email);
+                sendOtp(request, response, email);
             } else if ("verifyOTP".equals(action)) {
-                verifyOtp(request, out, email);
+                verifyOtp(request, response, email);
             } else {
-                error(out, "Yêu cầu không hợp lệ");
+                badRequest(response, "INVALID_REQUEST", "Yêu cầu không hợp lệ");
             }
         } catch (RuntimeException e) {
-            LOG.log(Level.SEVERE, "forgot-password failed action=" + action, e);
-            error(out, "Đã xảy ra lỗi trên máy chủ nội bộ.");
+            Errors.systemError(request, response, LOG, "forgot-password failed action=" + action, e);
         }
     }
 
-    private void sendOtp(HttpServletRequest request, PrintWriter out, String email) {
+    private void sendOtp(HttpServletRequest request, HttpServletResponse response, String email) throws IOException {
         String ip = AuthLimits.clientIp(request);
         String emailKey = AuthLimits.emailKey(email);
         String pair = ip + "|" + emailKey;
@@ -103,13 +101,13 @@ public class ForgotPasswordController extends HttpServlet {
         if (cooldown.isBlocked(pair)) {
             long seconds = (cooldown.retryAfterMs(pair) + 999) / 1000;
             LOG.log(Level.WARNING, "otp send throttled reason=cooldown ip={0}", ip);
-            throttled(out, "Vui lòng đợi " + seconds + " giây trước khi yêu cầu mã mới.", seconds);
+            throttled(response, "Vui lòng đợi " + seconds + " giây trước khi yêu cầu mã mới.", seconds);
             return;
         }
         if (pairHour.isBlocked(pair) || emailHour.isBlocked(emailKey) || ipHour.isBlocked(ip)) {
             LOG.log(Level.WARNING, "otp send throttled reason=hourly ip={0}", ip);
             long wait = Math.max(pairHour.retryAfterMs(pair), Math.max(emailHour.retryAfterMs(emailKey), ipHour.retryAfterMs(ip)));
-            throttled(out, "Bạn đã yêu cầu mã quá nhiều lần. Vui lòng thử lại sau ít phút.", (wait + 999) / 1000);
+            throttled(response, "Bạn đã yêu cầu mã quá nhiều lần. Vui lòng thử lại sau ít phút.", (wait + 999) / 1000);
             return;
         }
         // Đếm trước khi biết email có tồn tại hay không: cùng một hành vi cho cả hai trường hợp.
@@ -140,10 +138,10 @@ public class ForgotPasswordController extends HttpServlet {
                 Thread.currentThread().interrupt();
             }
         }
-        out.print("{\"status\":\"success\"}");
+        ApiResponse.ok(response, null);
     }
 
-    private void verifyOtp(HttpServletRequest request, PrintWriter out, String email) {
+    private void verifyOtp(HttpServletRequest request, HttpServletResponse response, String email) throws IOException {
         String inputOtp = request.getParameter("otp");
         HttpSession session = request.getSession();
 
@@ -151,12 +149,12 @@ public class ForgotPasswordController extends HttpServlet {
         Long createTime = (Long) session.getAttribute("RECOVERY_TIME_" + email);
 
         if (realOtp == null || createTime == null) {
-            error(out, "Mã OTP không tồn tại hoặc đã bị hủy. Vui lòng bấm \"Gửi lại mã\".");
+            badRequest(response, "OTP_NOT_FOUND", "Mã OTP không tồn tại hoặc đã bị hủy. Vui lòng bấm \"Gửi lại mã\".");
             return;
         }
         if (System.currentTimeMillis() - createTime > AuthLimits.otpValidMs()) {
             discardOtp(session, email);
-            error(out, "Mã OTP đã hết hạn sau " + (AuthLimits.otpValidMs() / 1000) + " giây. Vui lòng bấm \"Gửi lại mã\".");
+            badRequest(response, "OTP_EXPIRED", "Mã OTP đã hết hạn sau " + (AuthLimits.otpValidMs() / 1000) + " giây. Vui lòng bấm \"Gửi lại mã\".");
             return;
         }
 
@@ -168,7 +166,7 @@ public class ForgotPasswordController extends HttpServlet {
             // Quyền đặt lại là thay đổi đặc quyền: đổi id phiên và token CSRF.
             request.changeSessionId();
             Csrf.rotate(session);
-            out.print("{\"status\":\"success\"}");
+            ApiResponse.ok(response, null);
             return;
         }
 
@@ -178,10 +176,10 @@ public class ForgotPasswordController extends HttpServlet {
         if (attempts >= max) {
             discardOtp(session, email);
             LOG.log(Level.WARNING, "otp discarded after {0} wrong attempts ip={1}", new Object[]{attempts, AuthLimits.clientIp(request)});
-            error(out, "Bạn đã nhập sai " + max + " lần. Mã đã bị hủy, vui lòng bấm \"Gửi lại mã\" để nhận mã mới.");
+            badRequest(response, "OTP_ATTEMPTS_EXCEEDED", "Bạn đã nhập sai " + max + " lần. Mã đã bị hủy, vui lòng bấm \"Gửi lại mã\" để nhận mã mới.");
         } else {
             session.setAttribute("RECOVERY_ATTEMPTS_" + email, attempts);
-            error(out, "Mã OTP không đúng. Bạn còn " + (max - attempts) + " lần thử.");
+            badRequest(response, "OTP_INVALID", "Mã OTP không đúng. Bạn còn " + (max - attempts) + " lần thử.");
         }
     }
 
@@ -191,20 +189,15 @@ public class ForgotPasswordController extends HttpServlet {
         session.removeAttribute("RECOVERY_ATTEMPTS_" + email);
     }
 
-    private static void error(PrintWriter out, String message) {
-        Map<String, Object> body = new LinkedHashMap<String, Object>();
-        body.put("status", "error");
-        body.put("message", message);
-        out.print(GSON.toJson(body));
+    private static void badRequest(HttpServletResponse response, String code, String message) throws IOException {
+        ApiResponse.error(response, HttpServletResponse.SC_BAD_REQUEST, code, message);
     }
 
-    private static void throttled(PrintWriter out, String message, long retryAfterSeconds) {
-        Map<String, Object> body = new LinkedHashMap<String, Object>();
-        body.put("status", "error");
-        body.put("throttled", true);
-        body.put("retryAfterSeconds", retryAfterSeconds);
-        body.put("message", message);
-        out.print(GSON.toJson(body));
+    private static void throttled(HttpServletResponse response, String message, long retryAfterSeconds) throws IOException {
+        Map<String, Object> extra = new LinkedHashMap<String, Object>();
+        extra.put("retryAfterSeconds", retryAfterSeconds);
+        response.setHeader("Retry-After", String.valueOf(retryAfterSeconds));
+        ApiResponse.error(response, 429, "TOO_MANY_REQUESTS", message, extra);
     }
 
     @Override

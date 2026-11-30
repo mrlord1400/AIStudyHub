@@ -6,6 +6,7 @@ import Model.DAO.ChatSessionDAO;
 import Model.DTO.ChatMessage;
 
 import Utils.Access;
+import Utils.ApiResponse;
 import Utils.Errors;
 import com.google.gson.Gson;
 
@@ -28,6 +29,11 @@ import java.util.logging.Logger;
 public class SessionController extends HttpServlet {
 
     private static final Logger LOG = Logger.getLogger(SessionController.class.getName());
+
+    private static final String MSG_LOGIN_REQUIRED = "Vui lòng đăng nhập";
+    private static final String MSG_BAD_ID = "ID không hợp lệ";
+    private static final String MSG_BAD_DATA = "Dữ liệu không hợp lệ";
+    private static final String MSG_SESSION_NOT_FOUND = "Không tìm thấy phiên trò chuyện";
 
     protected void processRequest(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
@@ -169,16 +175,13 @@ public class SessionController extends HttpServlet {
         }
     }
 
+    // Các handler JSON dưới đây dùng ApiResponse (Conv §6): status HTTP thật + {"ok":..,"code":..,"message":..}.
+
     private void handleUpdateSessionName(HttpServletRequest request, HttpServletResponse response)
             throws IOException {
-        response.setContentType("application/json");
-        response.setCharacterEncoding("UTF-8");
-        PrintWriter out = response.getWriter();
-
         Integer userId = Access.currentUserId(request);
         if (userId == null) {
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            out.print("{\"success\": false, \"message\": \"Vui lòng đăng nhập\"}");
+            ApiResponse.error(response, HttpServletResponse.SC_UNAUTHORIZED, "UNAUTHORIZED", MSG_LOGIN_REQUIRED);
             return;
         }
 
@@ -186,71 +189,59 @@ public class SessionController extends HttpServlet {
         String sessionNewName = request.getParameter("sessionNewName");
 
         if (sessionIdStr == null || sessionNewName == null || sessionNewName.trim().isEmpty()) {
-            out.print("{\"success\": false, \"message\": \"Tên không hợp lệ\"}");
+            ApiResponse.error(response, HttpServletResponse.SC_BAD_REQUEST, "INVALID_INPUT", "Tên không hợp lệ");
             return;
         }
 
+        int sessionId;
         try {
-            int sessionId = Integer.parseInt(sessionIdStr);
-
-            ChatSessionDAO dao = new ChatSessionDAO();
-            boolean success = dao.updateSessionNameForOwner(sessionId, userId, sessionNewName.trim());
-
-            if (success) {
-                out.print("{\"success\": true}");
-            } else {
-                // Không tồn tại HOẶC không phải của bạn: trả lời giống nhau (D-06)
-                response.setStatus(HttpServletResponse.SC_NOT_FOUND);
-                out.print("{\"success\": false, \"message\": \"Không tìm thấy phiên trò chuyện\"}");
-            }
+            sessionId = Integer.parseInt(sessionIdStr);
         } catch (NumberFormatException e) {
-            out.print("{\"success\": false, \"message\": \"ID không hợp lệ\"}");
+            ApiResponse.error(response, HttpServletResponse.SC_BAD_REQUEST, "INVALID_INPUT", MSG_BAD_ID);
+            return;
+        }
+
+        if (new ChatSessionDAO().updateSessionNameForOwner(sessionId, userId, sessionNewName.trim())) {
+            ApiResponse.ok(response, null);
+        } else {
+            // Không tồn tại HOẶC không phải của bạn: trả lời giống nhau (D-06)
+            ApiResponse.error(response, HttpServletResponse.SC_NOT_FOUND, "NOT_FOUND", MSG_SESSION_NOT_FOUND);
         }
     }
 
     private void handleDeleteSession(HttpServletRequest request, HttpServletResponse response)
             throws IOException {
-        response.setContentType("application/json");
-        response.setCharacterEncoding("UTF-8");
-        PrintWriter out = response.getWriter();
-
-        HttpSession session = request.getSession(false);
-        if (session == null || session.getAttribute("userId") == null) {
-            out.print("{\"success\": false}");
+        Integer userId = Access.currentUserId(request);
+        if (userId == null) {
+            ApiResponse.error(response, HttpServletResponse.SC_UNAUTHORIZED, "UNAUTHORIZED", MSG_LOGIN_REQUIRED);
             return;
         }
 
-        int userId = (int) session.getAttribute("userId");
-        String sessionIdStr = request.getParameter("sessionId");
-        String sessionName = request.getParameter("sessionName");
-
+        int sessionId;
         try {
-            int sessionId = Integer.parseInt(sessionIdStr);
-
-            ChatSession sessionToDelete = new ChatSession();
-            sessionToDelete.setSessionId(sessionId);
-            sessionToDelete.setSessionName(sessionName);
-            sessionToDelete.setUserId(userId);
-
-            ChatSessionDAO dao = new ChatSessionDAO();
-            boolean success = dao.deleteSession(sessionToDelete);
-
-            out.print("{\"success\": " + success + "}");
+            sessionId = Integer.parseInt(request.getParameter("sessionId"));
         } catch (NumberFormatException e) {
-            out.print("{\"success\": false}");
+            ApiResponse.error(response, HttpServletResponse.SC_BAD_REQUEST, "INVALID_INPUT", MSG_BAD_ID);
+            return;
+        }
+
+        ChatSession sessionToDelete = new ChatSession();
+        sessionToDelete.setSessionId(sessionId);
+        sessionToDelete.setSessionName(request.getParameter("sessionName"));
+        sessionToDelete.setUserId(userId);
+
+        if (new ChatSessionDAO().deleteSession(sessionToDelete)) {
+            ApiResponse.ok(response, null);
+        } else {
+            ApiResponse.error(response, HttpServletResponse.SC_NOT_FOUND, "NOT_FOUND", MSG_SESSION_NOT_FOUND);
         }
     }
 
     private void handleFindSessionByName(HttpServletRequest request, HttpServletResponse response)
             throws IOException {
-        response.setContentType("application/json");
-        response.setCharacterEncoding("UTF-8");
-        PrintWriter out = response.getWriter();
-
         Integer userId = Access.currentUserId(request);
         if (userId == null) {
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            out.print("[]");
+            ApiResponse.error(response, HttpServletResponse.SC_UNAUTHORIZED, "UNAUTHORIZED", MSG_LOGIN_REQUIRED);
             return;
         }
 
@@ -259,10 +250,8 @@ public class SessionController extends HttpServlet {
             searchName = "";
         }
 
-        ChatSessionDAO dao = new ChatSessionDAO();
-        List<ChatSession> searchResults = dao.findSessionByName(userId, searchName);
+        List<ChatSession> searchResults = new ChatSessionDAO().findSessionByName(userId, searchName);
 
-        // Gson thoát đúng mọi ký tự đặc biệt (tên session do người dùng nhập)
         List<Map<String, Object>> items = new ArrayList<Map<String, Object>>();
         for (ChatSession found : searchResults) {
             Map<String, Object> item = new LinkedHashMap<String, Object>();
@@ -270,58 +259,50 @@ public class SessionController extends HttpServlet {
             item.put("sessionName", found.getSessionName());
             items.add(item);
         }
-        out.print(new Gson().toJson(items));
+        Map<String, Object> data = new LinkedHashMap<String, Object>();
+        data.put("sessions", items);
+        ApiResponse.ok(response, data);
     }
 
     private void handlePinSession(HttpServletRequest request, HttpServletResponse response)
             throws IOException {
-        response.setContentType("application/json");
-        response.setCharacterEncoding("UTF-8");
-        PrintWriter out = response.getWriter();
-
         Integer userId = Access.currentUserId(request);
         if (userId == null) {
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            out.print("{\"success\": false, \"message\": \"Vui lòng đăng nhập\"}");
+            ApiResponse.error(response, HttpServletResponse.SC_UNAUTHORIZED, "UNAUTHORIZED", MSG_LOGIN_REQUIRED);
             return;
         }
 
         String sessionIdStr = request.getParameter("sessionId");
-        String pinnedStr = request.getParameter("isPinned"); 
+        String pinnedStr = request.getParameter("isPinned");
 
         if (sessionIdStr == null || pinnedStr == null) {
-            out.print("{\"success\": false, \"message\": \"Dữ liệu không hợp lệ\"}");
+            ApiResponse.error(response, HttpServletResponse.SC_BAD_REQUEST, "INVALID_INPUT", MSG_BAD_DATA);
             return;
         }
 
+        int sessionId;
         try {
-            int sessionId = Integer.parseInt(sessionIdStr);
-            boolean isPinned = Boolean.parseBoolean(pinnedStr);
-
-            ChatSessionDAO dao = new ChatSessionDAO();
-            boolean success = dao.pinSessionForOwner(sessionId, userId, isPinned);
-
-            if (success) {
-                out.print("{\"success\": true, \"isPinned\": " + isPinned + "}");
-            } else {
-                response.setStatus(HttpServletResponse.SC_NOT_FOUND);
-                out.print("{\"success\": false, \"message\": \"Không tìm thấy phiên trò chuyện\"}");
-            }
+            sessionId = Integer.parseInt(sessionIdStr);
         } catch (NumberFormatException e) {
-            out.print("{\"success\": false, \"message\": \"ID không hợp lệ\"}");
+            ApiResponse.error(response, HttpServletResponse.SC_BAD_REQUEST, "INVALID_INPUT", MSG_BAD_ID);
+            return;
+        }
+        boolean isPinned = Boolean.parseBoolean(pinnedStr);
+
+        if (new ChatSessionDAO().pinSessionForOwner(sessionId, userId, isPinned)) {
+            Map<String, Object> data = new LinkedHashMap<String, Object>();
+            data.put("isPinned", isPinned);
+            ApiResponse.ok(response, data);
+        } else {
+            ApiResponse.error(response, HttpServletResponse.SC_NOT_FOUND, "NOT_FOUND", MSG_SESSION_NOT_FOUND);
         }
     }
 
     private void handleDeleteMessagesFrom(HttpServletRequest request, HttpServletResponse response)
             throws IOException {
-        response.setContentType("application/json");
-        response.setCharacterEncoding("UTF-8");
-        PrintWriter out = response.getWriter();
-
         Integer userId = Access.currentUserId(request);
         if (userId == null) {
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            out.print("{\"success\": false, \"message\": \"Vui lòng đăng nhập\"}");
+            ApiResponse.error(response, HttpServletResponse.SC_UNAUTHORIZED, "UNAUTHORIZED", MSG_LOGIN_REQUIRED);
             return;
         }
 
@@ -329,25 +310,24 @@ public class SessionController extends HttpServlet {
         String messageIdStr = request.getParameter("messageId");
 
         if (sessionIdStr == null || messageIdStr == null) {
-            out.print("{\"success\": false, \"message\": \"Dữ liệu không hợp lệ\"}");
+            ApiResponse.error(response, HttpServletResponse.SC_BAD_REQUEST, "INVALID_INPUT", MSG_BAD_DATA);
             return;
         }
 
+        int sessionId;
+        int messageId;
         try {
-            int sessionId = Integer.parseInt(sessionIdStr);
-            int messageId = Integer.parseInt(messageIdStr);
-
-            ChatMessageDAO dao = new ChatMessageDAO();
-            boolean success = dao.deleteMessagesFromId(messageId, sessionId, userId);
-
-            if (success) {
-                out.print("{\"success\": true}");
-            } else {
-                response.setStatus(HttpServletResponse.SC_NOT_FOUND);
-                out.print("{\"success\": false, \"message\": \"Không tìm thấy phiên trò chuyện\"}");
-            }
+            sessionId = Integer.parseInt(sessionIdStr);
+            messageId = Integer.parseInt(messageIdStr);
         } catch (NumberFormatException e) {
-            out.print("{\"success\": false, \"message\": \"ID không hợp lệ\"}");
+            ApiResponse.error(response, HttpServletResponse.SC_BAD_REQUEST, "INVALID_INPUT", MSG_BAD_ID);
+            return;
+        }
+
+        if (new ChatMessageDAO().deleteMessagesFromId(messageId, sessionId, userId)) {
+            ApiResponse.ok(response, null);
+        } else {
+            ApiResponse.error(response, HttpServletResponse.SC_NOT_FOUND, "NOT_FOUND", MSG_SESSION_NOT_FOUND);
         }
     }
 
