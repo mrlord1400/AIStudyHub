@@ -164,6 +164,7 @@
                         </table>
                     </div>
                 </div>
+            <%@ include file="/WEB-INF/jspf/pager.jspf" %>
 
             </div>
         </main>

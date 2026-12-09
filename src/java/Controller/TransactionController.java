@@ -1,5 +1,6 @@
 package Controller;
 
+import Model.DTO.Tier;
 import Model.DTO.Transaction;
 import Model.DAO.TransactionDAO;
 import Model.Service.PremiumService;
@@ -8,6 +9,7 @@ import Model.Service.AuditLog;
 import Utils.Access;
 import Utils.AuditActions;
 import Utils.Errors;
+import Utils.Page;
 import Utils.AppConfig;
 import Utils.Validation;
 
@@ -155,9 +157,14 @@ public class TransactionController extends HttpServlet {
         }
 
         TransactionDAO dao = new TransactionDAO();
-        List<Transaction> transactions = dao.getAllTransactions();
+        // Số liệu của các thẻ thống kê tính trên TOÀN BỘ giao dịch, danh sách chỉ lấy một trang (T6.3)
+        double[] stats = dao.getAdminStats();
+        Page pg = Page.of(request.getParameter("page"), (long) stats[0], Page.size("PAGE_SIZE", 20));
 
-        request.setAttribute("transaction_list", transactions);
+        request.setAttribute("transaction_list", dao.getTransactionsPage(pg.offset(), pg.getSize()));
+        request.setAttribute("transStats", stats);
+        request.setAttribute("pager", pg);
+        request.setAttribute("pagerBase", request.getContextPath() + "/MainController?action=adminListTransactions");
         request.getRequestDispatcher("/admin_manageTrans.jsp").forward(request, response);
     }
 
@@ -226,7 +233,7 @@ public class TransactionController extends HttpServlet {
         String base = request.getContextPath() + "/MainController?action=listTransactions";
         switch (result) {
             case OK:
-                request.getSession(false).setAttribute("tierId", 3);
+                request.getSession(false).setAttribute("tierId", Tier.PREMIUM);
                 response.sendRedirect(base + "&premiumSuccess=1");
                 break;
             case INSUFFICIENT_BALANCE:

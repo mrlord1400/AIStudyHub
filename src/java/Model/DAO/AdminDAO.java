@@ -8,35 +8,48 @@ import java.util.List;
 
 public class AdminDAO {
 
-    public List<User> getAllUsers() {
+    /** Number of accounts, for the dashboard card and the pager (COUNT, not a loaded list). */
+    public long countUsers() {
+        try (Connection conn = DBUtils.getConnection();
+                PreparedStatement ps = conn.prepareStatement("SELECT COUNT(*) FROM users");
+                ResultSet rs = ps.executeQuery()) {
+            return rs.next() ? rs.getLong(1) : 0;
+        } catch (SQLException e) {
+            throw new DataAccessException("AdminDAO.countUsers failed", e);
+        }
+    }
+
+    /** One page of accounts in id order (the id is the total order, so pages never overlap). */
+    public List<User> getUsersPage(int offset, int size) {
 
         List<User> users = new ArrayList<>();
 
-        String sql = "SELECT * FROM users";
+        String sql = "SELECT * FROM users ORDER BY user_id ASC OFFSET ? ROWS FETCH NEXT ? ROWS ONLY";
 
         try (
                 Connection conn = DBUtils.getConnection();
-                PreparedStatement ps = conn.prepareStatement(sql);
-                ResultSet rs = ps.executeQuery()
+                PreparedStatement ps = conn.prepareStatement(sql)
         ) {
+            ps.setInt(1, offset);
+            ps.setInt(2, size);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    User user = new User();
 
-            while (rs.next()) {
+                    user.setUserId(rs.getInt("user_id"));
+                    user.setUsername(rs.getString("username"));
+                    user.setEmail(rs.getString("email"));
+                    user.setRole(rs.getString("role"));
+                    user.setTierId(rs.getInt("tier_id"));
+                    user.setStatus(rs.getString("status"));
+                    user.setBalance(rs.getInt("balance"));
 
-                User user = new User();
-
-                user.setUserId(rs.getInt("user_id"));
-                user.setUsername(rs.getString("username"));
-                user.setEmail(rs.getString("email"));
-                user.setRole(rs.getString("role"));
-                user.setTierId(rs.getInt("tier_id"));
-                user.setStatus(rs.getString("status"));
-                user.setBalance(rs.getInt("balance"));
-
-                users.add(user);
+                    users.add(user);
+                }
             }
 
         } catch (Exception e) {
-            throw new DataAccessException("AdminDAO.getAllUsers failed", e);
+            throw new DataAccessException("AdminDAO.getUsersPage failed", e);
         }
 
         return users;

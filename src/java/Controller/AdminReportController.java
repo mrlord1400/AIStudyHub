@@ -10,6 +10,7 @@ import Utils.Access;
 import Utils.AuditActions;
 import Utils.Validation;
 import Utils.Errors;
+import Utils.Page;
 
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
@@ -53,10 +54,13 @@ public class AdminReportController extends HttpServlet {
             if ("adminReportList".equals(action)) {
                 int documentId = Integer.parseInt(request.getParameter("documentId"));
                 Document document = docDao.findById(documentId);
-                List<Report> documentReports = reportDao.getReportList(documentId);
+                Page pg = Page.of(request.getParameter("page"), reportDao.countReports(documentId), Page.size("PAGE_SIZE", 20));
+                List<Report> documentReports = reportDao.getReportListPage(documentId, pg.offset(), pg.getSize());
 
                 request.setAttribute("document", document);
                 request.setAttribute("documentReports", documentReports);
+                request.setAttribute("pager", pg);
+                request.setAttribute("pagerBase", request.getContextPath() + "/MainController?action=adminReportList&documentId=" + documentId);
                 request.getRequestDispatcher("/admin_document_reports.jsp").forward(request, response);
 
             } else if ("adminUpdateReportStatus".equals(action)) {

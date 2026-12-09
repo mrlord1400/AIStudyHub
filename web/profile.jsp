@@ -32,12 +32,12 @@
     // ------------------------------------------------------------------
     // FIX 2: QUẢN LÝ GÓI (TIER)
     // Theo DB hệ thống: tierId = 2 là FREE, tierId = 3 là PREMIUM.
-    if (tierId == null || tierId < 2) {
-        tierId = 2; // Mặc định gán 2 cho người mới đăng ký (Gói FREE)
+    if (tierId == null || tierId < Model.DTO.Tier.FREE) {
+        tierId = Model.DTO.Tier.FREE; // Mặc định gán 2 cho người mới đăng ký (Gói FREE)
     }
 
     // Từ tier 3 trở lên mới được hệ thống nhận diện là tài khoản Premium
-    boolean isPremiumUser = (tierId >= 3);
+    boolean isPremiumUser = (tierId >= Model.DTO.Tier.PREMIUM);
 
     UserDAO dao = new UserDAO();
     int userBalance = 0;

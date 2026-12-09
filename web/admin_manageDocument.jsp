@@ -188,6 +188,7 @@
                     </table>
                 </div>
             </div>
+            <%@ include file="/WEB-INF/jspf/pager.jspf" %>
         </main>
     </body>
 </html>

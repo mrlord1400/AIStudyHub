@@ -4,6 +4,7 @@
  */
 package Model.DAO;
 
+import Model.DTO.Tier;
 import Model.DTO.User;
 import Utils.DBUtils;
 import java.sql.Connection;
@@ -569,7 +570,7 @@ public class UserDAO {
             ps.setString(2, "user@gmail.com");
             ps.setString(3, passwordHash);
             ps.setString(4, "STUDENT");
-            ps.setInt(5, 1); // Assuming 1 is the default Free/Guest tier
+            ps.setInt(5, Tier.FREE);
             ps.setString(6, "ACTIVE");
             ps.addBatch();
 
@@ -578,7 +579,7 @@ public class UserDAO {
             ps.setString(2, "admin@gmail.com");
             ps.setString(3, passwordHash);
             ps.setString(4, "ADMIN");
-            ps.setInt(5, 3); // Assuming 3 is a higher tier
+            ps.setInt(5, Tier.PREMIUM);
             ps.setString(6, "ACTIVE");
             ps.addBatch();
 
@@ -744,7 +745,7 @@ public class UserDAO {
 
     public List<User> getExpiredPremiumUsers() {
         List<User> list = new ArrayList<>();
-        String sql = "SELECT * FROM users WHERE tier_id = 3 AND expires_at IS NOT NULL AND expires_at <= GETDATE()";
+        String sql = "SELECT * FROM users WHERE tier_id = " + Tier.PREMIUM + " AND expires_at IS NOT NULL AND expires_at <= GETDATE()";
         try ( Connection conn = DBUtils.getConnection();  PreparedStatement ps = conn.prepareStatement(sql);  ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 list.add(mapExpiryUserRow(rs));
@@ -757,7 +758,7 @@ public class UserDAO {
 
     public List<User> getPremiumUsersNeedingWarning(int hoursBeforeExpiry) {
         List<User> list = new ArrayList<>();
-        String sql = "SELECT * FROM users WHERE tier_id = 3 AND expires_at IS NOT NULL "
+        String sql = "SELECT * FROM users WHERE tier_id = " + Tier.PREMIUM + " AND expires_at IS NOT NULL "
                 + "AND expires_at <= DATEADD(HOUR, ?, GETDATE()) AND expires_at > GETDATE() "
                 + "AND expiry_notified = 0";
         try ( Connection conn = DBUtils.getConnection();  PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -800,8 +801,8 @@ public class UserDAO {
      * @return true nếu user vừa được nâng lên Premium 30 ngày; false nếu không tồn tại hoặc đã là Premium còn hạn
      */
     public boolean activatePremium(Connection conn, int userId, int days) throws SQLException {
-        String sql = "UPDATE users SET tier_id = 3, expires_at = DATEADD(DAY, ?, GETDATE()), expiry_notified = 0 "
-                + "WHERE user_id = ? AND NOT (ISNULL(tier_id, 0) = 3 AND (expires_at IS NULL OR expires_at > GETDATE()))";
+        String sql = "UPDATE users SET tier_id = " + Tier.PREMIUM + ", expires_at = DATEADD(DAY, ?, GETDATE()), expiry_notified = 0 "
+                + "WHERE user_id = ? AND NOT (ISNULL(tier_id, 0) = " + Tier.PREMIUM + " AND (expires_at IS NULL OR expires_at > GETDATE()))";
         try ( PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, days);
             ps.setInt(2, userId);
@@ -817,7 +818,7 @@ public class UserDAO {
      */
     public boolean renewIfDue(Connection conn, int userId, int days) throws SQLException {
         String sql = "UPDATE users SET expires_at = DATEADD(DAY, ?, GETDATE()), expiry_notified = 0 "
-                + "WHERE user_id = ? AND tier_id = 3 AND expires_at IS NOT NULL AND expires_at <= GETDATE()";
+                + "WHERE user_id = ? AND tier_id = " + Tier.PREMIUM + " AND expires_at IS NOT NULL AND expires_at <= GETDATE()";
         try ( PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, days);
             ps.setInt(2, userId);
@@ -832,9 +833,9 @@ public class UserDAO {
      * @return true nếu đúng lần gọi này hạ cấp được
      */
     public boolean downgradeToFree(int userId) {
-        String sql = "UPDATE users SET tier_id = 2, expires_at = NULL, expiry_notified = 0, "
+        String sql = "UPDATE users SET tier_id = " + Tier.FREE + ", expires_at = NULL, expiry_notified = 0, "
                 + "downgrade_notice_pending = 1 "
-                + "WHERE user_id = ? AND tier_id = 3 AND expires_at IS NOT NULL AND expires_at <= GETDATE()";
+                + "WHERE user_id = ? AND tier_id = " + Tier.PREMIUM + " AND expires_at IS NOT NULL AND expires_at <= GETDATE()";
         try ( Connection conn = DBUtils.getConnection();  PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, userId);
             return ps.executeUpdate() == 1;

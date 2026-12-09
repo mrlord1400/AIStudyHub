@@ -13,6 +13,7 @@ import Utils.FileStorage;
 import Utils.FileTypes;
 import Utils.ApiResponse;
 import Utils.Errors;
+import Utils.Page;
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServlet;
@@ -66,7 +67,6 @@ public class DocumentController extends HttpServlet {
                 response.setHeader("Pragma", "no-cache");
                 response.setDateHeader("Expires", 0);
 
-                FolderDAO folderDao = new FolderDAO();
                 String viewMode = request.getParameter("view");
                 boolean isFriendsView = "friends".equals(viewMode);
 
@@ -77,18 +77,26 @@ public class DocumentController extends HttpServlet {
                     sortBy = "date"; // Mặc định sắp xếp theo ngày
                 }
 
-                // 1. Lấy danh sách tài liệu
-                List<Document> exploreDocs = dao.getExploreDocuments(userId, isFriendsView, searchQuery, sortBy);
+                // 1. Lấy MỘT TRANG tài liệu (chia trang ở SQL, T6.3); số trang kẹp trong khoảng hợp lệ
+                Page pg = Page.of(request.getParameter("page"), dao.countExploreDocuments(userId, isFriendsView, searchQuery),
+                        Page.size("EXPLORE_PAGE_SIZE", 24));
+                List<Document> exploreDocs = dao.getExploreDocuments(userId, isFriendsView, searchQuery, sortBy, pg.offset(), pg.getSize());
+                StringBuilder pagerBase = new StringBuilder(request.getContextPath()).append("/MainController?action=explore");
+                if (isFriendsView) {
+                    pagerBase.append("&view=friends");
+                }
+                if (searchQuery != null && !searchQuery.trim().isEmpty()) {
+                    pagerBase.append("&query=").append(Page.enc(searchQuery.trim()));
+                }
+                pagerBase.append("&sort=").append(Page.enc(sortBy));
 
                 // 2. Lấy thống kê
                 int[] stats = dao.getExploreStats(userId, isFriendsView);
 
-                // 3. Lấy danh sách Folder Public
-                List<Folder> publicFolders = folderDao.getPublicFolders();
-
-                // 4. Set vào Request
+                // 3. Set vào Request
                 request.setAttribute("publicDocuments", exploreDocs);
-                request.setAttribute("publicFolders", publicFolders);
+                request.setAttribute("pager", pg);
+                request.setAttribute("pagerBase", pagerBase.toString());
                 request.setAttribute("isFriendsView", isFriendsView);
                 request.setAttribute("realTotalDocs", stats[0]);
                 request.setAttribute("realTotalContributors", stats[1]);

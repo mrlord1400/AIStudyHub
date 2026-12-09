@@ -26,9 +26,9 @@ Admins manage users, transactions, reported documents, report-reason config and 
 | Server | Apache Tomcat (`j2ee.server.type=Tomcat`). Context path **`/AIStudyHub`** (`web/META-INF/context.xml`) |
 | Build | NetBeans Ant web project (`build.xml`, `nbproject/`). Build/run from NetBeans. `build/` and `dist/` are gitignored |
 | DB | Microsoft SQL Server, database `ai_study_hub`. Schema + seed in **`ASH_Database.sql`**, the only schema source; there are no migrations yet |
-| JDBC | `sqljdbc4` via `Utils.DBUtils` (DriverManager, no pool) |
+| JDBC | `sqljdbc4` through a `tomcat-jdbc` connection pool built in `Utils.DBUtils` from `AppConfig` (T6.1) |
 | Libraries | gson 2.14, jbcrypt 0.4, pdfbox-app 3.0.3, poi/poi-ooxml 5.3.0, javax.mail 1.6.2 + activation, commons-compress/collections4, xmlbeans, log4j-api (unused) |
-| Library paths | `nbproject/project.properties` references `C:\FPT\JavaLib\*.jar`, which is machine-specific. Some jars are also copied to `web/WEB-INF/lib` |
+| Library paths | Every jar is in `web/WEB-INF/lib` and `nbproject/project.properties` refers to it by a relative path (T6.7); `bash docs/remediation/verify/build-check.sh` checks that and compiles `src/java` against exactly that classpath. After pulling the T6 branch run Clean and Build once in NetBeans |
 | Front end | Server-rendered JSP with Tailwind-style classes, inline `<script>`, `fetch` in chat/explore pages, `marked` from CDN for bot markdown |
 | Tests | `test/` exists but is empty (JUnit comes in Phase 7). Until then `docs/remediation/verify/offline/` runs the real code against in-memory H2; since T3.1a `T31Test` also runs the real `web.xml` + JSPs in an embedded Tomcat 9 and checks the rendered HTML |
 | External | Google Gemini REST (`Utils.GeminiService`), Gmail SMTP (`Utils.EmailUtil`) |
@@ -183,7 +183,9 @@ Triggers maintain `updated_at` on `users`, `documents` and `friendships`.
 |---|---|
 | DAO convention (T5.4) | Every DAO throws `DataAccessException` on a SQL failure (`RememberTokenDAO`: only `find`, D-31; its write methods log and return `false`). `null` / empty / `false` mean "not found / no row matched" only. A UNIQUE or FK violation the user can cause is translated with `Utils.DbErrors` into `false` or `DuplicateNameException`. A DAO never logs: the layer that handles the exception does, once |
 | `Utils.AppConfig` | All secrets/env settings: env var → system property → `~/.aistudyhub/app.properties`. `require(key)` fails closed with `Missing required config: KEY` |
-| `Utils.DBUtils` | `getConnection()` (credentials from `AppConfig`: `DB_URL`, `DB_USER`, `DB_PASSWORD`), `closeConnection()` |
+| `Utils.DBUtils` | `getConnection()` borrows from a tomcat-jdbc pool (credentials from `AppConfig`: `DB_URL`, `DB_USER`, `DB_PASSWORD`; `DB_POOL_MAX`, `DB_POOL_MIN_IDLE`, `DB_POOL_MAX_WAIT_MS`), `closeConnection()`, `poolStats()`, `shutdown()` (called from `AppStartupListener`). The pool is rebuilt when the three DB settings change |
+| `Utils.Page`, `Utils.Like`, `web/WEB-INF/jspf/pager.jspf` | `Page.of(rawPage, total, size)` clamps the page number, `offset()`; `Like.contains(text)` escapes and caps a `LIKE` search; the pager fragment renders Trước / Sau from the request attributes `pager` and `pagerBase` (T6.3, T6.5; CONVENTIONS §13) |
+| `Model.DTO.Tier` | `GUEST` 1, `FREE` 2, `PREMIUM` 3: the only place the tier ids are named (T6.4) |
 | `UserDAO` | register/login/get/update user, `adjustBalance(conn, id, delta)` (the only way a balance changes), `updatePassword(email,…)`, `tryConsumeAiPrompt`/`refundAiPrompt`, premium helpers (`activatePremium`, `renewIfDue`, conditional `downgradeToFree`), friend lists, `deleteUserAndAssociatedData` (**the one place that uses a real transaction**, a good pattern to copy), `seedTestUsers(password)` (dev only, T0.3) |
 | `DocumentDAO` | ~780 lines: CRUD (mutations are `*ForOwner`: `updateDocumentInfoForOwner`, `updateSharingPermissionForOwner`, `replaceDocumentFileForOwner`, `deleteDocumentForOwner`; admin deletes via `deleteDocumentAndDependencies`), explore query (`getExploreDocuments`, builds ORDER BY from a whitelist, so it's safe), duplicates, bookmarks, storage totals, admin listing, `privatizePublicDocumentsByUserId` |
 | `DocumentTextDAO` | extracted text CRUD |
@@ -193,12 +195,12 @@ Triggers maintain `updated_at` on `users`, `documents` and `friendships`.
 | `ReportDAO`, `ReportReasonDAO` | reports and reason configs |
 | `TransactionDAO` | create, list, get, and the `Connection` overloads `insert`, `getById`, `transitionStatus` (conditional on PENDING/PROCESSING) used by the services |
 | `SubscriptionDAO` | tiers, `getPremiumPriceCoins` (whole coins, throws `DataAccessException` when missing: no fallback) |
-| `AdminDAO` | `getAllUsers`, `createUser` |
+| `AdminDAO` | `countUsers`, `getUsersPage(offset, size)`, `createUser` |
 | `Utils.PasswordUtil` | BCrypt hash/verify ✅ |
 | `Model.Service.RememberMeService` + `RememberTokenDAO` | remember-me issue / authenticate+rotate / forget (T3.4) |
 | `Utils.EmailUtil` | OTP email, premium warning/downgrade emails (HTML built by string concat) |
-| `Utils.GeminiService` | single `getGeminiResponse(List<ChatMessage>)`, model `gemini-3.1-flash-lite` |
-| `Utils.SubscriptionScheduler` | `@WebListener`, hourly: `processExpiryWarnings()` (72 h before expiry) + `processExpiredSubscriptions()` (renew if balance ≥ price, else downgrade to tier 2) |
+| `Utils.GeminiService` | `getGeminiResponse(history, userId)`: timeouts, capped history and answer, typed `GeminiException` (`TIMEOUT`, `UPSTREAM_ERROR`, `BLOCKED`, `EMPTY`, `DISABLED`), one usage log line per call, `AI_ENABLED` kill switch (T6.2) |
+| `Utils.SubscriptionScheduler` | `@WebListener`, every `SCHEDULER_PERIOD_SECONDS` (3600) after the previous pass: `runOnce` logs counts + duration of `processExpiryWarnings()` (72 h before expiry) and `processExpiredSubscriptions()` (renew if balance ≥ price, else downgrade to FREE). **One application instance only** (see section 13) |
 
 ## 9. Feature flows worth knowing
 
@@ -219,7 +221,7 @@ Triggers maintain `updated_at` on `users`, `documents` and `friendships`.
 
 **Wallet / Premium**: the user creates a DEPOSIT (PENDING, integer coins). An admin sets SUCCESS → `WalletService` flips the status conditionally and adds the amount in the same transaction. `buyPremium` → `PremiumService.purchase`: claim tier 3 (refused if already active), deduct the price, record the WITHDRAW row, all or nothing. The scheduler calls `PremiumService.renew` for expired users and downgrades when the balance is short.
 
-**Sessions**: the timeout is 30 min (`web.xml`). SessionSyncFilter refreshes role/tier/balance every 60 s and kicks banned or deleted users out.
+**Sessions**: the timeout is `SESSION_TIMEOUT_MINUTES` (default 30; `Listener.SessionTimeoutListener` sets it on each new session, `web.xml` keeps 30 as the container fallback). SessionSyncFilter refreshes role/tier/balance every 60 s and kicks banned or deleted users out.
 
 ## 10. Gotchas
 
@@ -278,3 +280,12 @@ key names are missing; any code path that needs a missing key throws `Missing re
 - **Error pages**: `web/error.jsp` via `web.xml` (400/401/403/404/405/500 + `Throwable`). Page flows with a *known* problem still redirect with `?error=<code>`; only unexpected failures go to the error page.
 - **JSON endpoints** (ForgotPasswordController, SessionController JSON actions, `toggleBookmark`): `{"ok":true,...}` / `{"ok":false,"code","message"}` + a real status. The chat endpoint stays `text/plain` (D-28).
 - **Audit**: see CONVENTIONS §12 and the TASKS T5.6 notes for the list of actions. Query example: `SELECT TOP 100 * FROM audit_log ORDER BY audit_id DESC;` and join on `request_id` with the application log.
+
+
+## 13. Data, lists, quotas and background work (Phase 6)
+
+- **Pool**: `Utils.DBUtils` (D-32). Every list page asks for one page at a time: Explore (24), admin users / transactions / public documents / the report list of a document (20), see CONVENTIONS §13 for the pattern. The guest page shows the first Explore page only.
+- **Quota**: `UploadController` compares the user's used storage with `subscriptions.total_storage_mb` of the tier in `users.tier_id` (D-34), and the file size with `max_storage_mb`. Changing either on the admin config page applies to the next upload.
+- **Scheduler**: `SubscriptionScheduler` is a single-thread job inside the web application. It assumes **one running instance** of the application per database. If two instances ran, renewals and downgrades would still happen once (each is a conditional UPDATE: `WHERE tier_id = PREMIUM AND expires_at <= now`, T4.3), but both would send the warning e-mails. Run one instance, or move the job out of the web application before scaling out.
+- **AI calls**: `ChatBotController` -> `GeminiService`; failures reach the user as 504 / 422 / 502 / 503 / 500 with their own text (D-36) and the reserved prompt is refunded. Look for `gemini call userId=... outcome=... ms=... totalTokens=...` in `catalina.out` to see cost and latency per user.
+- **Build check**: `bash docs/remediation/verify/build-check.sh` (T6.7).

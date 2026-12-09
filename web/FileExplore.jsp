@@ -26,10 +26,10 @@
         role = "ADMIN";
     }
 
-    if (tierId == null || tierId < 2) {
-        tierId = 2;
+    if (tierId == null || tierId < Model.DTO.Tier.FREE) {
+        tierId = Model.DTO.Tier.FREE;
     }
-    boolean isPremiumUser = (tierId >= 3);
+    boolean isPremiumUser = (tierId >= Model.DTO.Tier.PREMIUM);
 
     Integer userBalance = (Integer) userSession.getAttribute("balance");
     if (userBalance == null) {
@@ -284,6 +284,7 @@
             <div class="mt-8 text-center">
                 <button id="load-more-btn" onclick="handleLoadMore()" class="btn-secondary px-5 py-2.5 mx-auto hidden">Xem thêm tài liệu</button>
             </div>
+            <%@ include file="/WEB-INF/jspf/pager.jspf" %>
         </main>
 
         <script>

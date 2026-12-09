@@ -19,14 +19,9 @@
 
     String currentUsername = (String) userSession.getAttribute("username");
 
-    // 2. Lấy danh sách người dùng được nạp từ AdminController
-    List<User> userList = (List<User>) request.getAttribute("user_list");
-
-    // 3. Tính toán số lượng người dùng thực tế
-    int totalUsers = 0;
-    if (userList != null) {
-        totalUsers = userList.size();
-    }
+    // 2. Số người dùng do AdminController đếm bằng COUNT(*) (không nạp cả danh sách, T6.3)
+    Integer totalUsersAttr = (Integer) request.getAttribute("totalUserAmount");
+    int totalUsers = totalUsersAttr != null ? totalUsersAttr : 0;
 
     // Lấy dữ liệu thống kê giao dịch
     Integer totalTransactions = (Integer) request.getAttribute("totalTransactionAmount");
@@ -37,7 +32,7 @@
     pageContext.setAttribute("displayName", currentUsername != null ? currentUsername : "Admin");
     pageContext.setAttribute("strTotalUsers", String.format("%,d", totalUsers));
     pageContext.setAttribute("strTotalTrans", String.format("%,d", totalTransactions));
-    pageContext.setAttribute("isDataMissing", userList == null);
+    pageContext.setAttribute("isDataMissing", totalUsersAttr == null);
 %>
 <!DOCTYPE html>
 <html lang="vi" class="dark">
