@@ -12,9 +12,11 @@ DB_URL=jdbc:sqlserver://localhost:1433;databaseName=ai_study_hub;encrypt=true;tr
 DB_USER=aistudyhub_app
 DB_PASSWORD=
 
-# --- Database pool (T6.1) ---
+# --- Database pool (T6.1; all optional, defaults shown) ---
+# tomcat-jdbc pool built from the three settings above. A caller waits DB_POOL_MAX_WAIT_MS for a free connection, then gets an error.
 DB_POOL_MAX=20
 DB_POOL_MIN_IDLE=2
+DB_POOL_MAX_WAIT_MS=10000
 
 # --- Mail (REQUIRED for OTP / premium emails) ---
 SMTP_HOST=smtp.gmail.com
@@ -28,9 +30,16 @@ GEMINI_API_KEY=
 GEMINI_MODEL=gemini-3.1-flash-lite
 GEMINI_CONNECT_TIMEOUT_MS=5000
 GEMINI_READ_TIMEOUT_MS=30000
+# Newest chat messages and characters sent with each call, and the largest answer accepted (T6.2)
 GEMINI_MAX_HISTORY_MESSAGES=40
+GEMINI_MAX_HISTORY_CHARS=60000
+GEMINI_MAX_RESPONSE_BYTES=1048576
+# Only for a proxy or a test double; leave unset to use Google's endpoint
+# GEMINI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/models/
 
 # --- Auth / sessions ---
+# Idle minutes before a session expires (1..1440). Applied to every new session (T6.4)
+SESSION_TIMEOUT_MINUTES=30
 # Remember-me lifetime in days (1..365). The cookie is a revocable random token stored hashed in remember_tokens (T3.4).
 REMEMBER_ME_DAYS=30
 # Set true when served over HTTPS (adds the Secure flag to cookies)
@@ -45,8 +54,16 @@ STORAGE_DIR=C:/aistudyhub-data/uploads
 MAX_DEPOSIT=10000000
 
 # --- Paging (T6.3) ---
-PAGE_SIZE_DEFAULT=24
+# Rows per page: admin lists, and the Explore page (and the guest page). PAGE_SIZE_MAX caps both (at most 100).
+PAGE_SIZE=20
+EXPLORE_PAGE_SIZE=24
 PAGE_SIZE_MAX=100
+
+# --- Premium and background job (T6.4, T6.6) ---
+# Length of one Premium period in days (1..365)
+PREMIUM_PERIOD_DAYS=30
+# Seconds between the end of one expiry pass and the start of the next (10..86400). Run ONE application instance.
+SCHEDULER_PERIOD_SECONDS=3600
 
 # --- Development only (T0.3). Leave false outside a local machine. ---
 # When true the app creates user@gmail.com and admin@gmail.com at startup using DEV_SEED_PASSWORD.

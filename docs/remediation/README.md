@@ -15,6 +15,7 @@ The work spans many sessions and many agents. **These documents replace re-readi
 | 5 | [FINDINGS.md](./FINDINGS.md) | The original audit: every defect with file:line evidence, by checklist section | When a task references `F-xx` |
 | — | [app.properties.example](./app.properties.example) | Every config key the fixes introduce | When a task touches configuration |
 | — | [verify/offline/](./verify/offline/README.md) | Offline check harness (`bash docs/remediation/verify/offline/run.sh`): real controllers/DAOs on in-memory H2, no Tomcat | After changing controllers, filters or DAOs; add a check per task until Phase 7 replaces it |
+| — | [verify/build-check.sh](./verify/build-check.sh) | `bash docs/remediation/verify/build-check.sh`: `nbproject/project.properties` has only repo-relative jars and `src/java` compiles against exactly them (T6.7) | After touching `nbproject/` or adding a library |
 | 6 | [../standards/review-checklist.md](../standards/review-checklist.md) | The review checklist itself (rules referenced as "checklist §NN") | When you need the exact rule wording, and before opening a PR (use its Part 3) |
 
 ## Session protocol (every agent, every session)

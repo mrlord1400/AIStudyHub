@@ -157,13 +157,16 @@ Status of each finding lives in `TASKS.md` (the task that fixes it), not here. A
 ## Data access & performance (checklist §04)
 
 ### F-50 (M) No connection pool
+- **Status (2026-12-09): fixed in code by T6.1 (`DBUtils` builds a tomcat-jdbc pool from `AppConfig`), checked by `T6Test`; not yet run against SQL Server.** The bullets below describe the original defect.
 - `DBUtils.getConnection()` (`:34`) → `DriverManager.getConnection` per call. Some methods open 2 connections per operation. Some don't close statements (`UserDAO.updateBalance`, `seedTestUsers`).
 
 ### F-51 (M) No pagination / unbounded responses
+- **Status (2026-12-09): fixed in code by T6.3 (`Utils.Page`, OFFSET/FETCH with an id tie-breaker, `pager.jspf`), checked by `T6WebTest`; the T-SQL form is not yet run on SQL Server.** The bullets below describe the original defect.
 - `DocumentDAO.getExploreDocuments` (`:406`), `AdminDAO.getAllUsers`, `TransactionDAO.getAllTransactions`, `FolderDAO.getPublicFolders`.
 - `AdminController.listDashboard` counts with `list.size()` (`:45-46`).
 
 ### F-52 (M) Search inputs not escaped for LIKE
+- **Status (2026-12-09): fixed in code by T6.5 (`Utils.Like`, `ESCAPE`, 100-character cap), checked by `T6Test` and `T6WebTest`.** The bullets below describe the original defect.
 - `ChatSessionDAO.java:151`, `FolderDAO.java:411`, `DocumentDAO.java:365,743` — `%`/`_` in user input act as wildcards (parameterised, so not injection). No length cap.
 
 ---
@@ -171,6 +174,7 @@ Status of each finding lives in `TASKS.md` (the task that fixes it), not here. A
 ## External dependencies (checklist §08)
 
 ### F-60 (M) Gemini call has no timeout, no error handling, unbounded loop cost
+- **Status (2026-12-09): fixed in code by T6.2 (timeouts, typed `GeminiException`, capped history and response, usage log, `AI_ENABLED`), checked by `T6Test` against a fake server; not yet run against the real API.** The bullets below describe the original defect.
 - `src/java/Utils/GeminiService.java:20-78`: no connect/read timeout (a hung upstream holds a Tomcat thread forever); on HTTP 4xx/5xx `getInputStream()` throws and the error body is never read; response parsed by blind chaining (`candidates[0].content.parts[0].text`) — safety blocks or empty candidates throw NPE/IndexOutOfBounds.
 - `ChatBotController` calls Gemini up to `MAX_AI_LOOP` times synchronously per user message; entire session history is sent every call (unbounded size/cost); no per-call cost tracking.
 - Model name hard-coded in the URL.
@@ -183,6 +187,7 @@ Status of each finding lives in `TASKS.md` (the task that fixes it), not here. A
 ## Configuration & operability (checklist §09)
 
 ### F-70 (M) Environment-dependent literals in code
+- **Status (2026-12-09): fixed in code by T6.4 (quota and tier from the database, `Model.DTO.Tier`, session timeout and Premium period in config) and T6.7 (repo-relative library paths, `build-check.sh`); Q-1 (meaning of `total_storage_mb`) still awaits the user.** The bullets below describe the original defect.
 - Storage quota hard-coded 5 GB (`UploadController.java:113`) although `subscriptions.total_storage_mb` / `max_storage_mb` exist; quota uses `tierId` from session.
 - Tier ids `2` (Free) and `3` (Premium) are magic numbers across `AuthController`, `AdminController`, `TransactionController`, `UserDAO.downgradeToFree`, `UploadController`. Seed data uses tier `1` for a student.
 - Session timeout, OTP durations, lock durations, remember-me duration, scheduler period — all literals.
@@ -192,6 +197,7 @@ Status of each finding lives in `TASKS.md` (the task that fixes it), not here. A
 - `test/` is empty. No automated verification of any rule.
 
 ### F-72 (L) Scheduler assumptions undocumented
+- **Status (2026-12-09): fixed in code by T6.6 (configurable period, per-pass log with counts, single-instance rule documented), checked by `T6Test`.** The bullets below describe the original defect.
 - `Utils/SubscriptionScheduler.java` — single-threaded hourly job; would double-charge if two app instances ran. Exceptions logged without stack.
 
 ### F-73 (L) Filter ordering undefined
