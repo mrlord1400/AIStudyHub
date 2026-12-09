@@ -181,7 +181,7 @@ Triggers maintain `updated_at` on `users`, `documents` and `friendships`.
 
 | Class | Notes |
 |---|---|
-| DAO convention (T5.4) | Every DAO except `RememberTokenDAO` throws `DataAccessException` on a SQL failure. `null` / empty / `false` mean "not found / no row matched" only. A UNIQUE or FK violation the user can cause is translated with `Utils.DbErrors` into `false` or `DuplicateNameException`. A DAO never logs: the layer that handles the exception does, once |
+| DAO convention (T5.4) | Every DAO throws `DataAccessException` on a SQL failure (`RememberTokenDAO`: only `find`, D-31; its write methods log and return `false`). `null` / empty / `false` mean "not found / no row matched" only. A UNIQUE or FK violation the user can cause is translated with `Utils.DbErrors` into `false` or `DuplicateNameException`. A DAO never logs: the layer that handles the exception does, once |
 | `Utils.AppConfig` | All secrets/env settings: env var → system property → `~/.aistudyhub/app.properties`. `require(key)` fails closed with `Missing required config: KEY` |
 | `Utils.DBUtils` | `getConnection()` (credentials from `AppConfig`: `DB_URL`, `DB_USER`, `DB_PASSWORD`), `closeConnection()` |
 | `UserDAO` | register/login/get/update user, `adjustBalance(conn, id, delta)` (the only way a balance changes), `updatePassword(email,…)`, `tryConsumeAiPrompt`/`refundAiPrompt`, premium helpers (`activatePremium`, `renewIfDue`, conditional `downgradeToFree`), friend lists, `deleteUserAndAssociatedData` (**the one place that uses a real transaction**, a good pattern to copy), `seedTestUsers(password)` (dev only, T0.3) |

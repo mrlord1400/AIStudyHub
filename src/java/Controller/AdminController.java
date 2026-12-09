@@ -288,9 +288,15 @@ public class AdminController extends HttpServlet {
                     response.sendRedirect(request.getContextPath() + "/AdminController?action=listUsers&error=create_failed");
                     return;
                 }
-                User created = userDAO.getUserByEmail(newUser.getEmail());
-                AuditLog.record(currentAdminId, AuditActions.USER_CREATE, AuditActions.T_USER,
-                        created == null ? null : created.getUserId(), true, createMeta);
+                // Chỉ để lấy id cho nhật ký: lỗi ở đây không được biến một lần tạo đã thành công thành trang lỗi
+                Integer createdId = null;
+                try {
+                    User created = userDAO.getUserByEmail(newUser.getEmail());
+                    createdId = created == null ? null : created.getUserId();
+                } catch (RuntimeException lookupError) {
+                    createMeta.put("note", "id_lookup_failed");
+                }
+                AuditLog.record(currentAdminId, AuditActions.USER_CREATE, AuditActions.T_USER, createdId, true, createMeta);
                 break;
 
             case "updateUser":

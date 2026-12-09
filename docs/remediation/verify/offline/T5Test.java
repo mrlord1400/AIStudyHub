@@ -439,6 +439,21 @@ public class T5Test {
         Web.Resp after = Web.get("/FolderController?action=viewFolder");
         check("when the database is back the same session still works (not logged out)", after.status == 200, after.status + " " + after.location);
 
+        // 2b. a remember-me cookie survives a database blink (a failed lookup is not "no such token")
+        String rememberCookie = "remember_token=0123456789abcdef.0123456789abcdef0123456789abcdef";
+        Web.Raw unknownToken = Web.raw("GET", "/FolderController?action=viewFolder", null, rememberCookie);
+        check("control: an unknown selector with the database up clears the cookie", unknownToken.cookieLine("remember_token") != null
+                && unknownToken.cookieLine("remember_token").contains("Max-Age=0"), unknownToken.setCookies.toString());
+        System.setProperty("DB_URL", BAD_URL);
+        Web.Raw blinkRemember;
+        try {
+            blinkRemember = Web.raw("GET", "/FolderController?action=viewFolder", null, rememberCookie);
+        } finally {
+            System.setProperty("DB_URL", GOOD_URL);
+        }
+        check("database down: the remember cookie is NOT cleared and the request is not answered as logged in",
+                blinkRemember.cookieLine("remember_token") == null && blinkRemember.status != 200, blinkRemember.status + " " + blinkRemember.setCookies);
+
         // 3. AJAX endpoints get the JSON envelope with a real status
         Web.forgetCookies();
         Web.login("t5bob@x.com", "Passw0rd!");
