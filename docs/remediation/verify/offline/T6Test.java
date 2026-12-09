@@ -39,6 +39,7 @@ public class T6Test {
         t62Gemini();
         t63Pagination();
         t64Quota();
+        t66Scheduler();
 
         Db.done();
     }
@@ -555,5 +556,120 @@ public class T6Test {
         long days = Db.count("SELECT DATEDIFF(DAY, CURRENT_TIMESTAMP, expires_at) FROM users WHERE user_id = ?", buyer);
         Db.check("T6.4 PREMIUM_PERIOD_DAYS=7: a purchase runs 7 days, not a literal 30", pr == Model.Service.PremiumService.Result.OK && days >= 6 && days <= 7 && Db.count("SELECT tier_id FROM users WHERE user_id = ?", buyer) == 3);
         System.clearProperty("PREMIUM_PERIOD_DAYS");
+    }
+
+    // ---------------------------------------------------------------- T6.6
+    static int expiredPremiumUser(String name, int balance) throws Exception {
+        int id = Db.user(name, "STUDENT");
+        Db.exec("UPDATE users SET tier_id = 3, expires_at = DATEADD(DAY, -1, CURRENT_TIMESTAMP), balance = ?, expiry_notified = TRUE WHERE user_id = ?", balance, id);
+        return id;
+    }
+
+    static void t66Scheduler() throws Exception {
+        final List<String> logs = new CopyOnWriteArrayList<>();
+        Handler capture = new Handler() {
+            @Override
+            public void publish(LogRecord r) {
+                String m = r.getMessage();
+                if (r.getParameters() != null) {
+                    m = java.text.MessageFormat.format(m, r.getParameters());
+                }
+                logs.add(r.getLevel() + " " + m + (r.getThrown() != null ? " | " + r.getThrown() : ""));
+            }
+
+            @Override
+            public void flush() {
+            }
+
+            @Override
+            public void close() {
+            }
+        };
+        Logger schedLog = Logger.getLogger("Utils.SubscriptionScheduler");
+        schedLog.addHandler(capture);
+        schedLog.setLevel(Level.ALL);
+
+        Model.Service.SubscriptionRenewalService service = new Model.Service.SubscriptionRenewalService();
+        Db.exec("UPDATE subscriptions SET price = 99000 WHERE tier_id = 3");
+
+        Db.check("T6.6 the period defaults to 3600 s", Utils.SubscriptionScheduler.periodSeconds() == 3600);
+        System.setProperty("SCHEDULER_PERIOD_SECONDS", "5");
+        Db.check("T6.6 a period below 10 s is raised to 10 (no busy loop)", Utils.SubscriptionScheduler.periodSeconds() == 10);
+        System.setProperty("SCHEDULER_PERIOD_SECONDS", "abc");
+        Db.check("T6.6 a bad period falls back to 3600", Utils.SubscriptionScheduler.periodSeconds() == 3600);
+        System.setProperty("SCHEDULER_PERIOD_SECONDS", "120");
+        Db.check("T6.6 SCHEDULER_PERIOD_SECONDS=120 is honoured", Utils.SubscriptionScheduler.periodSeconds() == 120);
+        System.clearProperty("SCHEDULER_PERIOD_SECONDS");
+
+        // renewal is charged once however many passes (or instances) run
+        int a = expiredPremiumUser("sched_a", 500000);
+        logs.clear();
+        Utils.SubscriptionScheduler.runOnce(service);
+        Utils.SubscriptionScheduler.runOnce(service);
+        Db.check("T6.6 two passes in a row renew once: balance 500000 - 99000, one WITHDRAW row",
+                Db.count("SELECT balance FROM users WHERE user_id = ?", a) == 401000 && Db.count("SELECT COUNT(*) FROM transactions WHERE user_id = ? AND type = 'WITHDRAW'", a) == 1);
+        String first = null;
+        String second = null;
+        for (String l : logs) {
+            if (l.contains("finished in")) {
+                if (first == null) {
+                    first = l;
+                } else {
+                    second = l;
+                }
+            }
+        }
+        Db.check("T6.6 each pass logs start, duration and counts (first: 1 considered, 1 renewed) " + first, first != null && first.contains(" ms: ") && first.contains("renewals[considered=1 ") && first.contains("renewed=1 ")
+                && logs.stream().filter(l -> l.contains("subscription pass started")).count() == 2);
+        Db.check("T6.6 the second pass finds nothing due " + second, second != null && second.contains("renewals[considered=0 ") && second.contains("renewed=0 "));
+
+        int b = expiredPremiumUser("sched_b", 500000);
+        List<Future<?>> fs = new ArrayList<>();
+        ExecutorService ex = Executors.newFixedThreadPool(4);
+        java.util.concurrent.CyclicBarrier go = new java.util.concurrent.CyclicBarrier(4);
+        for (int i = 0; i < 4; i++) {
+            fs.add(ex.submit((Callable<Void>) () -> {
+                go.await();
+                Utils.SubscriptionScheduler.runOnce(service);
+                return null;
+            }));
+        }
+        for (Future<?> f : fs) {
+            f.get();
+        }
+        ex.shutdown();
+        Db.check("T6.6 four passes at the same moment (two instances' worth) still charge once", Db.count("SELECT balance FROM users WHERE user_id = ?", b) == 401000
+                && Db.count("SELECT COUNT(*) FROM transactions WHERE user_id = ? AND type = 'WITHDRAW'", b) == 1);
+
+        int c = expiredPremiumUser("sched_c", 0);
+        logs.clear();
+        Utils.SubscriptionScheduler.runOnce(service);
+        Db.check("T6.6 too little balance: downgraded to Free and counted", Db.count("SELECT tier_id FROM users WHERE user_id = ?", c) == 2
+                && logs.stream().anyMatch(l -> l.contains("downgraded=1")));
+
+        // a failing warnings pass is logged with its stack and does not stop the renewals pass
+        int d = expiredPremiumUser("sched_d", 500000);
+        Db.exec("UPDATE subscriptions SET price = -5 WHERE tier_id = 3");
+        logs.clear();
+        Utils.SubscriptionScheduler.runOnce(service);
+        Db.check("T6.6 a broken Premium price: warnings pass FAILED with the exception in the log, renewals pass still ran and logged",
+                logs.stream().anyMatch(l -> l.startsWith("SEVERE") && l.contains("expiry warnings pass failed") && l.contains("DataAccessException"))
+                && logs.stream().anyMatch(l -> l.contains("finished in") && l.contains("warnings[FAILED]") && l.contains("renewals[")));
+        Db.check("T6.6 ... and the user was not charged on a broken price", Db.count("SELECT balance FROM users WHERE user_id = ?", d) == 500000);
+        Db.exec("UPDATE subscriptions SET price = 99000 WHERE tier_id = 3");
+
+        // lifecycle: starts a named daemon thread, stops cleanly
+        System.setProperty("SCHEDULER_PERIOD_SECONDS", "3600");
+        Utils.SubscriptionScheduler sched = new Utils.SubscriptionScheduler();
+        logs.clear();
+        sched.contextInitialized(null);
+        Thread.sleep(200);
+        boolean running = Thread.getAllStackTraces().keySet().stream().anyMatch(t -> "aistudyhub-subscription-scheduler".equals(t.getName()) && t.isDaemon());
+        sched.contextDestroyed(null);
+        Thread.sleep(200);
+        boolean stopped = Thread.getAllStackTraces().keySet().stream().noneMatch(t -> "aistudyhub-subscription-scheduler".equals(t.getName()) && t.isAlive());
+        Db.check("T6.6 the scheduler thread is a named daemon and is gone after contextDestroyed", running && stopped && logs.stream().anyMatch(l -> l.contains("scheduler stopped")));
+        System.clearProperty("SCHEDULER_PERIOD_SECONDS");
+        schedLog.removeHandler(capture);
     }
 }
