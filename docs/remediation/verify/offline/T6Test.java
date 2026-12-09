@@ -1,7 +1,19 @@
+import Controller.ChatBotController;
 import Model.DAO.ChatSessionDAO;
 import Model.DAO.DocumentDAO;
 import Model.DAO.FolderDAO;
+import Model.DTO.ChatMessage;
 import Utils.DBUtils;
+import Utils.GeminiException;
+import Utils.GeminiService;
+import com.sun.net.httpserver.HttpServer;
+import java.net.InetSocketAddress;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
+import java.io.OutputStream;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -23,6 +35,7 @@ public class T6Test {
 
         t61Pool();
         t65Like();
+        t62Gemini();
 
         Db.done();
     }
@@ -143,5 +156,292 @@ public class T6Test {
         String typed = new String(new char[500]).replace('\0', 'q');
         Db.check("T6.5 search text is capped at 100 characters (a 500-character search finds a 100-character name)", fd.searchFoldersByUserId(u, typed).size() == 1);
         Db.check("T6.5 a null search does not throw", fd.searchFoldersByUserId(u, null).size() == names.length + 1);
+    }
+
+    // ---------------------------------------------------------------- T6.2
+    static volatile String mode = "ok";
+    static final AtomicInteger hits = new AtomicInteger();
+    static volatile String lastBody = "";
+    static volatile String lastKeyHeader = null;
+    static volatile String lastPath = "";
+
+    static String okJson(String text) {
+        return "{\"candidates\":[{\"content\":{\"role\":\"model\",\"parts\":[{\"text\":" + quote(text) + "}]},\"finishReason\":\"STOP\"}],"
+                + "\"usageMetadata\":{\"promptTokenCount\":11,\"candidatesTokenCount\":7,\"totalTokenCount\":18}}";
+    }
+
+    static String quote(String s) {
+        return new com.google.gson.JsonPrimitive(s).toString();
+    }
+
+    static ChatMessage msg(String sender, String text) {
+        ChatMessage m = new ChatMessage();
+        m.setSender(sender);
+        m.setMessageContent(text);
+        return m;
+    }
+
+    static GeminiException.Kind kindOf(GeminiService svc, List<ChatMessage> h) {
+        try {
+            svc.getGeminiResponse(h, 42);
+            return null;
+        } catch (GeminiException e) {
+            return e.getKind();
+        }
+    }
+
+    static void t62Gemini() throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", ex -> {
+            hits.incrementAndGet();
+            lastPath = ex.getRequestURI().toString();
+            lastKeyHeader = ex.getRequestHeaders().getFirst("x-goog-api-key");
+            java.io.ByteArrayOutputStream in = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = ex.getRequestBody().read(buf)) != -1) {
+                in.write(buf, 0, n);
+            }
+            lastBody = new String(in.toByteArray(), "UTF-8");
+            int status = 200;
+            String body;
+            switch (mode) {
+                case "slow":
+                    try {
+                        Thread.sleep(1500);
+                    } catch (InterruptedException ignored) {
+                    }
+                    body = okJson("late");
+                    break;
+                case "http500":
+                    status = 500;
+                    body = "{\"error\":{\"message\":\"SECRET-UPSTREAM-DETAIL key=abc\"}}";
+                    break;
+                case "http400":
+                    status = 400;
+                    body = "{\"error\":{\"code\":400,\"message\":\"API key not valid\"}}";
+                    break;
+                case "promptBlocked":
+                    body = "{\"promptFeedback\":{\"blockReason\":\"SAFETY\"}}";
+                    break;
+                case "answerBlocked":
+                    body = "{\"candidates\":[{\"finishReason\":\"SAFETY\"}]}";
+                    break;
+                case "noCandidates":
+                    body = "{\"candidates\":[]}";
+                    break;
+                case "emptyParts":
+                    body = "{\"candidates\":[{\"content\":{\"parts\":[]},\"finishReason\":\"STOP\"}]}";
+                    break;
+                case "emptyObject":
+                    body = "{}";
+                    break;
+                case "notJson":
+                    body = "<html>gateway</html>";
+                    break;
+                case "jsonArray":
+                    body = "[]";
+                    break;
+                case "huge":
+                    body = okJson(new String(new char[5000]).replace('\0', 'z'));
+                    break;
+                case "toolAnswer":
+                    body = okJson("RESPONSE: xin chao");
+                    break;
+                default:
+                    body = okJson("hello");
+            }
+            byte[] out = body.getBytes("UTF-8");
+            ex.getResponseHeaders().add("Content-Type", "application/json");
+            ex.sendResponseHeaders(status, out.length);
+            try (OutputStream os = ex.getResponseBody()) {
+                os.write(out);
+            } catch (java.io.IOException ignored) {
+                // the client gave up (timeout test)
+            }
+        });
+        // several handler threads: a deliberately slow answer must not queue the next request behind it
+        server.setExecutor(Executors.newCachedThreadPool());
+        server.start();
+        String base = "http://127.0.0.1:" + server.getAddress().getPort() + "/models/";
+
+        System.setProperty("GEMINI_BASE_URL", base);
+        System.setProperty("GEMINI_API_KEY", "test-key-123");
+        System.setProperty("GEMINI_READ_TIMEOUT_MS", "300");
+
+        final List<String> logs = new CopyOnWriteArrayList<>();
+        Handler capture = new Handler() {
+            @Override
+            public void publish(LogRecord r) {
+                String m = r.getMessage();
+                if (r.getParameters() != null) {
+                    m = java.text.MessageFormat.format(m, r.getParameters());
+                }
+                logs.add(r.getLevel() + " " + m);
+            }
+
+            @Override
+            public void flush() {
+            }
+
+            @Override
+            public void close() {
+            }
+        };
+        Logger geminiLog = Logger.getLogger("Utils.GeminiService");
+        geminiLog.addHandler(capture);
+        geminiLog.setLevel(Level.ALL);
+
+        GeminiService svc = new GeminiService();
+        List<ChatMessage> hist = new ArrayList<>();
+        hist.add(msg("USER", "xin chao"));
+
+        mode = "ok";
+        Db.check("T6.2 normal answer is returned", "hello".equals(svc.getGeminiResponse(hist, 42)));
+        Db.check("T6.2 the key travels in a header, not in the URL", "test-key-123".equals(lastKeyHeader) && !lastPath.contains("test-key-123") && lastPath.contains("gemini-3.1-flash-lite:generateContent"));
+        boolean logged = false;
+        for (String l : logs) {
+            if (l.startsWith("INFO") && l.contains("userId=42") && l.contains("promptTokens=11") && l.contains("outputTokens=7") && l.contains("totalTokens=18") && l.contains(" ms=")) {
+                logged = true;
+            }
+        }
+        Db.check("T6.2 each call logs duration and token counts with the user id", logged);
+        boolean leak = false;
+        for (String l : logs) {
+            if (l.contains("test-key-123") || l.contains("xin chao")) {
+                leak = true;
+            }
+        }
+        Db.check("T6.2 the log never holds the key or the message text", !leak);
+
+        System.setProperty("GEMINI_MODEL", "gemini-test-9");
+        svc.getGeminiResponse(hist, 42);
+        Db.check("T6.2 model name comes from GEMINI_MODEL", lastPath.contains("gemini-test-9:generateContent"));
+        System.setProperty("GEMINI_MODEL", "../evil");
+        Db.check("T6.2 a model name with a slash is refused", kindOf(svc, hist) == GeminiException.Kind.UPSTREAM_ERROR);
+        System.clearProperty("GEMINI_MODEL");
+
+        // history limits
+        List<ChatMessage> longHist = new ArrayList<>();
+        for (int i = 0; i < 100; i++) {
+            longHist.add(msg(i % 2 == 0 ? "USER" : "BOT", "m" + i));
+        }
+        System.setProperty("GEMINI_MAX_HISTORY_MESSAGES", "10");
+        svc.getGeminiResponse(longHist, 42);
+        com.google.gson.JsonArray sent = com.google.gson.JsonParser.parseString(lastBody).getAsJsonObject().getAsJsonArray("contents");
+        Db.check("T6.2 only the newest messages are sent (" + sent.size() + " of 100)", sent.size() <= 10 && sent.size() >= 9
+                && sent.get(sent.size() - 1).getAsJsonObject().getAsJsonArray("parts").get(0).getAsJsonObject().get("text").getAsString().equals("m99"));
+        Db.check("T6.2 the conversation sent never starts with a model message", "user".equals(sent.get(0).getAsJsonObject().get("role").getAsString()));
+        System.clearProperty("GEMINI_MAX_HISTORY_MESSAGES");
+        List<ChatMessage> fat = new ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            fat.add(msg("USER", new String(new char[1000]).replace('\0', 'a')));
+        }
+        System.setProperty("GEMINI_MAX_HISTORY_CHARS", "2500");
+        svc.getGeminiResponse(fat, 42);
+        sent = com.google.gson.JsonParser.parseString(lastBody).getAsJsonObject().getAsJsonArray("contents");
+        Db.check("T6.2 the character cap keeps the newest 2 of 10 messages of 1000 characters", sent.size() == 2);
+        List<ChatMessage> one = new ArrayList<>();
+        one.add(msg("USER", new String(new char[5000]).replace('\0', 'b')));
+        svc.getGeminiResponse(one, 42);
+        sent = com.google.gson.JsonParser.parseString(lastBody).getAsJsonObject().getAsJsonArray("contents");
+        Db.check("T6.2 a single message longer than the cap is cut, not dropped", sent.size() == 1
+                && sent.get(0).getAsJsonObject().getAsJsonArray("parts").get(0).getAsJsonObject().get("text").getAsString().length() == 2500);
+        System.clearProperty("GEMINI_MAX_HISTORY_CHARS");
+
+        // typed outcomes
+        mode = "slow";
+        long t0 = System.nanoTime();
+        GeminiException.Kind k = kindOf(svc, hist);
+        long ms = (System.nanoTime() - t0) / 1_000_000;
+        Db.check("T6.2 a slow upstream is TIMEOUT and returns near the read timeout (" + ms + " ms)", k == GeminiException.Kind.TIMEOUT && ms < 1400);
+        System.setProperty("GEMINI_READ_TIMEOUT_MS", "1");
+        t0 = System.nanoTime();
+        k = kindOf(svc, hist);
+        ms = (System.nanoTime() - t0) / 1_000_000;
+        Db.check("T6.2 a 1 ms read timeout is TIMEOUT and the thread comes back at once (" + ms + " ms)", k == GeminiException.Kind.TIMEOUT && ms < 1000);
+        mode = "ok";
+        System.setProperty("GEMINI_READ_TIMEOUT_MS", "300");
+
+        mode = "http500";
+        String detail = null;
+        try {
+            svc.getGeminiResponse(hist, 42);
+        } catch (GeminiException e) {
+            detail = e.getMessage();
+            k = e.getKind();
+        }
+        Db.check("T6.2 HTTP 500 is UPSTREAM_ERROR and the error body is read into the exception (for the log)", k == GeminiException.Kind.UPSTREAM_ERROR && detail != null && detail.contains("500") && detail.contains("SECRET-UPSTREAM-DETAIL"));
+        mode = "http400";
+        Db.check("T6.2 a bad key (HTTP 400) is UPSTREAM_ERROR", kindOf(svc, hist) == GeminiException.Kind.UPSTREAM_ERROR);
+        mode = "promptBlocked";
+        Db.check("T6.2 promptFeedback.blockReason is BLOCKED", kindOf(svc, hist) == GeminiException.Kind.BLOCKED);
+        mode = "answerBlocked";
+        Db.check("T6.2 finishReason SAFETY with no text is BLOCKED", kindOf(svc, hist) == GeminiException.Kind.BLOCKED);
+        mode = "noCandidates";
+        Db.check("T6.2 an empty candidates list is EMPTY, not an exception from get(0)", kindOf(svc, hist) == GeminiException.Kind.EMPTY);
+        mode = "emptyParts";
+        Db.check("T6.2 a candidate with no text parts is EMPTY", kindOf(svc, hist) == GeminiException.Kind.EMPTY);
+        mode = "emptyObject";
+        Db.check("T6.2 an answer without candidates is EMPTY", kindOf(svc, hist) == GeminiException.Kind.EMPTY);
+        mode = "notJson";
+        Db.check("T6.2 an HTML answer is UPSTREAM_ERROR", kindOf(svc, hist) == GeminiException.Kind.UPSTREAM_ERROR);
+        mode = "jsonArray";
+        Db.check("T6.2 a JSON array instead of an object is UPSTREAM_ERROR", kindOf(svc, hist) == GeminiException.Kind.UPSTREAM_ERROR);
+        mode = "huge";
+        System.setProperty("GEMINI_MAX_RESPONSE_BYTES", "2048");
+        Db.check("T6.2 an answer over GEMINI_MAX_RESPONSE_BYTES is refused", kindOf(svc, hist) == GeminiException.Kind.UPSTREAM_ERROR);
+        System.clearProperty("GEMINI_MAX_RESPONSE_BYTES");
+        mode = "ok";
+
+        int before = hits.get();
+        System.setProperty("AI_ENABLED", "false");
+        Db.check("T6.2 AI_ENABLED=false is DISABLED and the upstream is not called", kindOf(svc, hist) == GeminiException.Kind.DISABLED && hits.get() == before);
+        System.clearProperty("AI_ENABLED");
+        System.clearProperty("GEMINI_API_KEY");
+        Db.check("T6.2 no API key is UPSTREAM_ERROR and the upstream is not called", kindOf(svc, hist) == GeminiException.Kind.UPSTREAM_ERROR && hits.get() == before);
+        System.setProperty("GEMINI_API_KEY", "test-key-123");
+        System.setProperty("GEMINI_BASE_URL", "http://127.0.0.1:1/models/");
+        Db.check("T6.2 a refused connection is UPSTREAM_ERROR", kindOf(svc, hist) == GeminiException.Kind.UPSTREAM_ERROR);
+        System.setProperty("GEMINI_BASE_URL", base);
+
+        // through the controller
+        int u = Db.user("asker", "STUDENT");
+        Db.exec("INSERT INTO chat_sessions (session_name, user_id) VALUES ('s', ?)", u);
+        int sess = (int) Db.count("SELECT MAX(session_id) FROM chat_sessions");
+        Db.exec("UPDATE subscriptions SET ai_prompt_limit_per_day = 50 WHERE tier_id=2");
+        ChatBotController cb = Http.init(new ChatBotController());
+        java.util.Map<String, String[]> form = Http.params("message", "hi", "sessionId", "" + sess);
+
+        mode = "slow";
+        Http.Result r = Http.call(cb, "POST", form, u, "STUDENT");
+        Db.check("T6.2 controller: timeout -> 504 with the busy message and the prompt refunded", r.status != null && r.status == 504 && r.body.contains("quá chậm") && r.body.contains("không bị trừ")
+                && Db.count("SELECT ai_prompts_today FROM users WHERE user_id=?", u) == 0);
+        mode = "promptBlocked";
+        r = Http.call(cb, "POST", form, u, "STUDENT");
+        Db.check("T6.2 controller: blocked -> 422, own message, prompt refunded", r.status != null && r.status == 422 && r.body.contains("không thể trả lời") && Db.count("SELECT ai_prompts_today FROM users WHERE user_id=?", u) == 0);
+        mode = "noCandidates";
+        r = Http.call(cb, "POST", form, u, "STUDENT");
+        Db.check("T6.2 controller: empty answer -> 502, prompt refunded", r.status != null && r.status == 502 && Db.count("SELECT ai_prompts_today FROM users WHERE user_id=?", u) == 0);
+        mode = "http500";
+        r = Http.call(cb, "POST", form, u, "STUDENT");
+        Db.check("T6.2 controller: upstream error -> 500 generic text with none of the upstream detail, prompt refunded", r.status != null && r.status == 500
+                && !r.body.contains("SECRET") && !r.body.contains("500:") && r.body.contains("Đã xảy ra lỗi hệ thống") && Db.count("SELECT ai_prompts_today FROM users WHERE user_id=?", u) == 0);
+        mode = "toolAnswer";
+        r = Http.call(cb, "POST", form, u, "STUDENT");
+        Db.check("T6.2 controller: a normal answer -> 200, the text, one prompt used", (r.status == null || r.status == 200) && r.body.equals("xin chao") && Db.count("SELECT ai_prompts_today FROM users WHERE user_id=?", u) == 1);
+        int stored = (int) Db.count("SELECT COUNT(*) FROM chat_messages WHERE session_id=?", sess);
+        before = hits.get();
+        System.setProperty("AI_ENABLED", "false");
+        r = Http.call(cb, "POST", form, u, "STUDENT");
+        Db.check("T6.2 controller: AI_ENABLED=false -> 503, nothing used, nothing stored, upstream not called", r.status != null && r.status == 503 && r.body.contains("tạm thời tắt")
+                && Db.count("SELECT ai_prompts_today FROM users WHERE user_id=?", u) == 1 && Db.count("SELECT COUNT(*) FROM chat_messages WHERE session_id=?", sess) == stored && hits.get() == before);
+        System.clearProperty("AI_ENABLED");
+
+        geminiLog.removeHandler(capture);
+        for (String key : new String[]{"GEMINI_BASE_URL", "GEMINI_API_KEY", "GEMINI_READ_TIMEOUT_MS"}) {
+            System.clearProperty(key);
+        }
+        server.stop(0);
     }
 }

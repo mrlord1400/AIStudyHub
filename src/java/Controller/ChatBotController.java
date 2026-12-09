@@ -16,6 +16,7 @@ import Model.DTO.ChatSession;
 import Model.Service.DocumentAccess;
 import Utils.Access;
 import Utils.Errors;
+import Utils.GeminiException;
 import Utils.GeminiService;
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
@@ -96,6 +97,12 @@ public class ChatBotController extends HttpServlet {
             return;
         }
 
+        // Công tắc tắt AI (AI_ENABLED=false): trả lời ngay, chưa trừ lượt và chưa lưu gì
+        if (!GeminiService.isEnabled()) {
+            answerGeminiFailure(request, response, out, userId, new GeminiException(GeminiException.Kind.DISABLED, "AI_ENABLED is false"));
+            return;
+        }
+
         boolean promptReserved = false; // đã giữ một lượt hỏi và chưa trả lời được -> hoàn lại nếu lỗi (Q-3)
         try {
             int sessionId = Integer.parseInt(sessionIdStr);
@@ -170,7 +177,7 @@ public class ChatBotController extends HttpServlet {
 
             List<ChatMessage> chatHistory = chatMessageDAO.getAllMessageFromSession(sessionId);
 
-            String aiResponse = geminiService.getGeminiResponse(chatHistory);
+            String aiResponse = geminiService.getGeminiResponse(chatHistory, userId);
 
             int loopCount = 0;
             String finalResponse = null;
@@ -194,7 +201,7 @@ public class ChatBotController extends HttpServlet {
                     chatMessageDAO.createSystemMessage(treeMessage, sessionId);
 
                     chatHistory = chatMessageDAO.getAllMessageFromSession(sessionId);
-                    aiResponse = geminiService.getGeminiResponse(chatHistory);
+                    aiResponse = geminiService.getGeminiResponse(chatHistory, userId);
 
                 } else if (trimmedResponse.toUpperCase().startsWith("VIEW/") || trimmedResponse.toUpperCase().startsWith("VIEW /")) {
                     chatMessageDAO.createNonDisplayBotMessage(trimmedResponse, sessionId);
@@ -260,7 +267,7 @@ public class ChatBotController extends HttpServlet {
                         chatMessageDAO.createSystemMessage("Lỗi định dạng lệnh: ID tài liệu phải là số. Ví dụ: VIEW/123", sessionId);
                     }
                     chatHistory = chatMessageDAO.getAllMessageFromSession(sessionId);
-                    aiResponse = geminiService.getGeminiResponse(chatHistory);
+                    aiResponse = geminiService.getGeminiResponse(chatHistory, userId);
 
                 } else if (trimmedResponse.toUpperCase().startsWith("TODAY")) {
                     chatMessageDAO.createNonDisplayBotMessage(trimmedResponse, sessionId);
@@ -271,7 +278,7 @@ public class ChatBotController extends HttpServlet {
                     chatMessageDAO.createSystemMessage(timeMessage, sessionId);
 
                     chatHistory = chatMessageDAO.getAllMessageFromSession(sessionId);
-                    aiResponse = geminiService.getGeminiResponse(chatHistory);
+                    aiResponse = geminiService.getGeminiResponse(chatHistory, userId);
                     
                 } else if (trimmedResponse.toUpperCase().startsWith("GETLINK/") || trimmedResponse.toUpperCase().startsWith("GETLINK /")) {
                     chatMessageDAO.createNonDisplayBotMessage(trimmedResponse, sessionId);
@@ -297,7 +304,7 @@ public class ChatBotController extends HttpServlet {
                         chatMessageDAO.createSystemMessage("Lỗi định dạng lệnh: ID folder phải là số. Ví dụ: GETLINK/123", sessionId);
                     }
                     chatHistory = chatMessageDAO.getAllMessageFromSession(sessionId);
-                    aiResponse = geminiService.getGeminiResponse(chatHistory);
+                    aiResponse = geminiService.getGeminiResponse(chatHistory, userId);
                     
                 } else {
                     LOG.log(Level.WARNING, "AI response not in the expected format length={0}", trimmedResponse.length());
@@ -331,10 +338,41 @@ public class ChatBotController extends HttpServlet {
             refundIfReserved(promptReserved, userId);
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             out.print("ID Phiên trò chuyện không hợp lệ.");
+        } catch (GeminiException e) {
+            refundIfReserved(promptReserved, userId);
+            answerGeminiFailure(request, response, out, userId, e);
         } catch (Exception e) {
             refundIfReserved(promptReserved, userId);
             // Không đưa e.getMessage() ra ngoài (có thể chứa đường dẫn, SQL hoặc phản hồi của Gemini): chỉ câu chung và mã yêu cầu
             Errors.systemError(request, response, LOG, "chat request failed userId=" + userId, e);
+        }
+    }
+
+    /**
+     * Gemini không trả lời được (T6.2): mỗi loại có câu riêng để người dùng biết nên chờ hay đổi câu hỏi.
+     * Chi tiết (thân phản hồi lỗi, thời gian, token) chỉ nằm trong log; lỗi còn lại dùng câu chung kèm mã yêu cầu.
+     */
+    private void answerGeminiFailure(HttpServletRequest request, HttpServletResponse response, PrintWriter out,
+            int userId, GeminiException e) throws IOException {
+        switch (e.getKind()) {
+            case TIMEOUT:
+                response.setStatus(HttpServletResponse.SC_GATEWAY_TIMEOUT);
+                out.print("AI đang bận hoặc phản hồi quá chậm. Vui lòng thử lại sau ít phút. Lượt hỏi của bạn không bị trừ.");
+                break;
+            case DISABLED:
+                response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+                out.print("Tính năng AI đang tạm thời tắt. Vui lòng quay lại sau.");
+                break;
+            case BLOCKED:
+                response.setStatus(422);
+                out.print("AI không thể trả lời nội dung này. Hãy thử diễn đạt câu hỏi theo cách khác. Lượt hỏi của bạn không bị trừ.");
+                break;
+            case EMPTY:
+                response.setStatus(HttpServletResponse.SC_BAD_GATEWAY);
+                out.print("AI chưa đưa ra được câu trả lời. Vui lòng thử lại. Lượt hỏi của bạn không bị trừ.");
+                break;
+            default:
+                Errors.systemError(request, response, LOG, "gemini call failed userId=" + userId, e);
         }
     }
 
