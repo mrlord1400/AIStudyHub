@@ -15,6 +15,12 @@
         adminBannerText = "Số dư của người dùng vừa thay đổi (có giao dịch khác). Không có số dư nào bị ghi đè, hãy tải lại trang và thử lại.";
     } else if ("system_error".equals(adminBannerCode)) {
         adminBannerText = "Đã xảy ra lỗi hệ thống. Không có thay đổi nào được lưu. Vui lòng thử lại.";
+    } else if ("update_failed".equals(adminBannerCode)) {
+        adminBannerText = "Không thể cập nhật người dùng (email có thể đã thuộc về tài khoản khác).";
+    } else if ("duplicate_reason".equals(adminBannerCode)) {
+        adminBannerText = "Mã lý do này đã tồn tại.";
+    } else if ("delete_failed".equals(adminBannerCode)) {
+        adminBannerText = "Không thể xóa: lý do này đang được các báo cáo sử dụng hoặc không còn tồn tại.";
     } else if ("not_found".equals(adminBannerCode)) {
         adminBannerText = "Không tìm thấy mục yêu cầu.";
     }

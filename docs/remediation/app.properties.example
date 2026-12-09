@@ -65,3 +65,7 @@ OTP_SEND_MAX_PER_EMAIL_HOUR=10
 OTP_SEND_MAX_PER_IP_HOUR=20
 OTP_MAX_ATTEMPTS=3
 OTP_VALID_SECONDS=120
+
+# --- Logging (T5.2) ---
+# Level for the application's own loggers (java.util.logging names: SEVERE, WARNING, INFO, FINE, ...). Default INFO.
+LOG_LEVEL=INFO

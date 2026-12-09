@@ -6,6 +6,7 @@ import Model.DTO.Report;
 import Model.Service.DocumentAccess;
 import Model.Service.ReportService;
 import Utils.Access;
+import Utils.Errors;
 
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
@@ -14,9 +15,13 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 import java.io.IOException;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 @WebServlet(name = "ReportController", urlPatterns = {"/ReportController"})
 public class ReportController extends HttpServlet {
+
+    private static final Logger LOG = Logger.getLogger(ReportController.class.getName());
 
     private final DocumentAccess documentAccess = new DocumentAccess();
     private final ReportService reportService = new ReportService();
@@ -127,8 +132,7 @@ public class ReportController extends HttpServlet {
             }
 
         } catch (Exception e) {
-            System.err.println("[ReportController Error] " + e.getMessage());
-            response.sendRedirect(request.getContextPath() + "/FileExplore.jsp?error=system_error");
+            Errors.systemError(request, response, LOG, "report request failed", e);
         }
     }
 

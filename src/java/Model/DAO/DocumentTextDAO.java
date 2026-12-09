@@ -30,10 +30,8 @@ public class DocumentTextDAO {
             return ps.executeUpdate() > 0;
 
         } catch (SQLException e) {
-            System.err.println("[DocumentTextDAO] saveExtractedText failed: " + e.getMessage());
-            e.printStackTrace();
+            throw new DataAccessException("DocumentTextDAO.saveExtractedText failed", e);
         }
-        return false;
     }
 
     // ─── SELECT ──────────────────────────────────────────────────────────────
@@ -58,8 +56,7 @@ public class DocumentTextDAO {
             }
 
         } catch (SQLException e) {
-            System.err.println("[DocumentTextDAO] getExtractedText failed: " + e.getMessage());
-            e.printStackTrace();
+            throw new DataAccessException("DocumentTextDAO.getExtractedText failed", e);
         }
         return null;
     }
@@ -83,9 +80,7 @@ public class DocumentTextDAO {
             return ps.executeUpdate() > 0;
 
         } catch (SQLException e) {
-            System.err.println("[DocumentTextDAO] deleteExtractedText failed: " + e.getMessage());
-            e.printStackTrace();
+            throw new DataAccessException("DocumentTextDAO.deleteExtractedText failed", e);
         }
-        return false;
     }
 }

@@ -50,7 +50,7 @@ public class FriendshipDAO {
         } catch (SQLException e) {
             // UQ_friendships_pair: hai yêu cầu đối xứng cùng lúc, chỉ một cái được tạo (T4.6); cái còn lại = "đã tồn tại"
             if (!Utils.DbErrors.isDuplicateKey(e)) {
-                System.out.println("[FriendshipDAO.createFriendship] " + e.getMessage());
+                throw new DataAccessException("FriendshipDAO.createFriendship failed", e);
             }
         } finally {
             DBUtils.closeConnection(conn);
@@ -86,7 +86,7 @@ public class FriendshipDAO {
             }
 
         } catch (SQLException e) {
-            System.out.println("[FriendshipDAO.getFriendshipStatus] " + e.getMessage());
+            throw new DataAccessException("FriendshipDAO.getFriendshipStatus failed", e);
         }
 
         return "NONE"; // Indicates the friendship doesn't exist at all
@@ -109,9 +109,8 @@ public class FriendshipDAO {
                 return rs.next() && rs.getInt(1) > 0;
             }
         } catch (SQLException e) {
-            System.out.println("[FriendshipDAO.areFriends] " + e.getMessage());
+            throw new DataAccessException("FriendshipDAO.areFriends failed", e);
         }
-        return false;
     }
 
     /**
@@ -127,9 +126,8 @@ public class FriendshipDAO {
             ps.setInt(2, addresseeId);
             return ps.executeUpdate() == 1;
         } catch (SQLException e) {
-            System.out.println("[FriendshipDAO.acceptRequest] " + e.getMessage());
+            throw new DataAccessException("FriendshipDAO.acceptRequest failed", e);
         }
-        return false;
     }
 
     /**
@@ -150,9 +148,8 @@ public class FriendshipDAO {
             ps.setInt(5, myUserId);
             return ps.executeUpdate() == 1;
         } catch (SQLException e) {
-            System.out.println("[FriendshipDAO.block] " + e.getMessage());
+            throw new DataAccessException("FriendshipDAO.block failed", e);
         }
-        return false;
     }
 
     /**
@@ -175,9 +172,8 @@ public class FriendshipDAO {
 
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
-            System.out.println("[FriendshipDAO.deleteFriendshipByUsers] " + e.getMessage());
+            throw new DataAccessException("FriendshipDAO.deleteFriendshipByUsers failed", e);
         }
-        return false;
     }
 
     public Friendship getFriendshipDetail(int userA, int userB) {
@@ -205,7 +201,7 @@ public class FriendshipDAO {
                 }
             }
         } catch (SQLException e) {
-            System.out.println("[FriendshipDAO.getFriendshipDetail] " + e.getMessage());
+            throw new DataAccessException("FriendshipDAO.getFriendshipDetail failed", e);
         }
         return null; // không có quan hệ nào
     }

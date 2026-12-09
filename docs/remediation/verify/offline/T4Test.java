@@ -232,8 +232,8 @@ public class T4Test {
         Db.exec("UPDATE users SET balance = 500000 WHERE user_id=?", c3);
         Db.exec("UPDATE subscriptions SET tier_id = 33 WHERE tier_id=3");
         r = Http.call(tc, "POST", Http.params("action", "buyPremium"), c3, "STUDENT");
-        Db.check("T4.4 controller: price lookup fails -> system_error, NOT the 99000 fallback (nothing charged, still Free)",
-                r.summary().contains("error=system_error") && balance(c3) == 500000 && Db.count("SELECT COUNT(*) FROM users WHERE user_id=? AND tier_id=2", c3) == 1);
+        Db.check("T4.4 controller: price lookup fails -> generic error page (500), NOT the 99000 fallback (nothing charged, still Free)",
+                r.summary().equals("ERROR 500") && balance(c3) == 500000 && Db.count("SELECT COUNT(*) FROM users WHERE user_id=? AND tier_id=2", c3) == 1);
         Db.exec("UPDATE subscriptions SET tier_id = 3 WHERE tier_id=33");
 
         // ================= T4.5 AI quota =================

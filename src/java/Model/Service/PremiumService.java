@@ -4,6 +4,9 @@ import Model.DAO.SubscriptionDAO;
 import Model.DAO.TransactionDAO;
 import Model.DAO.UserDAO;
 import Model.DTO.Transaction;
+import Utils.AuditActions;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * Mua và gia hạn Premium (T4.3, F-22). Mỗi thao tác là MỘT transaction: chiếm gói (có điều kiện) -> trừ tiền
@@ -32,24 +35,42 @@ public class PremiumService {
 
     /** User tự mua Premium. Thiếu giá cấu hình -> DataAccessException (không có giá dự phòng). */
     public Result purchase(int userId) {
-        return Tx.run(conn -> {
+        Result result = Tx.run(conn -> {
             int price = subscriptionDAO.getPremiumPriceCoins(conn);
             if (!userDAO.activatePremium(conn, userId, PERIOD_DAYS)) {
                 return userDAO.exists(conn, userId) ? Result.ALREADY_PREMIUM : Result.USER_NOT_FOUND;
             }
             return charge(conn, userId, price);
         }, r -> r == Result.OK);
+        audit(userId, AuditActions.PREMIUM_PURCHASE, userId, result, null);
+        return result;
     }
 
     /** Bộ lập lịch gia hạn một user đã hết hạn; dùng chung đường trừ tiền với purchase. */
     public Result renew(int userId) {
-        return Tx.run(conn -> {
+        Result result = Tx.run(conn -> {
             int price = subscriptionDAO.getPremiumPriceCoins(conn);
             if (!userDAO.renewIfDue(conn, userId, PERIOD_DAYS)) {
                 return Result.NOT_DUE;
             }
             return charge(conn, userId, price);
         }, r -> r == Result.OK);
+        if (result != Result.NOT_DUE) {   // NOT_DUE: một lượt quét khác đã xử lý, không có gì xảy ra để ghi
+            audit(null, AuditActions.PREMIUM_RENEW, userId, result, "scheduler");
+        }
+        return result;
+    }
+
+    /** Một dòng nhật ký cho mỗi lần thử thật sự (T5.6): thành công, hoặc bị từ chối kèm lý do. Không bao giờ làm hỏng thao tác. */
+    private static void audit(Integer actor, String action, int userId, Result result, String source) {
+        Map<String, Object> meta = new LinkedHashMap<String, Object>();
+        if (result != Result.OK) {
+            meta.put("result", result.name());
+        }
+        if (source != null) {
+            meta.put("source", source);
+        }
+        AuditLog.record(actor, action, AuditActions.T_USER, userId, result == Result.OK, meta);
     }
 
     private Result charge(java.sql.Connection conn, int userId, int price) throws java.sql.SQLException {

@@ -6,8 +6,12 @@ import java.sql.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public class DocumentDAO {
+
+    private static final Logger LOG = Logger.getLogger(DocumentDAO.class.getName());
 
     public int insertDocument(Document doc) {
         String sql = "INSERT INTO documents "
@@ -48,7 +52,7 @@ public class DocumentDAO {
 
             int affectedRows = ps.executeUpdate();
             if (affectedRows == 0) {
-                System.err.println("[DocumentDAO] Thêm tài liệu thất bại, không có hàng nào bị ảnh hưởng.");
+                LOG.log(Level.WARNING, "insert document affected no rows userId={0}", doc.getUserId());
                 return -1;
             }
 
@@ -66,8 +70,7 @@ public class DocumentDAO {
             }
 
         } catch (SQLException e) {
-            System.err.println("[DocumentDAO] insertDocument SQL Error: " + e.getMessage());
-            e.printStackTrace();
+            throw new DataAccessException("DocumentDAO.insertDocument failed", e);
         }
         return -1;
     }
@@ -102,10 +105,8 @@ public class DocumentDAO {
             if (Utils.DbErrors.isDuplicateKey(e)) {
                 throw new DuplicateNameException("document title already exists in this folder", e);
             }
-            System.err.println("[DocumentDAO] updateDocumentInfoForOwner failed: " + e.getMessage());
-            e.printStackTrace();
+            throw new DataAccessException("DocumentDAO.updateDocumentInfoForOwner failed", e);
         }
-        return false;
     }
 
     public boolean updateSharingPermissionForOwner(int documentId, int userId, String newSharingPermission) {
@@ -118,10 +119,8 @@ public class DocumentDAO {
             ps.setInt(4, userId);
             return ps.executeUpdate() == 1;
         } catch (SQLException e) {
-            System.err.println("[DocumentDAO] updateSharingPermissionForOwner failed: " + e.getMessage());
-            e.printStackTrace();
+            throw new DataAccessException("DocumentDAO.updateSharingPermissionForOwner failed", e);
         }
-        return false;
     }
 
     public boolean replaceDocumentFileForOwner(int docId, int userId, String newCloudUrl,
@@ -154,10 +153,8 @@ public class DocumentDAO {
             if (Utils.DbErrors.isDuplicateKey(e)) {
                 throw new DuplicateNameException("document title already exists in this folder", e);
             }
-            System.err.println("[DocumentDAO] replaceDocumentFileForOwner failed: " + e.getMessage());
-            e.printStackTrace();
+            throw new DataAccessException("DocumentDAO.replaceDocumentFileForOwner failed", e);
         }
-        return false;
     }
 
     /**
@@ -171,10 +168,8 @@ public class DocumentDAO {
             ps.setInt(2, userId);
             return ps.executeUpdate() == 1;
         } catch (SQLException e) {
-            System.err.println("[DocumentDAO] deleteDocumentForOwner failed: " + e.getMessage());
-            e.printStackTrace();
+            throw new DataAccessException("DocumentDAO.deleteDocumentForOwner failed", e);
         }
-        return false;
     }
 
     public Document findById(int documentId) {
@@ -187,8 +182,7 @@ public class DocumentDAO {
                 }
             }
         } catch (SQLException e) {
-            System.err.println("[DocumentDAO] findById failed: " + e.getMessage());
-            e.printStackTrace();
+            throw new DataAccessException("DocumentDAO.findById failed", e);
         }
         return null;
     }
@@ -210,17 +204,21 @@ public class DocumentDAO {
         doc.setShareLinkToken(rs.getString("share_link_token"));
         doc.setFlagged(rs.getBoolean("is_flagged"));
 
+        // Các cột tuỳ chọn: không phải câu SELECT nào cũng có, nên thiếu cột không phải lỗi
         try {
             doc.setBookmarkCount(rs.getInt("bookmark_count"));
         } catch (SQLException ignored) {
+            // cột không có trong kết quả
         }
         try {
             doc.setDownloadCount(rs.getInt("download_count"));
         } catch (SQLException ignored) {
+            // cột không có trong kết quả
         }
         try {
             doc.setTotalReportScore(rs.getDouble("total_report_score"));
         } catch (SQLException ignored) {
+            // cột không có trong kết quả
         }
 
         Timestamp ts = rs.getTimestamp("created_at");
@@ -248,8 +246,7 @@ public class DocumentDAO {
                 }
             }
         } catch (SQLException e) {
-            System.err.println("[DocumentDAO] getDocumentsByUserId failed: " + e.getMessage());
-            e.printStackTrace();
+            throw new DataAccessException("DocumentDAO.getDocumentsByUserId failed", e);
         }
         return list;
     }
@@ -274,8 +271,7 @@ public class DocumentDAO {
                 }
             }
         } catch (SQLException e) {
-            System.err.println("[DocumentDAO] getDocumentsByFolder failed: " + e.getMessage());
-            e.printStackTrace();
+            throw new DataAccessException("DocumentDAO.getDocumentsByFolder failed", e);
         }
         return list;
     }
@@ -292,8 +288,7 @@ public class DocumentDAO {
                 }
             }
         } catch (SQLException e) {
-            System.err.println("[DocumentDAO] getDocumentsByFolderId failed: " + e.getMessage());
-            e.printStackTrace();
+            throw new DataAccessException("DocumentDAO.getDocumentsByFolderId failed", e);
         }
         return list;
     }
@@ -304,10 +299,8 @@ public class DocumentDAO {
             ps.setInt(1, folderId);
             return ps.executeUpdate();
         } catch (SQLException e) {
-            System.err.println("[DocumentDAO] deleteDocumentsByFolderId failed: " + e.getMessage());
-            e.printStackTrace();
+            throw new DataAccessException("DocumentDAO.deleteDocumentsByFolderId failed", e);
         }
-        return 0;
     }
 
     public Document findDuplicateByTitle(int userId, String title, Integer folderId) {
@@ -330,8 +323,7 @@ public class DocumentDAO {
                 }
             }
         } catch (SQLException e) {
-            System.err.println("[DocumentDAO] findDuplicateByTitle failed: " + e.getMessage());
-            e.printStackTrace();
+            throw new DataAccessException("DocumentDAO.findDuplicateByTitle failed", e);
         }
         return null;
     }
@@ -359,8 +351,7 @@ public class DocumentDAO {
                 }
             }
         } catch (SQLException e) {
-            System.err.println("[DocumentDAO] titleExistsAtLocation failed: " + e.getMessage());
-            e.printStackTrace();
+            throw new DataAccessException("DocumentDAO.titleExistsAtLocation failed", e);
         }
         return false;
     }
@@ -376,6 +367,7 @@ public class DocumentDAO {
                 }
             }
         } catch (SQLException e) {
+            throw new DataAccessException("DocumentDAO.findByTitleAndUserId failed", e);
         }
 
         String sqlLike = "SELECT TOP 1 * FROM documents WHERE user_id = ? AND title LIKE ?";
@@ -388,6 +380,7 @@ public class DocumentDAO {
                 }
             }
         } catch (SQLException e) {
+            throw new DataAccessException("DocumentDAO.findByTitleAndUserId failed", e);
         }
         return null;
     }
@@ -399,10 +392,8 @@ public class DocumentDAO {
             ps.setInt(2, documentId);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
-            System.err.println("[DocumentDAO] updateAiParsingStatus failed: " + e.getMessage());
-            e.printStackTrace();
+            throw new DataAccessException("DocumentDAO.updateAiParsingStatus failed", e);
         }
-        return false;
     }
 
     public boolean incrementDownloadCount(int documentId) {
@@ -411,10 +402,8 @@ public class DocumentDAO {
             ps.setInt(1, documentId);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
-            System.err.println("[DocumentDAO] incrementDownloadCount failed: " + e.getMessage());
-            e.printStackTrace();
+            throw new DataAccessException("DocumentDAO.incrementDownloadCount failed", e);
         }
-        return false;
     }
 
     // 🔥 HÀM ĐÃ SỬA: TÍCH HỢP TÌM KIẾM VÀ SẮP XẾP TỪ BACKEND
@@ -493,19 +482,20 @@ public class DocumentDAO {
                     try {
                         doc.setAuthorUsername(rs.getString("author_username"));
                     } catch (SQLException ignored) {
+                        // cột tuỳ chọn, không có trong mọi câu SELECT
                     }
 
                     try {
                         doc.setIsBookmarked(rs.getInt("is_bookmarked") == 1);
                     } catch (SQLException ignored) {
+                        // cột tuỳ chọn, không có trong mọi câu SELECT
                     }
 
                     list.add(doc);
                 }
             }
         } catch (SQLException e) {
-            System.err.println("[DocumentDAO] getExploreDocuments Error: " + e.getMessage());
-            e.printStackTrace();
+            throw new DataAccessException("DocumentDAO.getExploreDocuments failed", e);
         }
         return list;
     }
@@ -544,8 +534,7 @@ public class DocumentDAO {
                 }
             }
         } catch (SQLException e) {
-            System.err.println("[DocumentDAO] getExploreStats Error: " + e.getMessage());
-            e.printStackTrace();
+            throw new DataAccessException("DocumentDAO.getExploreStats failed", e);
         }
         return stats;
     }
@@ -565,7 +554,7 @@ public class DocumentDAO {
                 }
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            throw new DataAccessException("DocumentDAO.toggleBookmark failed", e);
         }
 
         try ( Connection conn = DBUtils.getConnection()) {
@@ -584,12 +573,17 @@ public class DocumentDAO {
                     ps.setInt(1, userId);
                     ps.setInt(2, documentId);
                     ps.executeUpdate();
+                    updateDocumentBookmarkCount(conn, documentId, 1);
+                } catch (SQLException dup) {
+                    // Hai lần bấm gần như cùng lúc: yêu cầu kia đã thêm bookmark này (UQ_user_document), trạng thái đã đúng
+                    if (!Utils.DbErrors.isDuplicateKey(dup)) {
+                        throw dup;
+                    }
                 }
-                updateDocumentBookmarkCount(conn, documentId, 1);
                 isNowBookmarked = true;
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            throw new DataAccessException("DocumentDAO.toggleBookmark failed", e);
         }
 
         return isNowBookmarked;
@@ -614,7 +608,7 @@ public class DocumentDAO {
                 }
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            throw new DataAccessException("DocumentDAO.getBookmarkCount failed", e);
         }
         return 0;
     }
@@ -671,12 +665,12 @@ public class DocumentDAO {
                 try {
                     doc.setAuthorUsername(rs.getString("author_username"));
                 } catch (SQLException ignored) {
+                    // cột tuỳ chọn, không có trong mọi câu SELECT
                 }
                 list.add(doc);
             }
         } catch (SQLException e) {
-            System.err.println("[DocumentDAO] getPublicDocumentsForAdmin Error: " + e.getMessage());
-            e.printStackTrace();
+            throw new DataAccessException("DocumentDAO.getPublicDocumentsForAdmin failed", e);
         }
         return list;
     }
@@ -725,10 +719,10 @@ public class DocumentDAO {
                 try {
                     conn.rollback();
                 } catch (SQLException ex) {
-                    ex.printStackTrace();
+                    e.addSuppressed(ex);
                 }
             }
-            System.err.println("[DocumentDAO] deleteDocumentAndDependencies failed: " + e.getMessage());
+            throw new DataAccessException("DocumentDAO.deleteDocumentAndDependencies failed", e);
         } finally {
             try {
                 if (psDeleteReports != null) {
@@ -748,7 +742,8 @@ public class DocumentDAO {
                     conn.close();
                 }
             } catch (SQLException e) {
-                e.printStackTrace();
+                // Đóng tài nguyên thất bại không được che lỗi gốc đang bay lên, và không làm hỏng kết quả đã commit
+                LOG.log(Level.WARNING, "closing resources failed after deleting a document", e);
             }
         }
         return isSuccess;
@@ -764,7 +759,7 @@ public class DocumentDAO {
                 }
             }
         } catch (SQLException e) {
-            System.err.println("[DocumentDAO] getTotalStorageUsed failed: " + e.getMessage());
+            throw new DataAccessException("DocumentDAO.getTotalStorageUsed failed", e);
         }
         return 0.0;
     }
@@ -782,8 +777,7 @@ public class DocumentDAO {
                 }
             }
         } catch (SQLException e) {
-            System.err.println("[DocumentDAO] searchDocumentsByUserId failed: " + e.getMessage());
-            e.printStackTrace();
+            throw new DataAccessException("DocumentDAO.searchDocumentsByUserId failed", e);
         }
         return list;
     }
@@ -805,9 +799,7 @@ public class DocumentDAO {
             // Không cần rowCount > 0 vì user có thể không có tài liệu PUBLIC nào -> vẫn coi là thành công
             return true;
         } catch (SQLException e) {
-            System.err.println("[DocumentDAO] privatizePublicDocumentsByUserId failed: " + e.getMessage());
-            e.printStackTrace();
+            throw new DataAccessException("DocumentDAO.privatizePublicDocumentsByUserId failed", e);
         }
-        return false;
     }
 }

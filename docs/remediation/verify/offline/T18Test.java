@@ -117,7 +117,7 @@ public class T18Test {
         r = Http.call(dc, "POST", Http.params("action", "toggleBookmark", "docId", "" + bFriends), C, "STUDENT");
         Db.check("T1.3 cannot bookmark FRIENDS_ONLY as a stranger", Db.count("SELECT COUNT(*) FROM bookmarks WHERE document_id=?", bFriends) == 0);
         r = Http.call(dc, "POST", Http.params("action", "toggleBookmark", "docId", "" + bPub), C, "STUDENT");
-        Db.check("T1.3 can bookmark a PUBLIC doc", r.body.contains("\"isBookmarked\": true") && Db.count("SELECT COUNT(*) FROM bookmarks WHERE document_id=? AND user_id=?", bPub, C) == 1);
+        Db.check("T1.3 can bookmark a PUBLIC doc", r.body.contains("\"isBookmarked\":true") && Db.count("SELECT COUNT(*) FROM bookmarks WHERE document_id=? AND user_id=?", bPub, C) == 1);
 
         // ReportController (T1.3 + T1.8)
         ReportController rc = new ReportController();
@@ -149,7 +149,7 @@ public class T18Test {
 
         SessionController sc = new SessionController();
         r = Http.call(sc, "POST", Http.params("action", "updateSessionName", "sessionId", "" + sB, "sessionNewName", "pwned"), A, "STUDENT");
-        Db.check("T1.4 A cannot rename B's session (404 JSON)", r.status != null && r.status == 404 && r.body.contains("\"success\": false")
+        Db.check("T1.4 A cannot rename B's session (404 JSON)", r.status != null && r.status == 404 && r.body.contains("\"ok\":false") && r.body.contains("NOT_FOUND")
                 && Db.count("SELECT COUNT(*) FROM chat_sessions WHERE session_id=? AND session_name='B secret chat'", sB) == 1);
         r = Http.call(sc, "POST", Http.params("action", "pinSession", "sessionId", "" + sB, "isPinned", "true"), A, "STUDENT");
         Db.check("T1.4 A cannot pin B's session", r.status != null && r.status == 404 && Db.count("SELECT COUNT(*) FROM chat_sessions WHERE session_id=? AND is_pinned=TRUE", sB) == 0);
@@ -158,11 +158,11 @@ public class T18Test {
         Db.check("T1.4 A cannot delete B's messages", r.status != null && r.status == 404 && Db.count("SELECT COUNT(*) FROM chat_messages WHERE session_id=?", sB) == 1);
         Db.exec("INSERT INTO chat_sessions (session_name, user_id) VALUES ('A \"quoted\" chat', ?)", A);
         r = Http.call(sc, "GET", Http.params("action", "findSessionByName", "sessionName", "chat"), A, "STUDENT");
-        com.google.gson.JsonArray arr = new com.google.gson.JsonParser().parse(r.body).getAsJsonArray();
+        com.google.gson.JsonArray arr = new com.google.gson.JsonParser().parse(r.body).getAsJsonObject().getAsJsonArray("sessions");
         Db.check("T1.4 search returns only A's session, JSON is valid and the quotes round-trip", arr.size() == 1
                 && arr.get(0).getAsJsonObject().get("sessionName").getAsString().equals("A \"quoted\" chat"));
         r = Http.call(sc, "GET", Http.params("action", "findSessionByName", "sessionName", "secret"), A, "STUDENT");
-        Db.check("T1.4 searching B's session name finds nothing", r.body.trim().equals("[]"));
+        Db.check("T1.4 searching B's session name finds nothing", r.body.contains("\"sessions\":[]"));
 
         // ================= T1.5: friendships through the controller =================
         FriendController fc = new FriendController();

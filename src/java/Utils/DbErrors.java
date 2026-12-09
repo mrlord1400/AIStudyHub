@@ -11,6 +11,16 @@ public final class DbErrors {
     private DbErrors() {
     }
 
+    /** Khóa ngoại: SQL Server 547; SQLState 23503 (H2 và chuẩn). Ví dụ xóa một lý do báo cáo còn báo cáo đang dùng. */
+    public static boolean isForeignKeyViolation(SQLException e) {
+        for (SQLException x = e; x != null; x = x.getNextException()) {
+            if (x.getErrorCode() == 547 || "23503".equals(x.getSQLState())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static boolean isDuplicateKey(SQLException e) {
         for (SQLException x = e; x != null; x = x.getNextException()) {
             if (x.getErrorCode() == 2601 || x.getErrorCode() == 2627 || "23505".equals(x.getSQLState())) {

@@ -183,9 +183,12 @@
                     headers: {'Content-Type': 'application/x-www-form-urlencoded'},
                     body: params.toString()
                 });
-                if (!res.ok)
+                // Mọi phản hồi của endpoint này là JSON {ok, code, message}; status 400/429/500 vẫn mang thông báo để hiển thị.
+                // Nếu không phải JSON (proxy, trang lỗi của máy chủ) thì coi là không kết nối được.
+                const data = await res.json().catch(() => null);
+                if (!data || typeof data !== 'object')
                     throw new Error("HTTP Status: " + res.status);
-                return res.json();
+                return data;
             }
 
             btnSendOtp.addEventListener('click', async () => {
@@ -201,7 +204,7 @@
 
                 try {
                     const data = await callForgotPasswordApi('sendOTP', {});
-                    if (data.status === 'success') {
+                    if (data.ok) {
                         otpTargetEmail.innerText = currentEmail;
                         stepEmail.classList.add('hidden');
                         stepOtp.classList.remove('hidden');
@@ -209,8 +212,6 @@
                         otpDigits.forEach(d => d.value = '');
                         otpDigits[0].focus();
                         startCountdown();
-                    } else if (data.locked) {
-                        goToLockedStep(data.message);
                     } else {
                         showAlert(emailAlert, data.message || 'Có lỗi xảy ra, vui lòng thử lại.', 'error');
                     }
@@ -227,13 +228,11 @@
                 btnResendOtp.innerText = 'Đang gửi lại...';
                 try {
                     const data = await callForgotPasswordApi('sendOTP', {});
-                    if (data.status === 'success') {
+                    if (data.ok) {
                         otpDigits.forEach(d => d.value = '');
                         otpDigits[0].focus();
                         otpAlert.classList.add('hidden');
                         startCountdown();
-                    } else if (data.locked) {
-                        goToLockedStep(data.message);
                     } else {
                         showAlert(otpAlert, data.message, 'error');
                     }
@@ -257,11 +256,9 @@
 
                 try {
                     const data = await callForgotPasswordApi('verifyOTP', {otp: otp});
-                    if (data.status === 'success') {
+                    if (data.ok) {
                         clearInterval(countdownTimer);
                         window.location.href = 'reset_password.jsp?email=' + encodeURIComponent(currentEmail);
-                    } else if (data.locked) {
-                        goToLockedStep(data.message);
                     } else {
                         showAlert(otpAlert, data.message || 'Mã OTP không đúng.', 'error');
                         otpDigits.forEach(d => d.value = '');

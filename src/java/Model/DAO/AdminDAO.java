@@ -36,7 +36,7 @@ public class AdminDAO {
             }
 
         } catch (Exception e) {
-            e.printStackTrace();
+            throw new DataAccessException("AdminDAO.getAllUsers failed", e);
         }
 
         return users;
@@ -64,10 +64,12 @@ public class AdminDAO {
             return ps.executeUpdate() > 0;
 
         } catch (Exception e) {
-            e.printStackTrace();
+            // Email đã tồn tại (UNIQUE): "không tạo được", như trước; controller báo create_failed
+            if (e instanceof SQLException && Utils.DbErrors.isDuplicateKey((SQLException) e)) {
+                return false;
+            }
+            throw new DataAccessException("AdminDAO.createUser failed", e);
         }
-
-        return false;
     }
 
     public boolean deleteUser(int userId) {
@@ -126,16 +128,14 @@ public class AdminDAO {
                     conn.rollback();
                 }
             } catch (Exception ex) {
-                ex.printStackTrace();
+                e.addSuppressed(ex);
             }
 
-            e.printStackTrace();
+            throw new DataAccessException("AdminDAO.deleteUser failed", e);
 
         } finally {
 
             DBUtils.closeConnection(conn);
         }
-
-        return false;
     }
 }

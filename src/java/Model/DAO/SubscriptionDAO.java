@@ -30,7 +30,7 @@ public class SubscriptionDAO {
                 list.add(sub);
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            throw new DataAccessException("SubscriptionDAO.getAllSubscriptions failed", e);
         }
         return list;
     }
@@ -49,9 +49,8 @@ public class SubscriptionDAO {
             int rowsAffected = ps.executeUpdate();
             return rowsAffected > 0;
         } catch (Exception e) {
-            e.printStackTrace();
+            throw new DataAccessException("SubscriptionDAO.updateSubscription failed", e);
         }
-        return false;
     }
     
     /**
@@ -78,14 +77,13 @@ public class SubscriptionDAO {
                 return true;
             } catch (SQLException e) {
                 conn.rollback();
-                e.printStackTrace();
+                throw e;
             } finally {
                 conn.setAutoCommit(true);
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            throw new DataAccessException("SubscriptionDAO.updateSubscriptions failed", e);
         }
-        return false;
     }
 
     /**

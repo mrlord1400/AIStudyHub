@@ -141,10 +141,8 @@ public class ReportDAO {
 
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
-            System.err.println("[ReportDAO.updateReport] SQL Error: " + e.getMessage());
-            e.printStackTrace();
+            throw new DataAccessException("ReportDAO.updateReport failed", e);
         }
-        return false;
     }
 
     public boolean checkValid(int reporterId, int documentId) {
@@ -163,7 +161,7 @@ public class ReportDAO {
                 }
             }
         } catch (SQLException e) {
-            System.err.println("[ReportDAO.checkValid] SQL Error: " + e.getMessage());
+            throw new DataAccessException("ReportDAO.checkValid failed", e);
         }
         return false; 
     }
@@ -205,7 +203,7 @@ public class ReportDAO {
                 }
             }
         } catch (SQLException e) {
-            System.err.println("[ReportDAO.getReportList] SQL Error: " + e.getMessage());
+            throw new DataAccessException("ReportDAO.getReportList failed", e);
         }
         return list;
     }
@@ -248,7 +246,7 @@ public class ReportDAO {
                 }
             }
         } catch (SQLException e) {
-            System.err.println("[ReportDAO.getReportByUserAndDoc] SQL Error: " + e.getMessage());
+            throw new DataAccessException("ReportDAO.getReportByUserAndDoc failed", e);
         }
         return null;
     }

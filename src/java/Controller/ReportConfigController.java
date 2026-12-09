@@ -2,10 +2,14 @@ package Controller;
 
 import Model.DAO.ReportReasonDAO;
 import Model.DTO.ReportReason; // Thay đổi import sang Object của team
+import Model.Service.AuditLog;
 import Utils.Access;
+import Utils.AuditActions;
 import Utils.Validation;
 import java.io.IOException;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
@@ -76,8 +80,9 @@ public class ReportConfigController extends HttpServlet {
         if ("reportConfigDelete".equals(action)) {
             ReportReason deleteTarget = new ReportReason();
             deleteTarget.setReasonCode(reasonCode);
-            reasonDAO.deleteReportReason(deleteTarget);
-            response.sendRedirect(request.getContextPath() + "/MainController?action=reportConfigList");
+            boolean deleted = reasonDAO.deleteReportReason(deleteTarget);
+            AuditLog.record(Access.currentUserId(request), AuditActions.REPORT_REASON_DELETE, AuditActions.T_REPORT_REASON, reasonCode, deleted, null);
+            response.sendRedirect(request.getContextPath() + "/MainController?action=reportConfigList" + (deleted ? "" : "&error=delete_failed"));
             return;
         }
 
@@ -101,12 +106,17 @@ public class ReportConfigController extends HttpServlet {
         config.setAutoFlagThreshold(autoFlagThreshold);
         config.setDescription(description);
 
-        if ("reportConfigAdd".equals(action)) {
-            reasonDAO.createReportReason(config); // Đổi thành createReportReason() của team
-        } else {
-            reasonDAO.updateReportReason(config); // Đổi thành updateReportReason() của team
-        }
+        boolean adding = "reportConfigAdd".equals(action);
+        boolean done = adding ? reasonDAO.createReportReason(config) : reasonDAO.updateReportReason(config);
 
-        response.sendRedirect(request.getContextPath() + "/MainController?action=reportConfigList");
+        Map<String, Object> meta = new LinkedHashMap<String, Object>();
+        meta.put("severityLevel", severityLevel);
+        meta.put("baseScore", baseScore);
+        meta.put("autoFlagThreshold", autoFlagThreshold);
+        AuditLog.record(Access.currentUserId(request), adding ? AuditActions.REPORT_REASON_CREATE : AuditActions.REPORT_REASON_UPDATE,
+                AuditActions.T_REPORT_REASON, reasonCode, done, meta);
+
+        response.sendRedirect(request.getContextPath() + "/MainController?action=reportConfigList"
+                + (done ? "" : adding ? "&error=duplicate_reason" : "&error=not_found"));
     }
 }

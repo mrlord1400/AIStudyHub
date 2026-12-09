@@ -745,7 +745,7 @@
                 })
                         .then(response => response.json())
                         .then(data => {
-                            if (data.success) {
+                            if (data.ok) {
                                 document.getElementById('title-text-' + id).textContent = newName;
                                 document.getElementById('display-area-' + id).closest('.session-row').setAttribute('data-name', newName.toLowerCase());
 
@@ -778,17 +778,20 @@
                     })
                             .then(response => response.json())
                             .then(data => {
-                                if (data.success) {
+                                if (data.ok) {
                                     if (id == "${currentChat.sessionId}") {
                                         window.location.href = "<%= request.getContextPath()%>/SessionController?action=chatMain";
                                     } else {
                                         window.location.reload();
                                     }
                                 } else {
-                                    alert("Có lỗi xảy ra, không thể xóa cuộc trò chuyện.");
+                                    alert(data.message || "Có lỗi xảy ra, không thể xóa cuộc trò chuyện.");
                                 }
                             })
-                            .catch(err => console.error("Delete Error:", err));
+                            .catch(err => {
+                                console.error("Delete Error:", err);
+                                alert("Không thể kết nối máy chủ. Vui lòng thử lại.");
+                            });
                 }
             }
 
@@ -871,11 +874,15 @@
                         delFormData.append('messageId', editingMessageId);
                         delFormData.append('sessionId', '${currentChat.sessionId}');
                         
-                        await fetch('<%= request.getContextPath()%>/SessionController?action=deleteMessagesFrom', {
+                        const delResponse = await fetch('<%= request.getContextPath()%>/SessionController?action=deleteMessagesFrom', {
                             method: 'POST',
                             headers: {'Content-Type': 'application/x-www-form-urlencoded'},
                             body: delFormData.toString()
                         });
+                        if (!delResponse.ok) {
+                            // Không xóa được ở máy chủ thì không xóa trên giao diện (tránh lệch với lịch sử thật)
+                            throw new Error('HTTP ' + delResponse.status);
+                        }
 
                         let nextEl = editingContainer.nextElementSibling;
                         while(nextEl) {
@@ -1040,7 +1047,7 @@
                 })
                         .then(response => response.json())
                         .then(data => {
-                            if (data.success) {
+                            if (data.ok) {
                                 svgEl.setAttribute('fill', newState ? 'currentColor' : 'none');
                                 btnEl.setAttribute('title', newState ? 'Bỏ ghim' : 'Ghim');
                                 if (newState) {
@@ -1080,7 +1087,10 @@
                                 alert("Lỗi: " + (data.message || "Không thể cập nhật trạng thái ghim."));
                             }
                         })
-                        .catch(err => console.error("Pin Error:", err));
+                        .catch(err => {
+                            console.error("Pin Error:", err);
+                            alert("Không thể kết nối máy chủ. Vui lòng thử lại.");
+                        });
             }
 
             // --- Xử lý tính năng Copy ---

@@ -58,7 +58,9 @@ public class RememberTokenDAO {
                 }
             }
         } catch (SQLException e) {
-            LOG.log(Level.SEVERE, "remember token lookup failed", e);
+            // Phải ném, không trả null: null nghĩa là "không có token này" và RememberMeService sẽ XÓA cookie của người dùng
+            // chỉ vì CSDL chớp tắt (F-30). RememberMeFilter bắt lỗi, coi như chưa đăng nhập và giữ nguyên cookie.
+            throw new DataAccessException("RememberTokenDAO.find failed", e);
         }
         return null;
     }

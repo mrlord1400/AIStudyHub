@@ -126,17 +126,20 @@ Status of each finding lives in `TASKS.md` (the task that fixes it), not here. A
 ## Failure handling (checklist §02)
 
 ### F-30 (M) Errors swallowed; failure indistinguishable from "no result"
+- **Status (2026-11-30): fixed in code by T5.3-T5.4, checked by `T5Test`, not yet run against a real SQL Server.** DAOs throw `DataAccessException`, controllers answer unexpected failures through `Utils.Errors` (error page with a request id), `MainController` no longer forwards to the login page. The bullets below describe the original defect.
 - DAOs catch `SQLException`, print `e.getMessage()`, return `false` / `null` / empty list. Callers cannot tell "not found/rejected" from "DB down".
 - `MainController.java:142` catches everything and forwards to `login.jsp`.
 - Many controllers' catch-all redirects to `login.jsp?error=system_error` or `user_dashboard.jsp?error=system_error`.
 - `catch (InterruptedException ignored)` (`ForgotPasswordController.java:76`), empty catches in `UploadController.java:167,256,598`.
 
 ### F-31 (M) Technical details shown to users
+- **Status (2026-11-30): fixed in code by T5.3, checked by `T5Test`.** `error.jsp` for 400/401/403/404/405/500 and `Throwable`; no user-visible string contains an exception message. The bullets below describe the original defect.
 - `UploadController.java:219` — `"Hệ thống trục trặc: " + e.getMessage()` (can include server paths).
 - `UploadController.java:151` — IOException message contains the absolute upload path.
 - No `<error-page>` in `web/WEB-INF/web.xml` → Tomcat default error pages with stack traces.
 
 ### F-32 (M) Status codes don't carry outcomes
+- **Status (2026-11-30): fixed in code by T5.5, checked by `T5Test`; the JS clients are not run in a browser.** One `{ok, code, message}` envelope with real status codes. The bullets below describe the original defect.
 - JSON endpoints (`ForgotPasswordController`, `SessionController`) return 200 with `{"status":"error"}` / `{"success":false}`. Redirect-with-query-string is the error channel everywhere else.
 
 ---
@@ -144,6 +147,7 @@ Status of each finding lives in `TASKS.md` (the task that fixes it), not here. A
 ## Observability (checklist §03)
 
 ### F-40 (M) No logging framework, no correlation, no audit
+- **Status (2026-11-30): fixed in code by T5.1, T5.2 and T5.6, checked by `T5Test`; migration 003 not yet run on SQL Server.** `java.util.logging` everywhere, request id in every line, `audit_log` for admin and money actions. The bullets below describe the original defect.
 - 119 `System.out/err.println`, 66 `printStackTrace`, 0 loggers. (`log4j-api` jar is present but has no `log4j-core`, so it's unused.)
 - PII in logs: `UserDAO.login` logs email on invalid password (`:103`); `ForgotPasswordController.java:70` logs email.
 - No request/correlation id. No audit trail for admin actions (ban, delete user, balance edit, transaction approval, config change).

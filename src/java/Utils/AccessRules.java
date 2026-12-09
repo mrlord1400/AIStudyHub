@@ -115,6 +115,9 @@ public final class AccessRules {
         if ("/SessionController".equals(path)) {
             return JSON_SESSION_ACTIONS.contains(action);
         }
+        if ("/ForgotPasswordController".equals(path)) {
+            return true;   // sendOTP / verifyOTP, forgot_password.jsp đọc JSON (T5.5)
+        }
         return DOCUMENT_CONTROLLER.equals(path) && "toggleBookmark".equals(action);
     }
 

@@ -306,3 +306,24 @@ CREATE TABLE remember_tokens (
 );
 CREATE INDEX IX_remember_tokens_user ON remember_tokens(user_id);
 GO
+
+-- -----------------------------------------------------
+-- 12. AUDIT LOG (T5.6; same as db/migrations/003_audit_log.sql)
+-- One row per admin / money action, written after the action. No FK on actor_user_id: the trail outlives the account.
+-- -----------------------------------------------------
+CREATE TABLE audit_log (
+    audit_id BIGINT IDENTITY(1,1) PRIMARY KEY,
+    occurred_at DATETIME2 NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    actor_user_id INT NULL,
+    action VARCHAR(60) NOT NULL,
+    target_type VARCHAR(30) NULL,
+    target_id VARCHAR(100) NULL,
+    outcome VARCHAR(10) NOT NULL DEFAULT 'FAILED',
+    request_id VARCHAR(64) NULL,
+    metadata NVARCHAR(MAX) NULL,
+    CONSTRAINT CK_audit_log_outcome CHECK (outcome IN ('SUCCESS', 'FAILED'))
+);
+CREATE INDEX IX_audit_log_occurred ON audit_log(occurred_at DESC);
+CREATE INDEX IX_audit_log_actor ON audit_log(actor_user_id, occurred_at DESC);
+CREATE INDEX IX_audit_log_target ON audit_log(target_type, target_id);
+GO

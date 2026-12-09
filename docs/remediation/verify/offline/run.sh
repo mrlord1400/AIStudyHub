@@ -51,14 +51,14 @@ echo "== compiling the checks"
 find "$HERE" -maxdepth 1 -name '*.java' | while read -r f; do win "$f"; done > "$WORK/tsrcs.txt"
 javac -encoding UTF-8 -nowarn -cp "$(win "$WORK/out")$SEP$TCP$CP" -d "$(win "$WORK/tests")" "@$(win "$WORK/tsrcs.txt")" 2>&1 | grep -v '^Note:' || true
 
-TESTS="${*:-FilterHarness T12Test T13Test T14Test T15Test T17Test T18Test T2Test T4Test T31Test T32Test T33Test T34Test T35Test}"
+TESTS="${*:-FilterHarness T12Test T13Test T14Test T15Test T17Test T18Test T2Test T4Test T31Test T32Test T33Test T34Test T35Test T5Test}"
 failed=0
 for t in $TESTS; do
   echo "== $t"
   out="$WORK/$t.log"
   # Web-based checks get the tomcat jars first and the paths of the web root and the compiled classes.
   EXTRA=""; JOPTS=()
-  case "$t" in T3[0-9]Test) EXTRA="$TCP"; JOPTS=("-DAISH_WEBROOT=$(win "$ROOT/web")" "-DAISH_CLASSES=$(win "$WORK/out")");; esac
+  case "$t" in T3[0-9]Test|T5Test) EXTRA="$TCP"; JOPTS=("-DAISH_WEBROOT=$(win "$ROOT/web")" "-DAISH_CLASSES=$(win "$WORK/out")");; esac
   if java ${JOPTS[@]+"${JOPTS[@]}"} -cp "$(win "$WORK/tests")$SEP$EXTRA$(win "$WORK/out")$SEP$CP" "$t" > "$out" 2>&1; then rc=0; else rc=$?; fi
   grep -E '^(PASS|FAIL)|ALL PASS|FAILED' "$out" | sed 's/^/   /' | grep -E 'FAIL|ALL PASS|FAILED' || true
   echo "   $(grep -c '^PASS' "$out" || true) passed, $(grep -c '^FAIL' "$out" || true) failed (exit $rc)"

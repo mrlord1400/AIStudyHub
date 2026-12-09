@@ -7,9 +7,13 @@ import javax.servlet.annotation.WebListener;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 @WebListener
 public class SubscriptionScheduler implements ServletContextListener {
+
+    private static final Logger LOG = Logger.getLogger(SubscriptionScheduler.class.getName());
 
     private ScheduledExecutorService scheduler;
 
@@ -24,12 +28,12 @@ public class SubscriptionScheduler implements ServletContextListener {
             try {
                 service.processExpiryWarnings();
             } catch (Exception e) {
-                System.err.println("[SubscriptionScheduler] warnings: " + e.getMessage());
+                LOG.log(Level.SEVERE, "expiry warnings pass failed", e);
             }
             try {
                 service.processExpiredSubscriptions();
             } catch (Exception e) {
-                System.err.println("[SubscriptionScheduler] renewals: " + e.getMessage());
+                LOG.log(Level.SEVERE, "expired subscriptions pass failed", e);
             }
         }, 1, 60, TimeUnit.SECONDS);
     }

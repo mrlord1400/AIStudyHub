@@ -2,6 +2,7 @@ package Controller;
 
 import Model.DAO.DocumentDAO;
 import Model.DTO.Document;
+import Utils.Errors;
 import java.io.IOException;
 import java.util.List;
 import javax.servlet.ServletException;
@@ -9,9 +10,13 @@ import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 @WebServlet(name = "MainController", urlPatterns = {"/MainController"})
 public class MainController extends HttpServlet {
+
+    private static final Logger LOG = Logger.getLogger(MainController.class.getName());
 
     private static final String LOGIN_PAGE = "login.jsp";
     private static final String AUTH_CONTROLLER = "AuthController";
@@ -140,10 +145,11 @@ public class MainController extends HttpServlet {
                 }
             }
         } catch (Exception e) {
-            System.out.println("[MainController Error] " + e.getMessage());
-        } finally {
-            request.getRequestDispatcher(url).forward(request, response);
+            // Trước đây lỗi bị nuốt và người dùng bị đẩy về trang đăng nhập (F-30); giờ là trang lỗi chung kèm mã yêu cầu.
+            Errors.systemError(request, response, LOG, "routing failed action=" + action, e);
+            return;
         }
+        request.getRequestDispatcher(url).forward(request, response);
     }
 
     @Override

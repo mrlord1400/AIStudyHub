@@ -25,13 +25,18 @@ public class SubscriptionRenewalService {
         List<User> soonExpiring = userDAO.getPremiumUsersNeedingWarning(WARNING_HOURS_BEFORE_EXPIRY);
 
         for (User u : soonExpiring) {
-            if (u.getBalance() < premiumPrice) {
-                boolean sent = EmailUtil.sendPremiumExpiryWarning(
-                        u.getEmail(), u.getUsername(), WARNING_HOURS_BEFORE_EXPIRY);
-                if (sent) userDAO.markExpiryNotified(u.getUserId());
-            } else {
-                // Đủ tiền -> không cần cảnh báo, đánh dấu để không quét lại liên tục
-                userDAO.markExpiryNotified(u.getUserId());
+            try {
+                if (u.getBalance() < premiumPrice) {
+                    boolean sent = EmailUtil.sendPremiumExpiryWarning(
+                            u.getEmail(), u.getUsername(), WARNING_HOURS_BEFORE_EXPIRY);
+                    if (sent) userDAO.markExpiryNotified(u.getUserId());
+                } else {
+                    // Đủ tiền -> không cần cảnh báo, đánh dấu để không quét lại liên tục
+                    userDAO.markExpiryNotified(u.getUserId());
+                }
+            } catch (RuntimeException e) {
+                // Một user lỗi không được chặn các user còn lại; lượt quét sau sẽ thử lại
+                LOG.log(Level.SEVERE, "expiry warning failed userId=" + u.getUserId(), e);
             }
         }
     }

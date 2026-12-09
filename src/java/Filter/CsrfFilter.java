@@ -94,7 +94,6 @@ public class CsrfFilter implements Filter {
         if (ajax) {
             Map<String, Object> body = new LinkedHashMap<String, Object>();
             body.put("ok", false);
-            body.put("success", false);
             body.put("code", "CSRF_INVALID");
             body.put("message", MSG_INVALID);
             response.setStatus(HttpServletResponse.SC_FORBIDDEN);
