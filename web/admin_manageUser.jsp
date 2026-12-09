@@ -190,6 +190,7 @@
                     </table>
                 </div>
             </div>
+            <%@ include file="/WEB-INF/jspf/pager.jspf" %>
         </main>
 
         <div id="createUserModal" class="fixed inset-0 z-50 hidden bg-gray-900/60 backdrop-blur-sm flex justify-center items-center">

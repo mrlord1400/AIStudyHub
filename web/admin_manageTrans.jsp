@@ -21,21 +21,11 @@
     // 2. Nhận dữ liệu danh sách giao dịch từ Controller truyền sang
     List<Transaction> transList = (List<Transaction>) request.getAttribute("transaction_list");
 
-    // Tính toán số liệu nhanh để hiển thị các Thẻ Thống kê (Stat Cards)
-    int totalTrans = (transList != null) ? transList.size() : 0;
-    double totalDeposit = 0;
-    int pendingCount = 0;
-
-    if (transList != null) {
-        for (Transaction t : transList) {
-            if ("SUCCESS".equalsIgnoreCase(t.getStatus()) && "DEPOSIT".equalsIgnoreCase(t.getType())) {
-                totalDeposit += t.getAmount();
-            }
-            if ("PENDING".equalsIgnoreCase(t.getStatus())) {
-                pendingCount++;
-            }
-        }
-    }
+    // Số liệu của các Thẻ Thống kê (Stat Cards) tính trên TOÀN BỘ giao dịch ở TransactionController; danh sách chỉ là một trang (T6.3)
+    double[] transStats = (double[]) request.getAttribute("transStats");
+    int totalTrans = transStats != null ? (int) transStats[0] : 0;
+    double totalDeposit = transStats != null ? transStats[1] : 0;
+    int pendingCount = transStats != null ? (int) transStats[2] : 0;
 
     // Khởi tạo bộ định dạng ngày giờ
     DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
@@ -242,6 +232,7 @@
                     </table>
                 </div>
             </div>
+            <%@ include file="/WEB-INF/jspf/pager.jspf" %>
         </main>
 
     </body>

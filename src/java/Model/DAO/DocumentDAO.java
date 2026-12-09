@@ -410,9 +410,53 @@ public class DocumentDAO {
     // 🔥 HÀM ĐÃ SỬA: TÍCH HỢP TÌM KIẾM VÀ SẮP XẾP TỪ BACKEND
     // FIX (bug tài liệu flagged bị mất): không loại bỏ hoàn toàn tài liệu is_flagged=1
     // khỏi kết quả nữa, chỉ ẩn với người khác — chính chủ sở hữu vẫn thấy được để sửa report của mình.
+    /**
+     * Số tài liệu mà {@link #getExploreDocuments} sẽ trả về cho cùng điều kiện (dùng để chia trang, T6.3).
+     * Cùng điều kiện lọc: PUBLIC hoặc FRIENDS_ONLY của bạn bè, ẩn tài liệu bị cắm cờ (trừ của chính mình), từ khóa.
+     */
+    public long countExploreDocuments(int currentUserId, boolean isFriendsView, String searchQuery) {
+        boolean hasSearch = searchQuery != null && !searchQuery.trim().isEmpty();
+        String searchCondition = hasSearch ? " AND (d.title LIKE ? ESCAPE '\\' OR u.username LIKE ? ESCAPE '\\') " : "";
+        String sql;
+        if (isFriendsView) {
+            sql = "SELECT COUNT(*) FROM documents d "
+                    + "INNER JOIN users u ON d.user_id = u.user_id "
+                    + "INNER JOIN friendships f ON (d.user_id = f.addressee_id OR d.user_id = f.requester_id) "
+                    + "WHERE d.sharing_permission = 'FRIENDS_ONLY' AND (d.is_flagged = 0 OR d.user_id = ?) "
+                    + "AND (f.requester_id = ? OR f.addressee_id = ?) AND d.user_id != ? "
+                    + "AND f.status = 'ACCEPTED' "
+                    + searchCondition;
+        } else {
+            sql = "SELECT COUNT(*) FROM documents d "
+                    + "INNER JOIN users u ON d.user_id = u.user_id "
+                    + "WHERE d.sharing_permission = 'PUBLIC' AND (d.is_flagged = 0 OR d.user_id = ?) "
+                    + searchCondition;
+        }
+        try ( Connection conn = DBUtils.getConnection();  PreparedStatement ps = conn.prepareStatement(sql)) {
+            int i = 1;
+            ps.setInt(i++, currentUserId);
+            if (isFriendsView) {
+                ps.setInt(i++, currentUserId);
+                ps.setInt(i++, currentUserId);
+                ps.setInt(i++, currentUserId);
+            }
+            if (hasSearch) {
+                String like = Like.contains(searchQuery);
+                ps.setString(i++, like);
+                ps.setString(i++, like);
+            }
+            try ( ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getLong(1) : 0;
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("DocumentDAO.countExploreDocuments failed", e);
+        }
+    }
+
     // FIX (sort không hoạt động): gắn biến orderBy (đã ưu tiên is_flagged ASC xuống cuối)
     // vào câu SQL thật, trước đây orderBy được tính nhưng không dùng.
-    public List<Document> getExploreDocuments(int currentUserId, boolean isFriendsView, String searchQuery, String sortBy) {
+    public List<Document> getExploreDocuments(int currentUserId, boolean isFriendsView, String searchQuery, String sortBy,
+            int offset, int size) {
         List<Document> list = new ArrayList<>();
         String sql;
 
@@ -426,12 +470,12 @@ public class DocumentDAO {
         // NGUYÊN TẮC: is_flagged ASC (bình thường lên đầu, cắm cờ xuống chót) -> is_bookmarked DESC (đã lưu lên đầu) -> sortBy DESC
         String orderBy;
         if ("downloads".equals(sortBy)) {
-            orderBy = " ORDER BY d.is_flagged ASC, is_bookmarked DESC, ISNULL(d.download_count, 0) DESC";
+            orderBy = " ORDER BY d.is_flagged ASC, is_bookmarked DESC, ISNULL(d.download_count, 0) DESC, d.document_id DESC";
         } else if ("bookmarks".equals(sortBy)) {
-            orderBy = " ORDER BY d.is_flagged ASC, is_bookmarked DESC, ISNULL(d.bookmark_count, 0) DESC";
+            orderBy = " ORDER BY d.is_flagged ASC, is_bookmarked DESC, ISNULL(d.bookmark_count, 0) DESC, d.document_id DESC";
         } else {
             // Default "date"
-            orderBy = " ORDER BY d.is_flagged ASC, is_bookmarked DESC, COALESCE(d.updated_at, d.created_at) DESC";
+            orderBy = " ORDER BY d.is_flagged ASC, is_bookmarked DESC, COALESCE(d.updated_at, d.created_at) DESC, d.document_id DESC";
         }
 
         if (isFriendsView) {
@@ -445,7 +489,8 @@ public class DocumentDAO {
                     + "AND (f.requester_id = ? OR f.addressee_id = ?) AND d.user_id != ? "
                     + "AND f.status = 'ACCEPTED' "
                     + searchCondition
-                    + orderBy;
+                    + orderBy
+                    + " OFFSET ? ROWS FETCH NEXT ? ROWS ONLY";
         } else {
             sql = "SELECT d.*, u.username AS author_username, "
                     + "CASE WHEN b.bookmark_id IS NOT NULL THEN 1 ELSE 0 END AS is_bookmarked "
@@ -454,7 +499,8 @@ public class DocumentDAO {
                     + "LEFT JOIN bookmarks b ON d.document_id = b.document_id AND b.user_id = ? "
                     + "WHERE d.sharing_permission = 'PUBLIC' AND (d.is_flagged = 0 OR d.user_id = ?) "
                     + searchCondition
-                    + orderBy;
+                    + orderBy
+                    + " OFFSET ? ROWS FETCH NEXT ? ROWS ONLY";
         }
 
         try ( Connection conn = DBUtils.getConnection();  PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -476,6 +522,8 @@ public class DocumentDAO {
                 ps.setString(paramIndex++, likeParam); // cho d.title
                 ps.setString(paramIndex++, likeParam); // cho u.username
             }
+            ps.setInt(paramIndex++, offset);
+            ps.setInt(paramIndex++, size);
 
             try ( ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -651,24 +699,38 @@ public class DocumentDAO {
         }
     }
 
-    public List<Document> getPublicDocumentsForAdmin() {
+    public long countPublicDocumentsForAdmin() {
+        String sql = "SELECT COUNT(*) FROM documents d INNER JOIN users u ON d.user_id = u.user_id WHERE d.sharing_permission = 'PUBLIC'";
+        try ( Connection conn = DBUtils.getConnection();  PreparedStatement ps = conn.prepareStatement(sql);  ResultSet rs = ps.executeQuery()) {
+            return rs.next() ? rs.getLong(1) : 0;
+        } catch (SQLException e) {
+            throw new DataAccessException("DocumentDAO.countPublicDocumentsForAdmin failed", e);
+        }
+    }
+
+    /** Một trang tài liệu công khai cho admin: bị cắm cờ trước, điểm báo cáo cao trước, id làm khóa phụ (T6.3). */
+    public List<Document> getPublicDocumentsForAdmin(int offset, int size) {
         List<Document> list = new ArrayList<>();
         String sql = "SELECT d.*, u.username AS author_username "
                 + "FROM documents d "
                 + "INNER JOIN users u ON d.user_id = u.user_id "
                 + "WHERE d.sharing_permission = 'PUBLIC' "
-                + "ORDER BY d.is_flagged DESC, d.total_report_score DESC";
+                + "ORDER BY d.is_flagged DESC, d.total_report_score DESC, d.document_id DESC "
+                + "OFFSET ? ROWS FETCH NEXT ? ROWS ONLY";
 
-        try ( Connection conn = DBUtils.getConnection();  PreparedStatement ps = conn.prepareStatement(sql);  ResultSet rs = ps.executeQuery()) {
-
-            while (rs.next()) {
-                Document doc = mapRow(rs);
-                try {
-                    doc.setAuthorUsername(rs.getString("author_username"));
-                } catch (SQLException ignored) {
-                    // cột tuỳ chọn, không có trong mọi câu SELECT
+        try ( Connection conn = DBUtils.getConnection();  PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, offset);
+            ps.setInt(2, size);
+            try ( ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Document doc = mapRow(rs);
+                    try {
+                        doc.setAuthorUsername(rs.getString("author_username"));
+                    } catch (SQLException ignored) {
+                        // cột tuỳ chọn, không có trong mọi câu SELECT
+                    }
+                    list.add(doc);
                 }
-                list.add(doc);
             }
         } catch (SQLException e) {
             throw new DataAccessException("DocumentDAO.getPublicDocumentsForAdmin failed", e);

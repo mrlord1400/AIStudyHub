@@ -90,7 +90,7 @@ public class TransactionDAO {
     /**
      * Lấy TẤT CẢ giao dịch (cho Admin). JOIN với bảng users để lấy username.
      */
-    public List<Transaction> getAllTransactions() {
+    public List<Transaction> getTransactionsPage(int offset, int size) {
 
         List<Transaction> list = new ArrayList<>();
 
@@ -98,29 +98,44 @@ public class TransactionDAO {
                 = "SELECT t.*, u.username "
                 + "FROM transactions t "
                 + "JOIN users u ON t.user_id = u.user_id "
-                + "ORDER BY t.started_at DESC";
+                + "ORDER BY t.started_at DESC, t.transaction_id DESC "
+                + "OFFSET ? ROWS FETCH NEXT ? ROWS ONLY";
 
-        Connection conn = null;
-
-        try {
-            conn = DBUtils.getConnection();
-
-            PreparedStatement ps = conn.prepareStatement(sql);
-            ResultSet rs = ps.executeQuery();
-
-            while (rs.next()) {
-                Transaction t = mapRow(rs);
-                t.setUsername(rs.getString("username"));
-                list.add(t);
+        try (Connection conn = DBUtils.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, offset);
+            ps.setInt(2, size);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Transaction t = mapRow(rs);
+                    t.setUsername(rs.getString("username"));
+                    list.add(t);
+                }
             }
-
         } catch (SQLException e) {
-            throw new DataAccessException("TransactionDAO.getAllTransactions failed", e);
-        } finally {
-            DBUtils.closeConnection(conn);
+            throw new DataAccessException("TransactionDAO.getTransactionsPage failed", e);
         }
 
         return list;
+    }
+
+    /**
+     * Totals for the admin transaction cards, over ALL rows (not just the page on screen):
+     * {count, sum of successful deposits, count of pending}.
+     */
+    public double[] getAdminStats() {
+        String sql = "SELECT COUNT(*), "
+                + "COALESCE(SUM(CASE WHEN t.status = 'SUCCESS' AND t.type = 'DEPOSIT' THEN t.amount ELSE 0 END), 0), "
+                + "COALESCE(SUM(CASE WHEN t.status = 'PENDING' THEN 1 ELSE 0 END), 0) "
+                + "FROM transactions t JOIN users u ON t.user_id = u.user_id";
+        try (Connection conn = DBUtils.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
+            rs.next();
+            return new double[]{rs.getLong(1), rs.getDouble(2), rs.getLong(3)};
+        } catch (SQLException e) {
+            throw new DataAccessException("TransactionDAO.getAdminStats failed", e);
+        }
     }
 
     /**

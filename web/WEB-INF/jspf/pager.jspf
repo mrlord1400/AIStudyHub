@@ -1,0 +1,29 @@
+<%@ page pageEncoding="UTF-8" %>
+<%@ page import="Utils.Html" %>
+<%-- Thanh chia trang dùng chung (T6.3). Controller đặt request attribute "pager" (Utils.Page) và "pagerBase" (đường dẫn
+     có sẵn "?action=..." cùng các bộ lọc đã URL-encode; fragment chỉ nối thêm "&page=N"). Không in lại tham số của người dùng. --%>
+<%
+    Utils.Page pagerPage = (Utils.Page) request.getAttribute("pager");
+    String pagerBaseUrl = (String) request.getAttribute("pagerBase");
+    if (pagerPage != null && pagerBaseUrl != null && pagerPage.getTotalPages() > 1) {
+        String pagerPrevUrl = Html.esc(pagerBaseUrl + "&page=" + (pagerPage.getPage() - 1));
+        String pagerNextUrl = Html.esc(pagerBaseUrl + "&page=" + (pagerPage.getPage() + 1));
+        String pagerBtn = "px-4 py-2 rounded-xl border border-gray-200 bg-white text-gray-700 text-xs font-bold shadow-sm hover:bg-gray-50 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700";
+        String pagerOff = "px-4 py-2 rounded-xl border border-gray-100 bg-gray-50 text-gray-300 text-xs font-bold dark:bg-gray-900 dark:border-gray-800 dark:text-gray-600";
+%>
+<nav class="flex items-center justify-between mt-6" aria-label="Phân trang" data-pager>
+    <span class="text-xs font-medium text-gray-500 dark:text-gray-400">Trang <%= pagerPage.getPage() %> / <%= pagerPage.getTotalPages() %> (<%= String.format("%,d", pagerPage.getTotal()) %> mục)</span>
+    <div class="flex items-center space-x-2">
+        <% if (pagerPage.isHasPrev()) { %>
+        <a href="<%= pagerPrevUrl %>" rel="prev" class="<%= pagerBtn %>">Trước</a>
+        <% } else { %>
+        <span class="<%= pagerOff %>">Trước</span>
+        <% } %>
+        <% if (pagerPage.isHasNext()) { %>
+        <a href="<%= pagerNextUrl %>" rel="next" class="<%= pagerBtn %>">Sau</a>
+        <% } else { %>
+        <span class="<%= pagerOff %>">Sau</span>
+        <% } %>
+    </div>
+</nav>
+<% } %>

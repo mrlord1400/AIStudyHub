@@ -87,6 +87,21 @@ public final class AppConfig {
         }
     }
 
+    /**
+     * An integer setting kept inside [lo, hi]. A missing value gives {@code def}; a value that is not a number is
+     * logged (the key name only) and also gives {@code def}, so a typo in an optional tuning key never takes a page down.
+     */
+    public static int getIntInRange(String key, int def, int lo, int hi) {
+        int v;
+        try {
+            v = getInt(key, def);
+        } catch (IllegalStateException e) {
+            LOG.log(Level.WARNING, "{0}; using {1}", new Object[]{e.getMessage(), String.valueOf(def)});
+            v = def;
+        }
+        return Math.max(lo, Math.min(hi, v));
+    }
+
     public static boolean has(String key) {
         return get(key) != null;
     }

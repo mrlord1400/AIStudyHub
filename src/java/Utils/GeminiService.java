@@ -76,9 +76,9 @@ public class GeminiService {
             }
 
             List<ChatMessage> sent = limitHistory(messageHistory,
-                    intSetting("GEMINI_MAX_HISTORY_MESSAGES", 40, 1, 500),
-                    intSetting("GEMINI_MAX_HISTORY_CHARS", 60_000, 100, 2_000_000));
-            byte[] payload = buildPayload(sent, intSetting("GEMINI_MAX_HISTORY_CHARS", 60_000, 100, 2_000_000))
+                    AppConfig.getIntInRange("GEMINI_MAX_HISTORY_MESSAGES", 40, 1, 500),
+                    AppConfig.getIntInRange("GEMINI_MAX_HISTORY_CHARS", 60_000, 100, 2_000_000));
+            byte[] payload = buildPayload(sent, AppConfig.getIntInRange("GEMINI_MAX_HISTORY_CHARS", 60_000, 100, 2_000_000))
                     .getBytes(StandardCharsets.UTF_8);
 
             String base = AppConfig.get("GEMINI_BASE_URL", DEFAULT_BASE_URL);
@@ -91,8 +91,8 @@ public class GeminiService {
                 conn.setRequestProperty("Content-Type", "application/json");
                 // The key goes in a header, not the URL, so it can't leak through logs or exception messages.
                 conn.setRequestProperty("x-goog-api-key", apiKey);
-                conn.setConnectTimeout(intSetting("GEMINI_CONNECT_TIMEOUT_MS", 5_000, 1, 60_000));
-                conn.setReadTimeout(intSetting("GEMINI_READ_TIMEOUT_MS", 30_000, 1, 300_000));
+                conn.setConnectTimeout(AppConfig.getIntInRange("GEMINI_CONNECT_TIMEOUT_MS", 5_000, 1, 60_000));
+                conn.setReadTimeout(AppConfig.getIntInRange("GEMINI_READ_TIMEOUT_MS", 30_000, 1, 300_000));
                 // A redirect would re-send the key header to wherever it points.
                 conn.setInstanceFollowRedirects(false);
                 conn.setDoOutput(true);
@@ -107,7 +107,7 @@ public class GeminiService {
                 }
                 String body;
                 try (InputStream in = conn.getInputStream()) {
-                    body = readCapped(in, intSetting("GEMINI_MAX_RESPONSE_BYTES", 1_048_576, 1024, 16_777_216));
+                    body = readCapped(in, AppConfig.getIntInRange("GEMINI_MAX_RESPONSE_BYTES", 1_048_576, 1024, 16_777_216));
                 }
                 Parsed parsed = parse(body);
                 logCall(userId, model, started, httpStatus, "OK", sent.size(), parsed);
@@ -303,17 +303,5 @@ public class GeminiService {
                 new Object[]{String.valueOf(userId), model, outcome, String.valueOf(httpStatus), String.valueOf(ms),
                     ok ? parsed.promptTokens : "-", ok ? parsed.outputTokens : "-", ok ? parsed.totalTokens : "-",
                     messagesSent < 0 ? "-" : String.valueOf(messagesSent)});
-    }
-
-    /** An integer setting kept inside [lo, hi]; a missing or invalid value gives the default. */
-    static int intSetting(String key, int def, int lo, int hi) {
-        int v;
-        try {
-            v = AppConfig.getInt(key, def);
-        } catch (IllegalStateException e) {
-            LOG.log(Level.WARNING, "{0}; using {1}", new Object[]{e.getMessage(), String.valueOf(def)});
-            v = def;
-        }
-        return Math.max(lo, Math.min(hi, v));
     }
 }

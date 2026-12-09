@@ -166,17 +166,45 @@ public class ReportDAO {
         return false; 
     }
 
-    public List<Report> getReportList(int documentId) {
-        List<Report> list = new ArrayList<>();
-        String sql = "SELECT report_id, document_id, reporter_id, reason_code, additional_details, "
-                   + "status, created_at, resolved_at, resolved_by_admin_id " // 🔥 Đồng bộ tên cột ở đây
-                   + "FROM document_reports WHERE document_id = ?";
+    private static final String REPORT_COLUMNS = "report_id, document_id, reporter_id, reason_code, additional_details, "
+            + "status, created_at, resolved_at, resolved_by_admin_id ";
 
+    public List<Report> getReportList(int documentId) {
+        return queryReports("SELECT " + REPORT_COLUMNS + "FROM document_reports WHERE document_id = ?",
+                "ReportDAO.getReportList failed", documentId, -1, -1);
+    }
+
+    /** Một trang báo cáo của tài liệu, mới nhất trước, id làm khóa phụ (T6.3). */
+    public List<Report> getReportListPage(int documentId, int offset, int size) {
+        return queryReports("SELECT " + REPORT_COLUMNS + "FROM document_reports WHERE document_id = ? "
+                + "ORDER BY created_at DESC, report_id DESC OFFSET ? ROWS FETCH NEXT ? ROWS ONLY",
+                "ReportDAO.getReportListPage failed", documentId, offset, size);
+    }
+
+    public long countReports(int documentId) {
+        try (Connection conn = DBUtils.getConnection();
+             PreparedStatement ps = conn.prepareStatement("SELECT COUNT(*) FROM document_reports WHERE document_id = ?")) {
+            ps.setInt(1, documentId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getLong(1) : 0;
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("ReportDAO.countReports failed", e);
+        }
+    }
+
+    /** offset &lt; 0 means "no paging": the SQL has only the document id placeholder. */
+    private List<Report> queryReports(String sql, String errorText, int documentId, int offset, int size) {
+        List<Report> list = new ArrayList<>();
         try (Connection conn = DBUtils.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            
+
             ps.setInt(1, documentId);
-            
+            if (offset >= 0) {
+                ps.setInt(2, offset);
+                ps.setInt(3, size);
+            }
+
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     Report report = new Report();
@@ -186,24 +214,24 @@ public class ReportDAO {
                     report.setReasonCode(rs.getString("reason_code"));
                     report.setDetails(rs.getString("additional_details"));
                     report.setStatus(rs.getString("status"));
-                    
+
                     Timestamp createdTS = rs.getTimestamp("created_at");
                     if (createdTS != null) {
                         report.setCreatedAt(createdTS.toLocalDateTime());
                     }
-                    
+
                     Timestamp resolvedTS = rs.getTimestamp("resolved_at");
                     if (resolvedTS != null) {
                         report.setResolvedAt(resolvedTS.toLocalDateTime());
                     }
-                    
-                    report.setAdminId(rs.getInt("resolved_by_admin_id")); // 🔥 Đồng bộ mapping
-                    
+
+                    report.setAdminId(rs.getInt("resolved_by_admin_id"));
+
                     list.add(report);
                 }
             }
         } catch (SQLException e) {
-            throw new DataAccessException("ReportDAO.getReportList failed", e);
+            throw new DataAccessException(errorText, e);
         }
         return list;
     }

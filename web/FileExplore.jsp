@@ -284,6 +284,7 @@
             <div class="mt-8 text-center">
                 <button id="load-more-btn" onclick="handleLoadMore()" class="btn-secondary px-5 py-2.5 mx-auto hidden">Xem thêm tài liệu</button>
             </div>
+            <%@ include file="/WEB-INF/jspf/pager.jspf" %>
         </main>
 
         <script>

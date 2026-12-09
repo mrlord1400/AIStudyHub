@@ -12,6 +12,7 @@ import Model.DTO.Subscription;
 import Model.Service.AuditLog;
 import Utils.Access;
 import Utils.AuditActions;
+import Utils.Page;
 import Utils.PasswordUtil;
 import Utils.Validation;
 
@@ -79,27 +80,25 @@ public class AdminController extends HttpServlet {
         TransactionDAO tranDAO = new TransactionDAO();
 
         if ("listUsers".equals(action)) {
-            List<User> users = dao.getAllUsers();
-            request.setAttribute("user_list", users);
+            Page pg = Page.of(request.getParameter("page"), dao.countUsers(), Page.size("PAGE_SIZE", 20));
+            request.setAttribute("user_list", dao.getUsersPage(pg.offset(), pg.getSize()));
+            request.setAttribute("pager", pg);
+            request.setAttribute("pagerBase", request.getContextPath() + "/MainController?action=listUsers");
             request.getRequestDispatcher("/admin_manageUser.jsp").forward(request, response);
             return;
         }
 
         if ("listDashboard".equals(action)) {
-            List<User> users = dao.getAllUsers();
-            List<Transaction> trans = tranDAO.getAllTransactions();
-            request.setAttribute("totalUserAmount", users.size());
-            request.setAttribute("totalTransactionAmount", trans.size());
-
-            request.setAttribute("user_list", users);
+            // Chỉ cần hai con số: đếm bằng COUNT(*), không nạp cả danh sách (T6.3)
+            request.setAttribute("totalUserAmount", (int) Math.min(Integer.MAX_VALUE, dao.countUsers()));
+            request.setAttribute("totalTransactionAmount", (int) Math.min(Integer.MAX_VALUE, (long) tranDAO.getAdminStats()[0]));
             request.getRequestDispatcher("/admin_dashboard.jsp").forward(request, response);
             return;
         }
 
         if ("listTransactions".equals(action)) {
-            List<User> users = dao.getAllUsers();
-            request.setAttribute("user_list", users);
-            request.getRequestDispatcher("/admin_manageTrans.jsp").forward(request, response);
+            // Trang giao dịch của admin là /MainController?action=adminListTransactions (có chia trang và số liệu thật)
+            response.sendRedirect(request.getContextPath() + "/MainController?action=adminListTransactions");
             return;
         }
 
@@ -123,8 +122,10 @@ public class AdminController extends HttpServlet {
 
         if ("listPublicDocs".equals(action)) {
             DocumentDAO docDAO = new DocumentDAO();
-            List<Document> docList = docDAO.getPublicDocumentsForAdmin();
-            request.setAttribute("doc_list", docList);
+            Page pg = Page.of(request.getParameter("page"), docDAO.countPublicDocumentsForAdmin(), Page.size("PAGE_SIZE", 20));
+            request.setAttribute("doc_list", docDAO.getPublicDocumentsForAdmin(pg.offset(), pg.getSize()));
+            request.setAttribute("pager", pg);
+            request.setAttribute("pagerBase", request.getContextPath() + "/AdminController?action=listPublicDocs");
             request.getRequestDispatcher("/admin_manageDocument.jsp").forward(request, response);
             return;
         }

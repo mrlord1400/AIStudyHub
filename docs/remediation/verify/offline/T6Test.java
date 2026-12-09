@@ -36,6 +36,7 @@ public class T6Test {
         t61Pool();
         t65Like();
         t62Gemini();
+        t63Pagination();
 
         Db.done();
     }
@@ -146,8 +147,8 @@ public class T6Test {
         Db.check("T6.5 document search for _ is literal", dd.searchDocumentsByUserId(u, "_").size() == 1);
         Db.check("T6.5 chat session search for % is literal", cd.findSessionByName(u, "%").size() == 1);
         Db.check("T6.5 chat session search for _ is literal", cd.findSessionByName(u, "_").size() == 1);
-        Db.check("T6.5 explore search for % returns only titles containing a percent sign", dd.getExploreDocuments(0, false, "%", "date").size() == 1);
-        Db.check("T6.5 explore search for _ is literal (title and author)", dd.getExploreDocuments(0, false, "_", "date").size() == 1);
+        Db.check("T6.5 explore search for % returns only titles containing a percent sign", dd.getExploreDocuments(0, false, "%", "date", 0, 50).size() == 1);
+        Db.check("T6.5 explore search for _ is literal (title and author)", dd.getExploreDocuments(0, false, "_", "date", 0, 50).size() == 1);
         Db.check("T6.5 findByTitleAndUserId fallback does not treat _ as a wildcard", dd.findByTitleAndUserId(u, "ax_") == null);
 
         // Length cap: a 500-character search is cut to 100, and a 100-character name still matches
@@ -443,5 +444,43 @@ public class T6Test {
             System.clearProperty(key);
         }
         server.stop(0);
+    }
+
+    // ---------------------------------------------------------------- T6.3 (DAO level; the pages themselves are in T6WebTest)
+    static void t63Pagination() throws Exception {
+        DocumentDAO dd = new DocumentDAO();
+        int a = Db.user("pa", "STUDENT");
+        int b = Db.user("pb", "STUDENT");
+        int c = Db.user("pc", "STUDENT");
+        Db.exec("INSERT INTO friendships (requester_id, addressee_id, status) VALUES (?,?,'ACCEPTED')", a, b);
+        for (int i = 1; i <= 5; i++) {
+            Db.exec("INSERT INTO documents (user_id, title, file_extension, cloud_storage_url, file_size_mb, sharing_permission, share_link_token) VALUES (?,?,?,?,?,?,?)",
+                    b, "fr-" + i, "pdf", "k/fr" + i, 1, "FRIENDS_ONLY", "tok-fr" + i);
+        }
+        Db.exec("UPDATE documents SET is_flagged = TRUE WHERE title = 'fr-5'");
+        Db.exec("INSERT INTO documents (user_id, title, file_extension, cloud_storage_url, file_size_mb, sharing_permission, share_link_token) VALUES (?,?,?,?,?,?,?)",
+                c, "stranger", "pdf", "k/s", 1, "FRIENDS_ONLY", "tok-s");
+
+        long total = dd.countExploreDocuments(a, true, null);
+        Db.check("T6.3 friends view count matches the visible documents (5 shared, 1 flagged and hidden, stranger excluded) = 4", total == 4);
+        List<Model.DTO.Document> p1 = dd.getExploreDocuments(a, true, null, "date", 0, 3);
+        List<Model.DTO.Document> p2 = dd.getExploreDocuments(a, true, null, "date", 3, 3);
+        Db.check("T6.3 friends view pages: 3 + 1 rows, no overlap", p1.size() == 3 && p2.size() == 1 && p1.stream().noneMatch(d -> d.getDocumentId() == p2.get(0).getDocumentId()));
+        Db.check("T6.3 the flagged document is hidden from the friend",
+                dd.getExploreDocuments(a, true, null, "date", 0, 50).stream().noneMatch(d -> "fr-5".equals(d.getTitle())));
+        Db.check("T6.3 count with a search term matches the searched list", dd.countExploreDocuments(a, true, "fr-1") == dd.getExploreDocuments(a, true, "fr-1", "date", 0, 50).size()
+                && dd.countExploreDocuments(a, true, "fr-1") == 1);
+        Db.check("T6.3 an offset past the end is an empty list, not an error", dd.getExploreDocuments(a, true, null, "date", 100, 10).isEmpty());
+
+        // admin lists: count and page agree, and the order is total (ids never repeat across pages)
+        Model.DAO.AdminDAO admin = new Model.DAO.AdminDAO();
+        long users = admin.countUsers();
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        for (int off = 0; off < users; off += 2) {
+            for (Model.DTO.User u : admin.getUsersPage(off, 2)) {
+                seen.add(u.getUserId());
+            }
+        }
+        Db.check("T6.3 users in pages of 2 cover all " + users + " accounts once", seen.size() == users);
     }
 }

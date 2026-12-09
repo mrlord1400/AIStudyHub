@@ -379,27 +379,6 @@ public class FolderDAO {
         return false;
     }
 
-    // ─── LẤY FOLDER CÔNG KHAI CHO TRANG KHÁM PHÁ ──────────────────────────
-    public List<Folder> getPublicFolders() {
-        List<Folder> list = new ArrayList<>();
-        String sql = "SELECT * FROM folders WHERE sharing_permission = 'PUBLIC' ORDER BY created_at DESC";
-
-        try ( Connection conn = Utils.DBUtils.getConnection();  PreparedStatement ps = conn.prepareStatement(sql);  ResultSet rs = ps.executeQuery()) {
-
-            while (rs.next()) {
-                Folder f = new Folder();
-                f.setFolderId(rs.getInt("folder_id"));
-                f.setUserId(rs.getInt("user_id"));
-                f.setFolderName(rs.getString("folder_name"));
-                f.setSharingPermission(rs.getString("sharing_permission"));
-                list.add(f);
-            }
-        } catch (SQLException e) {
-            throw new DataAccessException("FolderDAO.getPublicFolders failed", e);
-        }
-        return list;
-    }
-
     private Folder mapRow(ResultSet rs) throws SQLException {
         Folder f = new Folder();
         f.setFolderId(rs.getInt("folder_id"));

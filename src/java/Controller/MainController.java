@@ -60,7 +60,7 @@ public class MainController extends HttpServlet {
                         break;
                     case "guest":
                         DocumentDAO dao = new DocumentDAO();
-                        List<Document> publicDocs = dao.getExploreDocuments(0, false, null, "date");
+                        List<Document> publicDocs = dao.getExploreDocuments(0, false, null, "date", 0, Utils.Page.size("EXPLORE_PAGE_SIZE", 24));
                         int[] stats = dao.getExploreStats(0, false);
 
                         request.setAttribute("publicDocuments", publicDocs);
