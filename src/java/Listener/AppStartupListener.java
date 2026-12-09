@@ -2,6 +2,7 @@ package Listener;
 
 import Model.DAO.UserDAO;
 import Utils.AppConfig;
+import Utils.DBUtils;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import javax.servlet.ServletContextEvent;
@@ -46,5 +47,6 @@ public class AppStartupListener implements ServletContextListener {
     @Override
     public void contextDestroyed(ServletContextEvent sce) {
         LOG.info("=== Application shutting down ===");
+        DBUtils.shutdown();
     }
 }
