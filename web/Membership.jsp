@@ -26,10 +26,10 @@
     }
 
     // QUẢN LÝ GÓI
-    if (tierId == null || tierId < 2) {
-        tierId = 2; // Mặc định FREE
+    if (tierId == null || tierId < Model.DTO.Tier.FREE) {
+        tierId = Model.DTO.Tier.FREE; // Mặc định FREE
     }
-    boolean isPremiumUser = (tierId >= 3);
+    boolean isPremiumUser = (tierId >= Model.DTO.Tier.PREMIUM);
 
     // LẤY SỐ DƯ
     UserDAO dao = new UserDAO();
@@ -492,7 +492,7 @@
                 <div class="p-5 space-y-4">
                     <div class="bg-gradient-to-tr from-purple-500 to-indigo-600 rounded-xl p-5 text-white text-center">
                         <h4 class="text-xl font-bold mb-0.5">Premium Plan</h4>
-                        <p class="text-xs text-purple-100/90">30 ngày sử dụng toàn diện</p>
+                        <p class="text-xs text-purple-100/90"><%= Model.Service.PremiumService.periodDays() %> ngày sử dụng toàn diện</p>
                     </div>
 
                     <div class="space-y-2 text-xs font-medium">

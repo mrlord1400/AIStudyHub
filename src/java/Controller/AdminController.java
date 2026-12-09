@@ -1,5 +1,6 @@
 package Controller;
 
+import Model.DTO.Tier;
 import Model.DTO.Document;
 import Model.DAO.DocumentDAO;
 import Model.DAO.AdminDAO;
@@ -245,7 +246,7 @@ public class AdminController extends HttpServlet {
                 String accountType = request.getParameter("role");
 
                 String role = "STUDENT";
-                int tierId = 2;
+                int tierId = Tier.FREE;
 
                 // Whitelist (F-11). Form hiện gửi STUDENT hoặc ADMIN; free/premium là giá trị cũ vẫn được chấp nhận.
                 String accountKey = accountType == null ? "" : accountType.trim().toLowerCase();
@@ -261,15 +262,15 @@ public class AdminController extends HttpServlet {
                     case "student":
                     case "free":
                         role = "STUDENT";
-                        tierId = 2;
+                        tierId = Tier.FREE;
                         break;
                     case "premium":
                         role = "STUDENT";
-                        tierId = 3;
+                        tierId = Tier.PREMIUM;
                         break;
                     case "admin":
                         role = "ADMIN";
-                        tierId = 2;
+                        tierId = Tier.FREE;
                         break;
                 }
 

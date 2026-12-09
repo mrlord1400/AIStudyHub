@@ -14,7 +14,12 @@ import java.util.Map;
  */
 public class PremiumService {
 
-    public static final int PERIOD_DAYS = 30;
+    public static final int DEFAULT_PERIOD_DAYS = 30;
+
+    /** Độ dài một kỳ Premium (ngày), từ cấu hình PREMIUM_PERIOD_DAYS (mặc định 30, kẹp trong 1..365). */
+    public static int periodDays() {
+        return Utils.AppConfig.getIntInRange("PREMIUM_PERIOD_DAYS", DEFAULT_PERIOD_DAYS, 1, 365);
+    }
 
     public enum Result {
         /** Đã mua / gia hạn. */
@@ -37,7 +42,7 @@ public class PremiumService {
     public Result purchase(int userId) {
         Result result = Tx.run(conn -> {
             int price = subscriptionDAO.getPremiumPriceCoins(conn);
-            if (!userDAO.activatePremium(conn, userId, PERIOD_DAYS)) {
+            if (!userDAO.activatePremium(conn, userId, periodDays())) {
                 return userDAO.exists(conn, userId) ? Result.ALREADY_PREMIUM : Result.USER_NOT_FOUND;
             }
             return charge(conn, userId, price);
@@ -50,7 +55,7 @@ public class PremiumService {
     public Result renew(int userId) {
         Result result = Tx.run(conn -> {
             int price = subscriptionDAO.getPremiumPriceCoins(conn);
-            if (!userDAO.renewIfDue(conn, userId, PERIOD_DAYS)) {
+            if (!userDAO.renewIfDue(conn, userId, periodDays())) {
                 return Result.NOT_DUE;
             }
             return charge(conn, userId, price);

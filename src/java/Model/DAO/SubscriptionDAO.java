@@ -1,5 +1,6 @@
 package Model.DAO;
 
+import Model.DTO.Tier;
 import Model.DTO.Subscription;
 import Utils.DBUtils;
 import java.sql.Connection;
@@ -10,6 +11,28 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class SubscriptionDAO {
+
+    /** Gói của một tier, đọc từ DB; null nếu không có dòng nào. Dùng thay cho việc lấy cả bảng rồi lọc. */
+    public Subscription getByTier(int tierId) {
+        String sql = "SELECT * FROM subscriptions WHERE tier_id = ?";
+        try (Connection conn = DBUtils.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, tierId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    return null;
+                }
+                return new Subscription(
+                        rs.getInt("tier_id"),
+                        rs.getString("tier_name"),
+                        rs.getInt("max_storage_mb"),
+                        rs.getInt("ai_prompt_limit_per_day"),
+                        rs.getDouble("price"),
+                        rs.getInt("total_storage_mb"));
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("SubscriptionDAO.getByTier failed", e);
+        }
+    }
 
     // Lấy toàn bộ các gói (Guest, Free, Premium) để hiển thị lên UI
     public List<Subscription> getAllSubscriptions() {
@@ -92,10 +115,10 @@ public class SubscriptionDAO {
      * Giá lẻ được làm tròn LÊN (không bao giờ thu thiếu so với giá cấu hình).
      */
     public int getPremiumPriceCoins(Connection conn) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement("SELECT price FROM subscriptions WHERE tier_id = 3");
+        try (PreparedStatement ps = conn.prepareStatement("SELECT price FROM subscriptions WHERE tier_id = " + Tier.PREMIUM);
                 ResultSet rs = ps.executeQuery()) {
             if (!rs.next()) {
-                throw new DataAccessException("Premium tier (tier_id=3) not found");
+                throw new DataAccessException("Premium tier (tier_id=" + Tier.PREMIUM + ") not found");
             }
             java.math.BigDecimal price = rs.getBigDecimal("price");
             if (price == null || price.signum() < 0 || price.compareTo(java.math.BigDecimal.valueOf(Integer.MAX_VALUE)) > 0) {

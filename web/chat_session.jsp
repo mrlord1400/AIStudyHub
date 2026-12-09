@@ -23,10 +23,10 @@
     }
 
     // Quản lý gói
-    if (tierId == null || tierId < 2) {
-        tierId = 2;
+    if (tierId == null || tierId < Model.DTO.Tier.FREE) {
+        tierId = Model.DTO.Tier.FREE;
     }
-    boolean isPremiumUser = (tierId >= 3);
+    boolean isPremiumUser = (tierId >= Model.DTO.Tier.PREMIUM);
 
     // Lấy số dư ví Coin
     UserDAO dao = new UserDAO();

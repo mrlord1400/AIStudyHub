@@ -1,5 +1,6 @@
 package Controller;
 
+import Model.DTO.Tier;
 import Model.DTO.User;
 import Model.DAO.UserDAO;
 
@@ -129,7 +130,7 @@ public class AuthController extends HttpServlet {
                         password));
 
         user.setRole("STUDENT");
-        user.setTierId(2); // Free Tier
+        user.setTierId(Tier.FREE);
         user.setStatus("ACTIVE");
 
         UserDAO dao = new UserDAO();

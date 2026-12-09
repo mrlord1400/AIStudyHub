@@ -1,5 +1,7 @@
 package Listener;
 
+import Model.DAO.SubscriptionDAO;
+import Model.DTO.Tier;
 import Utils.AppConfig;
 import Utils.FileStorage;
 import java.util.ArrayList;
@@ -53,6 +55,25 @@ public class ConfigValidationListener implements ServletContextListener {
             for (String problem : FileStorage.validateRoot(sce.getServletContext().getRealPath("/"))) {
                 LOG.log(Level.SEVERE, "Storage misconfigured: {0}", problem);
             }
+        }
+
+        checkTiers();
+    }
+
+    /**
+     * FREE và PREMIUM (Model.DTO.Tier) phải có dòng trong bảng subscriptions, nếu không đăng ký, mua Premium và giới hạn
+     * dung lượng hỏng (T6.4). Chỉ ghi log: DB chưa sẵn sàng lúc khởi động không được làm hỏng việc triển khai.
+     */
+    private void checkTiers() {
+        try {
+            SubscriptionDAO dao = new SubscriptionDAO();
+            for (int tierId : new int[]{Tier.FREE, Tier.PREMIUM}) {
+                if (dao.getByTier(tierId) == null) {
+                    LOG.log(Level.SEVERE, "subscriptions has no row for tier_id={0}: run ASH_Database.sql or insert it", tierId);
+                }
+            }
+        } catch (RuntimeException e) {
+            LOG.log(Level.WARNING, "Could not check the subscription tiers at startup (database not reachable yet?)", e);
         }
     }
 

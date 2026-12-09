@@ -135,9 +135,9 @@
                                 </td>
                                 <td class="px-6 py-4">
                                     <p class="font-semibold text-amber-600 dark:text-amber-400"><%= String.format("%,d", u.getBalance())%> Coin</p>
-                                    <% if (u.getTierId() < 3) {%>
+                                    <% if (u.getTierId() < Model.DTO.Tier.PREMIUM) {%>
                                         <p class="text-[11px] text-gray-400 uppercase tracking-wide">Free</p>
-                                    <% } else if (u.getTierId() >= 3) {%>
+                                    <% } else if (u.getTierId() >= Model.DTO.Tier.PREMIUM) {%>
                                         <p class="text-[11px] text-gray-400 uppercase tracking-wide">Premium</p>
                                     <% } %>
                                 </td>

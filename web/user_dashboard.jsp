@@ -163,10 +163,10 @@
         }
     }
 
-    if (tierId == null || tierId < 2) {
-        tierId = 2; // Mặc định gói Free
+    if (tierId == null || tierId < Model.DTO.Tier.FREE) {
+        tierId = Model.DTO.Tier.FREE; // Mặc định gói Free
     }
-    boolean isPremiumUser = (tierId >= 3);
+    boolean isPremiumUser = (tierId >= Model.DTO.Tier.PREMIUM);
 
     // 3. Kéo thông số cấu hình gói (Subscriptions) ĐỘNG TỪ DB
     SubscriptionDAO subDao = new SubscriptionDAO();

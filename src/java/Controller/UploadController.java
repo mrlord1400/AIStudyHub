@@ -140,19 +140,13 @@ public class UploadController extends HttpServlet {
             DocumentDAO capacityDao = new DocumentDAO();
 
             double currentStorageMb = capacityDao.getTotalStorageUsed(userId);
-            double maxStorageMb = 5 * 1024.0; // 5GB = 5120 MB
-            //double maxStorageMb = 5.0; //
-
-            // Nếu là tài khoản FREE (tierId < 3), kiểm tra quota
-            // (Này tui check thêm cho chuẩn, lỡ User mua Premium dung lượng vô hạn thì sao)
-            Integer tierId = (Integer) session.getAttribute("tierId");
-            if (tierId == null) {
-                tierId = 2; // Mặc định là Free
-            }
-            if (tierId < 3 && (currentStorageMb + newFileSizeMb) > maxStorageMb) {
-                LOG.log(Level.WARNING, "upload rejected reason=quota userId={0} usedMb={1}", new Object[]{userId, currentStorageMb});
+            // Tổng dung lượng cho phép = subscriptions.total_storage_mb của gói HIỆN TẠI trong DB (không tin session, T6.4).
+            // 0 nghĩa là gói không cho lưu trữ gì; đổi con số này trong trang cấu hình admin có hiệu lực ngay ở lần upload sau.
+            int totalQuotaMb = totalQuotaMb(userId);
+            if ((currentStorageMb + newFileSizeMb) > totalQuotaMb) {
+                LOG.log(Level.WARNING, "upload rejected reason=quota userId={0} usedMb={1} quotaMb={2}", new Object[]{userId, currentStorageMb, totalQuotaMb});
                 request.setAttribute("errorMessage", "Không đủ dung lượng trống! File của bạn ("
-                        + String.format("%.2f", newFileSizeMb) + " MB) sẽ làm vượt quá giới hạn 5GB của tài khoản miễn phí.");
+                        + String.format("%.2f", newFileSizeMb) + " MB) sẽ làm vượt quá giới hạn " + totalQuotaMb + " MB của gói hiện tại.");
                 request.getRequestDispatcher("/document_upload.jsp").forward(request, response);
                 return;
             }
@@ -613,15 +607,20 @@ public class UploadController extends HttpServlet {
      * Giá trị không hợp lệ (<= 0) hoặc không tìm thấy gói thì dùng trần cứng của @MultipartConfig.
      */
     private int perFileLimitMb(int userId) {
+        Subscription s = currentSubscription(userId);
+        return s == null ? 0 : Math.max(0, Math.min(s.getMaxStorageMb(), HARD_MAX_UPLOAD_MB));
+    }
+
+    /** Tổng dung lượng (MB) của gói hiện tại của user, đọc từ DB; không tìm thấy gói thì 0 (từ chối, không phải vô hạn). */
+    private int totalQuotaMb(int userId) {
+        Subscription s = currentSubscription(userId);
+        return s == null ? 0 : Math.max(0, s.getTotalStorageMb());
+    }
+
+    /** Gói của user theo tier_id trong bảng users (không dùng session); null nếu user hoặc gói không tồn tại. */
+    private Subscription currentSubscription(int userId) {
         User user = new UserDAO().getUserById(userId);
-        if (user != null) {
-            for (Subscription s : new SubscriptionDAO().getAllSubscriptions()) {
-                if (s.getTierId() == user.getTierId()) {
-                    return Math.max(0, Math.min(s.getMaxStorageMb(), HARD_MAX_UPLOAD_MB));
-                }
-            }
-        }
-        return 0;
+        return user == null ? null : new SubscriptionDAO().getByTier(user.getTierId());
     }
 
     /** Dọn file đã lưu khi có lỗi bất ngờ trước khi dòng DB được tạo (sau đó file không còn ai tham chiếu). */

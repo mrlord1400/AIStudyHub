@@ -122,16 +122,7 @@ public class ChatBotController extends HttpServlet {
                 return;
             }
 
-            Subscription userSub = null;
-            List<Subscription> allSubs = subscriptionDAO.getAllSubscriptions();
-            if (allSubs != null) {
-                for (Subscription s : allSubs) {
-                    if (s.getTierId() == user.getTierId()) {
-                        userSub = s;
-                        break;
-                    }
-                }
-            }
+            Subscription userSub = subscriptionDAO.getByTier(user.getTierId());
 
             if (userSub == null) {
                 response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);

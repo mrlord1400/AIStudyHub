@@ -1,5 +1,6 @@
 package Controller;
 
+import Model.DTO.Tier;
 import Model.DTO.Transaction;
 import Model.DAO.TransactionDAO;
 import Model.Service.PremiumService;
@@ -232,7 +233,7 @@ public class TransactionController extends HttpServlet {
         String base = request.getContextPath() + "/MainController?action=listTransactions";
         switch (result) {
             case OK:
-                request.getSession(false).setAttribute("tierId", 3);
+                request.getSession(false).setAttribute("tierId", Tier.PREMIUM);
                 response.sendRedirect(base + "&premiumSuccess=1");
                 break;
             case INSUFFICIENT_BALANCE:

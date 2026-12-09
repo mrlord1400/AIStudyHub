@@ -1,4 +1,5 @@
 import Controller.ChatBotController;
+import Controller.UploadController;
 import Model.DAO.ChatSessionDAO;
 import Model.DAO.DocumentDAO;
 import Model.DAO.FolderDAO;
@@ -37,6 +38,7 @@ public class T6Test {
         t65Like();
         t62Gemini();
         t63Pagination();
+        t64Quota();
 
         Db.done();
     }
@@ -482,5 +484,76 @@ public class T6Test {
             }
         }
         Db.check("T6.3 users in pages of 2 cover all " + users + " accounts once", seen.size() == users);
+    }
+
+    // ---------------------------------------------------------------- T6.4
+    static Http.Result uploadTo(UploadController uc, int uid, String name, byte[] data, java.util.Map<String, Object> sess) throws Exception {
+        Http.sharedSession = sess;
+        Http.part = new Http.UploadPart(name, data);
+        try {
+            return Http.call(uc, "POST", Http.params("action", "upload"), uid, "STUDENT");
+        } finally {
+            Http.part = null;
+            Http.sharedSession = null;
+        }
+    }
+
+    static void t64Quota() throws Exception {
+        System.setProperty("STORAGE_DIR", java.nio.file.Files.createTempDirectory("t6-storage").toString());
+        Db.check("T6.4 tier constants match the seed rows (FREE 2, PREMIUM 3)", Model.DTO.Tier.FREE == 2 && Model.DTO.Tier.PREMIUM == 3
+                && "Free".equals(Db.str("SELECT tier_name FROM subscriptions WHERE tier_id = " + Model.DTO.Tier.FREE))
+                && "Premium".equals(Db.str("SELECT tier_name FROM subscriptions WHERE tier_id = " + Model.DTO.Tier.PREMIUM)));
+        Model.DTO.Subscription free = new Model.DAO.SubscriptionDAO().getByTier(Model.DTO.Tier.FREE);
+        Db.check("T6.4 SubscriptionDAO.getByTier reads one tier (and null for an unknown one)", free != null && free.getTotalStorageMb() == 5120 && new Model.DAO.SubscriptionDAO().getByTier(99) == null);
+
+        UploadController uc = Http.init(new UploadController());
+        int u = Db.user("quota", "STUDENT");
+        java.util.Map<String, Object> sess = new java.util.HashMap<>();
+        byte[] pdf = "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n".getBytes("UTF-8");
+        byte[] twoMb = new byte[2 * 1024 * 1024 + pdf.length];
+        System.arraycopy(pdf, 0, twoMb, 0, pdf.length);
+
+        Db.exec("UPDATE subscriptions SET total_storage_mb = 1 WHERE tier_id = 2");
+        Http.Result r = uploadTo(uc, u, "a.pdf", twoMb, sess);
+        Db.check("T6.4 a 2 MB upload is refused when the Free tier's total_storage_mb is 1 (from the DB, no 5 GB literal)",
+                "/document_upload.jsp".equals(r.forward) && String.valueOf(r.requestAttrs.get("errorMessage")).contains("vượt quá giới hạn 1 MB"));
+        Db.exec("UPDATE subscriptions SET total_storage_mb = 5 WHERE tier_id = 2");
+        r = uploadTo(uc, u, "b.pdf", twoMb, sess);
+        Db.check("T6.4 raising total_storage_mb takes effect on the next upload, no restart, no new session", r.redirect != null && r.redirect.contains("step=edit"));
+        Http.sharedSession = sess;
+        Http.call(uc, "POST", Http.params("action", "cancel"), u, "STUDENT");
+        Http.sharedSession = null;
+        Db.exec("UPDATE subscriptions SET total_storage_mb = 0 WHERE tier_id = 2");
+        r = uploadTo(uc, u, "c.pdf", pdf, sess);
+        Db.check("T6.4 total_storage_mb = 0 means no storage at all", "/document_upload.jsp".equals(r.forward));
+        Db.exec("UPDATE subscriptions SET total_storage_mb = 5120 WHERE tier_id = 2");
+
+        // the tier is the one in users.tier_id, not a stale session value; and Premium is limited by its own row, not unlimited
+        Db.exec("UPDATE users SET tier_id = 3 WHERE user_id = ?", u);
+        sess.put("tierId", 2);
+        Db.exec("UPDATE subscriptions SET total_storage_mb = 1 WHERE tier_id = 3");
+        r = uploadTo(uc, u, "d.pdf", twoMb, sess);
+        Db.check("T6.4 the quota follows users.tier_id (Premium row), whatever the session says", "/document_upload.jsp".equals(r.forward));
+        Db.exec("UPDATE subscriptions SET total_storage_mb = 51200 WHERE tier_id = 3");
+        Db.exec("UPDATE users SET tier_id = 2 WHERE user_id = ?", u);
+
+        // config instead of literals
+        Db.check("T6.4 session timeout defaults to 30 minutes", Listener.SessionTimeoutListener.timeoutSeconds() == 1800);
+        System.setProperty("SESSION_TIMEOUT_MINUTES", "5");
+        Db.check("T6.4 SESSION_TIMEOUT_MINUTES=5 gives 300 seconds", Listener.SessionTimeoutListener.timeoutSeconds() == 300);
+        System.setProperty("SESSION_TIMEOUT_MINUTES", "abc");
+        Db.check("T6.4 a bad value falls back to the default", Listener.SessionTimeoutListener.timeoutSeconds() == 1800);
+        System.setProperty("SESSION_TIMEOUT_MINUTES", "99999");
+        Db.check("T6.4 an absurd value is capped at 24 hours", Listener.SessionTimeoutListener.timeoutSeconds() == 86400);
+        System.clearProperty("SESSION_TIMEOUT_MINUTES");
+
+        Db.check("T6.4 the Premium period defaults to 30 days", Model.Service.PremiumService.periodDays() == 30);
+        System.setProperty("PREMIUM_PERIOD_DAYS", "7");
+        int buyer = Db.user("buyer7", "STUDENT");
+        Db.exec("UPDATE users SET balance = 500000 WHERE user_id = ?", buyer);
+        Model.Service.PremiumService.Result pr = new Model.Service.PremiumService().purchase(buyer);
+        long days = Db.count("SELECT DATEDIFF(DAY, CURRENT_TIMESTAMP, expires_at) FROM users WHERE user_id = ?", buyer);
+        Db.check("T6.4 PREMIUM_PERIOD_DAYS=7: a purchase runs 7 days, not a literal 30", pr == Model.Service.PremiumService.Result.OK && days >= 6 && days <= 7 && Db.count("SELECT tier_id FROM users WHERE user_id = ?", buyer) == 3);
+        System.clearProperty("PREMIUM_PERIOD_DAYS");
     }
 }

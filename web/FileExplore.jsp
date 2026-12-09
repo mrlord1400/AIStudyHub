@@ -26,10 +26,10 @@
         role = "ADMIN";
     }
 
-    if (tierId == null || tierId < 2) {
-        tierId = 2;
+    if (tierId == null || tierId < Model.DTO.Tier.FREE) {
+        tierId = Model.DTO.Tier.FREE;
     }
-    boolean isPremiumUser = (tierId >= 3);
+    boolean isPremiumUser = (tierId >= Model.DTO.Tier.PREMIUM);
 
     Integer userBalance = (Integer) userSession.getAttribute("balance");
     if (userBalance == null) {
