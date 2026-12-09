@@ -2,6 +2,7 @@ package Model.DAO;
 
 import Model.DTO.Document;
 import Utils.DBUtils;
+import Utils.Like;
 import java.sql.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -370,10 +371,10 @@ public class DocumentDAO {
             throw new DataAccessException("DocumentDAO.findByTitleAndUserId failed", e);
         }
 
-        String sqlLike = "SELECT TOP 1 * FROM documents WHERE user_id = ? AND title LIKE ?";
+        String sqlLike = "SELECT TOP 1 * FROM documents WHERE user_id = ? AND title LIKE ? ESCAPE '\\'";
         try ( Connection conn = DBUtils.getConnection();  PreparedStatement ps = conn.prepareStatement(sqlLike)) {
             ps.setInt(1, userId);
-            ps.setString(2, "%" + title + "%");
+            ps.setString(2, Like.contains(title));
             try ( ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     return mapRow(rs);
@@ -418,7 +419,7 @@ public class DocumentDAO {
         // Xử lý điều kiện tìm kiếm (Tên file hoặc Tên người đăng)
         String searchCondition = "";
         if (searchQuery != null && !searchQuery.trim().isEmpty()) {
-            searchCondition = " AND (d.title LIKE ? OR u.username LIKE ?) ";
+            searchCondition = " AND (d.title LIKE ? ESCAPE '\\' OR u.username LIKE ? ESCAPE '\\') ";
         }
 
         // Xử lý tiêu chí sắp xếp ưu tiên
@@ -471,7 +472,7 @@ public class DocumentDAO {
             }
 
             if (searchQuery != null && !searchQuery.trim().isEmpty()) {
-                String likeParam = "%" + searchQuery.trim() + "%";
+                String likeParam = Like.contains(searchQuery);
                 ps.setString(paramIndex++, likeParam); // cho d.title
                 ps.setString(paramIndex++, likeParam); // cho u.username
             }
@@ -766,11 +767,11 @@ public class DocumentDAO {
 
     public List<Document> searchDocumentsByUserId(int userId, String keyword) {
         List<Document> list = new ArrayList<>();
-        String sql = "SELECT * FROM documents WHERE user_id = ? AND title LIKE ? ORDER BY created_at DESC";
+        String sql = "SELECT * FROM documents WHERE user_id = ? AND title LIKE ? ESCAPE '\\' ORDER BY created_at DESC";
 
         try ( Connection conn = DBUtils.getConnection();  PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, userId);
-            ps.setString(2, "%" + keyword.trim() + "%");
+            ps.setString(2, Like.contains(keyword));
             try ( ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     list.add(mapRow(rs));

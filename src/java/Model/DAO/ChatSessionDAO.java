@@ -2,6 +2,7 @@ package Model.DAO;
 
 import Model.DTO.ChatSession;
 import Utils.DBUtils;
+import Utils.Like;
 import Model.DAO.ChatMessageDAO;
 import java.sql.*;
 import java.time.LocalDateTime;
@@ -143,13 +144,13 @@ public class ChatSessionDAO {
      */
     public List<ChatSession> findSessionByName(int userId, String sessionName) {
         List<ChatSession> list = new ArrayList<>();
-        String sql = "SELECT * FROM chat_sessions WHERE user_id = ? AND session_name LIKE ?";
+        String sql = "SELECT * FROM chat_sessions WHERE user_id = ? AND session_name LIKE ? ESCAPE '\\'";
 
         try ( Connection conn = DBUtils.getConnection();  PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setInt(1, userId);
             // Thêm ký tự % để tìm kiếm chứa chuỗi (chứa từ khóa)
-            ps.setString(2, "%" + sessionName + "%");
+            ps.setString(2, Like.contains(sessionName));
 
             try ( ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {

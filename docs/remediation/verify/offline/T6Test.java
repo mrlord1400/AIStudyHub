@@ -1,3 +1,6 @@
+import Model.DAO.ChatSessionDAO;
+import Model.DAO.DocumentDAO;
+import Model.DAO.FolderDAO;
 import Utils.DBUtils;
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -19,6 +22,7 @@ public class T6Test {
         Db.init();
 
         t61Pool();
+        t65Like();
 
         Db.done();
     }
@@ -104,5 +108,40 @@ public class T6Test {
         try (Connection c = DBUtils.getConnection()) {
             Db.check("T6.1 a new pool is built after shutdown", c.isValid(2));
         }
+    }
+
+    // ---------------------------------------------------------------- T6.5
+    static void t65Like() throws Exception {
+        int u = Db.user("liker", "STUDENT");
+        String[] names = {"100% done", "100 done", "a_b", "axb", "[draft]", "back\\slash", "plain"};
+        for (String n : names) {
+            Db.exec("INSERT INTO folders (user_id, folder_name) VALUES (?,?)", u, n);
+            Db.exec("INSERT INTO chat_sessions (session_name, user_id) VALUES (?,?)", n, u);
+            Db.exec("INSERT INTO documents (user_id, title, file_extension, cloud_storage_url, file_size_mb, sharing_permission, share_link_token) VALUES (?,?,?,?,?,?,?)", u, n, "pdf", "k/" + n, 1, "PUBLIC", "tok-" + n);
+        }
+        FolderDAO fd = new FolderDAO();
+        DocumentDAO dd = new DocumentDAO();
+        ChatSessionDAO cd = new ChatSessionDAO();
+
+        Db.check("T6.5 folder search for % returns only names containing a percent sign", fd.searchFoldersByUserId(u, "%").size() == 1);
+        Db.check("T6.5 folder search for _ returns only names containing an underscore", fd.searchFoldersByUserId(u, "_").size() == 1);
+        Db.check("T6.5 folder search for [ returns only names containing a bracket", fd.searchFoldersByUserId(u, "[").size() == 1);
+        Db.check("T6.5 folder search for a backslash matches the literal backslash", fd.searchFoldersByUserId(u, "\\").size() == 1);
+        Db.check("T6.5 folder search for a_b does not match axb", fd.searchFoldersByUserId(u, "a_b").size() == 1);
+        Db.check("T6.5 folder search still finds plain substrings", fd.searchFoldersByUserId(u, "lai").size() == 1);
+        Db.check("T6.5 document search for % returns only titles containing a percent sign", dd.searchDocumentsByUserId(u, "%").size() == 1);
+        Db.check("T6.5 document search for _ is literal", dd.searchDocumentsByUserId(u, "_").size() == 1);
+        Db.check("T6.5 chat session search for % is literal", cd.findSessionByName(u, "%").size() == 1);
+        Db.check("T6.5 chat session search for _ is literal", cd.findSessionByName(u, "_").size() == 1);
+        Db.check("T6.5 explore search for % returns only titles containing a percent sign", dd.getExploreDocuments(0, false, "%", "date").size() == 1);
+        Db.check("T6.5 explore search for _ is literal (title and author)", dd.getExploreDocuments(0, false, "_", "date").size() == 1);
+        Db.check("T6.5 findByTitleAndUserId fallback does not treat _ as a wildcard", dd.findByTitleAndUserId(u, "ax_") == null);
+
+        // Length cap: a 500-character search is cut to 100, and a 100-character name still matches
+        String longTitle = new String(new char[100]).replace('\0', 'q');
+        Db.exec("INSERT INTO folders (user_id, folder_name) VALUES (?,?)", u, longTitle);
+        String typed = new String(new char[500]).replace('\0', 'q');
+        Db.check("T6.5 search text is capped at 100 characters (a 500-character search finds a 100-character name)", fd.searchFoldersByUserId(u, typed).size() == 1);
+        Db.check("T6.5 a null search does not throw", fd.searchFoldersByUserId(u, null).size() == names.length + 1);
     }
 }

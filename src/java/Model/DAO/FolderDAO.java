@@ -3,6 +3,7 @@ package Model.DAO;
 import Model.DTO.Document;
 import Model.DTO.Folder;
 import Utils.DBUtils;
+import Utils.Like;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -419,11 +420,11 @@ public class FolderDAO {
 
     public List<Folder> searchFoldersByUserId(int userId, String keyword) {
         List<Folder> list = new ArrayList<>();
-        String sql = "SELECT * FROM folders WHERE user_id = ? AND folder_name LIKE ? ORDER BY created_at DESC";
+        String sql = "SELECT * FROM folders WHERE user_id = ? AND folder_name LIKE ? ESCAPE '\\' ORDER BY created_at DESC";
 
         try ( Connection conn = DBUtils.getConnection();  PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, userId);
-            ps.setString(2, "%" + keyword.trim() + "%");
+            ps.setString(2, Like.contains(keyword));
             try ( ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     list.add(mapRow(rs));
