@@ -66,7 +66,7 @@
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
                     <span>Quản lý giao dịch</span>
                 </a>
-                <a href="<%= request.getContextPath()%>/admin/system-config" class="nav-link-active">
+                <a href="<%= request.getContextPath()%>/admin/system-config" class="nav-link-active" aria-current="page">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
                     <span>Cấu hình hệ thống</span>
                 </a>
@@ -95,7 +95,7 @@
     <main class="flex-1 p-8 overflow-y-auto h-screen relative">
         <div class="max-w-6xl mx-auto">
             <div class="mb-6">
-                <h2 class="text-2xl font-bold text-gray-900 tracking-tight dark:text-white">Cấu hình các gói dịch vụ (Tiers)</h2>
+                <h1 class="text-2xl font-bold text-gray-900 tracking-tight dark:text-white">Cấu hình các gói dịch vụ (Tiers)</h1>
                 <p class="text-sm text-gray-500 mt-1 dark:text-gray-400">Điều chỉnh giá tiền, dung lượng lưu trữ và giới hạn AI cho từng nhóm người dùng.</p>
             </div>
 
@@ -131,12 +131,12 @@
                                         <input type="hidden" name="tierId" value="${sub.tierId}" />
                                         
                                         <div>
-                                            <label class="block text-sm font-semibold text-gray-700 mb-1 dark:text-gray-300">Giá (VND)</label>
+                                            <label for="price_${sub.tierId}" class="block text-sm font-semibold text-gray-700 mb-1 dark:text-gray-300">Giá (VND)</label>
                                             <div class="relative">
                                                 <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                                     <span class="text-gray-500 sm:text-sm dark:text-gray-400">$</span>
                                                 </div>
-                                                <input type="number" step="0.01" min="0" name="price_${sub.tierId}" value="${sub.price}" 
+                                                <input id="price_${sub.tierId}" aria-label="Giá (VND) của gói <c:out value="${sub.tierName}"/>" type="number" step="0.01" min="0" name="price_${sub.tierId}" value="${sub.price}" 
                                                        class="w-full pl-7 pr-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none transition-all text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white" 
                                                        <c:if test="${sub.tierName eq 'Guest' or sub.tierName eq 'Free'}">readonly class="bg-gray-100 dark:bg-gray-800"</c:if> />
                                             </div>
@@ -146,21 +146,21 @@
                                         </div>
 
                                         <div>
-                                            <label class="block text-sm font-semibold text-gray-700 mb-1 dark:text-gray-300">Upload File Tối đa (MB)</label>
-                                            <input type="number" min="0" name="maxStorage_${sub.tierId}" value="${sub.maxStorageMb}" required
+                                            <label for="maxStorage_${sub.tierId}" class="block text-sm font-semibold text-gray-700 mb-1 dark:text-gray-300">Upload File Tối đa (MB)</label>
+                                            <input id="maxStorage_${sub.tierId}" aria-label="Upload File Tối đa (MB) của gói <c:out value="${sub.tierName}"/>" type="number" min="0" name="maxStorage_${sub.tierId}" value="${sub.maxStorageMb}" required
                                                    class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none transition-all text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
                                         </div>
 
                                         <div>
-                                            <label class="block text-sm font-semibold text-gray-700 mb-1 dark:text-gray-300">Tổng kho lưu trữ (MB)</label>
-                                            <input type="number" min="0" name="totalStorage_${sub.tierId}" value="${sub.totalStorageMb}" required
+                                            <label for="totalStorage_${sub.tierId}" class="block text-sm font-semibold text-gray-700 mb-1 dark:text-gray-300">Tổng kho lưu trữ (MB)</label>
+                                            <input id="totalStorage_${sub.tierId}" aria-label="Tổng kho lưu trữ (MB) của gói <c:out value="${sub.tierName}"/>" type="number" min="0" name="totalStorage_${sub.tierId}" value="${sub.totalStorageMb}" required
                                                    class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none transition-all text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
                                             <p class="text-[11px] text-gray-400 mt-1">Gợi ý: 5GB = 5120MB, 50GB = 51200MB</p>
                                         </div>
 
                                         <div>
-                                            <label class="block text-sm font-semibold text-gray-700 mb-1 dark:text-gray-300">Số lần hỏi AI / Ngày</label>
-                                            <input type="number" min="0" name="aiLimit_${sub.tierId}" value="${sub.aiPromptLimitPerDay}" required
+                                            <label for="aiLimit_${sub.tierId}" class="block text-sm font-semibold text-gray-700 mb-1 dark:text-gray-300">Số lần hỏi AI / Ngày</label>
+                                            <input id="aiLimit_${sub.tierId}" aria-label="Số lần hỏi AI / Ngày của gói <c:out value="${sub.tierName}"/>" type="number" min="0" name="aiLimit_${sub.tierId}" value="${sub.aiPromptLimitPerDay}" required
                                                    class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none transition-all text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
                                         </div>
                                     </div>

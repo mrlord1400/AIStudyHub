@@ -88,7 +88,7 @@
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
                         <span>Quản lý tài liệu</span>
                     </a>   
-                    <a href="<%= request.getContextPath()%>/MainController?action=adminListTransactions" class="nav-link-active">
+                    <a href="<%= request.getContextPath()%>/MainController?action=adminListTransactions" class="nav-link-active" aria-current="page">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
                         <span>Quản lý giao dịch</span>
                     </a>
@@ -210,7 +210,7 @@
                                             <input type="hidden" name="action" value="adminUpdateTransaction" />
                                             <input type="hidden" name="transactionId" value="<%= t.getTransactionId()%>" />
 
-                                            <select name="newStatus" class="status-select" onchange="this.form.submit()">
+                                            <select aria-label="Trạng thái giao dịch #<%= t.getTransactionId()%>" name="newStatus" class="status-select" onchange="this.form.submit()">
                                                 <option value="PENDING" disabled <%= "PENDING".equalsIgnoreCase(t.getStatus()) ? "selected" : ""%>>⏳ Đang chờ</option>
                                                 <option value="PROCESSING" <%= "PROCESSING".equalsIgnoreCase(t.getStatus()) ? "selected" : ""%>>⏳ Đang xử lý</option>
                                                 <option value="SUCCESS" <%= "SUCCESS".equalsIgnoreCase(t.getStatus()) ? "selected" : ""%>>✅ Thành công</option>

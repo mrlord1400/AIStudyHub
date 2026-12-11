@@ -75,6 +75,9 @@ public class T31Test {
             page("admin users page", "/MainController?action=listUsers", ESC1, "&#39;&lt;/script&gt;&lt;script&gt;alert(2)&lt;/script&gt;",
                     "x&quot; autofocus onfocus=&quot;alert(9)", "&lt;svg onload=alert(3)&gt;");
             page("admin create form offers both student tiers", "/MainController?action=listUsers", "Học viên (Free)", "Học viên (Premium)");
+            page("admin icon buttons name the user, escaped", "/MainController?action=listUsers",
+                    "aria-label=\"Xóa tài khoản x&quot; autofocus onfocus=&quot;alert(9)\"",
+                    "aria-label=\"Chỉnh sửa x&quot; autofocus onfocus=&quot;alert(9)\"");
             page("admin documents page", "/AdminController?action=listPublicDocs", ESC1);
             page("admin transactions page", "/MainController?action=adminListTransactions", "x&quot; autofocus onfocus=&quot;alert(9)");
             page("admin report-config page", "/MainController?action=reportConfigList", "&lt;u&gt;ZZ", "&lt;/script&gt;&lt;script&gt;alert(2)");

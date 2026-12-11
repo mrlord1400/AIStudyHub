@@ -150,18 +150,18 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-6">
                     <div>
-                        <label class="form-label">Tên đăng nhập Admin</label>
-                        <input type="text" name="username" value="<%= Utils.Html.esc(currentUser.getUsername())%>" required class="form-input" />
+                        <label for="adminUsername" class="form-label">Tên đăng nhập Admin</label>
+                        <input id="adminUsername" type="text" name="username" value="<%= Utils.Html.esc(currentUser.getUsername())%>" required class="form-input" />
                     </div>
                     <div>
-                        <label class="form-label">Email tiếp nhận</label>
-                        <input type="email" name="email" value="<%= Utils.Html.esc(currentUser.getEmail())%>" required class="form-input" />
+                        <label for="adminEmail" class="form-label">Email tiếp nhận</label>
+                        <input id="adminEmail" type="email" name="email" value="<%= Utils.Html.esc(currentUser.getEmail())%>" required class="form-input" />
                     </div>
                 </div>
 
                 <div class="p-4 bg-gray-50 dark:bg-gray-900/50 rounded-xl border border-gray-200 dark:border-gray-700">
-                    <label class="form-label">Xác nhận mật khẩu cấp quản trị <span class="text-red-500">*</span></label>
-                    <input type="password" name="currentPassword" required class="form-input bg-white dark:bg-gray-700" placeholder="Nhập mật khẩu hiện tại của bạn để lưu thông tin" />
+                    <label for="adminCurrentPassword" class="form-label">Xác nhận mật khẩu cấp quản trị <span class="text-red-500">*</span></label>
+                    <input id="adminCurrentPassword" type="password" name="currentPassword" required class="form-input bg-white dark:bg-gray-700" placeholder="Nhập mật khẩu hiện tại của bạn để lưu thông tin" />
                 </div>
 
                 <div class="mt-6 flex justify-end space-x-3">
@@ -183,13 +183,13 @@
 
                 <div class="space-y-5">
                     <div>
-                        <label class="form-label text-[#5c3cf5]">Mật khẩu quản trị mới</label>
-                        <input type="password" name="newPassword" class="form-input" placeholder="Thiết lập chuỗi mật khẩu mạnh mới" />
+                        <label for="adminNewPassword" class="form-label text-[#5c3cf5]">Mật khẩu quản trị mới</label>
+                        <input id="adminNewPassword" type="password" name="newPassword" class="form-input" placeholder="Thiết lập chuỗi mật khẩu mạnh mới" />
                     </div>
 
                     <div class="p-4 bg-gray-50 dark:bg-gray-900/50 rounded-xl border border-gray-200 dark:border-gray-700">
-                        <label class="form-label">Mật khẩu hiện tại <span class="text-red-500">*</span></label>
-                        <input type="password" name="currentPassword" disabled class="form-input bg-white dark:bg-gray-700" placeholder="Nhập mật khẩu hiện tại của bạn để lưu thông tin" />
+                        <label for="adminSecurityPassword" class="form-label">Mật khẩu hiện tại <span class="text-red-500">*</span></label>
+                        <input id="adminSecurityPassword" type="password" name="currentPassword" disabled class="form-input bg-white dark:bg-gray-700" placeholder="Nhập mật khẩu hiện tại của bạn để lưu thông tin" />
                     </div>
                 </div>
 
