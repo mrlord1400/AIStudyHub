@@ -493,6 +493,12 @@ Work order: T8.2a, T8.1a-e, T8.2b, T8.3, T8.2c, T8.2d, T8.4.
   and one visual flaw (clipped focus outline on dashboard cards).
 - **Not covered:** no screen reader, no human at the keyboard, Edge only, no narrow screens, real Gemini and real e-mail delivery,
   and the operating system's own file picker (the file was injected).
+- **Review (2026-12-11):** a separate agent reviewed the whole branch: no Critical issue. Fixed from it: row button names and the
+  delete question now follow a rename; Explore keeps focus after a download. Left as minors: a delete that times out but succeeded
+  keeps edit mode until Esc or reload; the chat log live region may be read out on load (no screen reader tried); the chat script
+  still prints the context path and session id into `<script>`; the `limitHistory` javadoc is misplaced; the edit hint is not
+  announced. Also seen, older than this phase: the history drawer close icon draws one diagonal instead of an X, and the OTP
+  e-mail says "2 phút" whatever `OTP_VALID_SECONDS` is.
 - **PR description (checklist Part 3), when the user asks for the PR:** requests: page load 1; chat send 1 (2 when editing);
   rename/pin/delete/bookmark 1 each; OTP actions 1 each. Failure: every AJAX action shows a Vietnamese message, a timeout has its
   own, failed input is kept. Concurrency: client guards stop double submits in one tab; the server rules of Phase 4 are unchanged.

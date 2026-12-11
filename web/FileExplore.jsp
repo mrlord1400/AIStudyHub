@@ -496,7 +496,7 @@
                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
                                         <span>Xem</span>
                                     </a>
-                                    <button onclick="handleDownload('\${escapeHtml(doc.id)}')" class="flex items-center space-x-2 px-4 py-2 bg-[#5c3cf5] text-white rounded-xl hover:bg-indigo-700 transition-all text-xs font-bold shadow-sm cursor-pointer">
+                                    <button type="button" data-download="\${escapeHtml(doc.id)}" onclick="handleDownload('\${escapeHtml(doc.id)}')" class="flex items-center space-x-2 px-4 py-2 bg-[#5c3cf5] text-white rounded-xl hover:bg-indigo-700 transition-all text-xs font-bold shadow-sm cursor-pointer">
                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
                                         <span>Tải</span>
                                     </button>
@@ -547,6 +547,10 @@
                 if (docIndex !== -1) {
                     internalDocs[docIndex].downloads += 1;
                     renderDocuments();
+                    const button = document.querySelector('[data-download="' + internalDocs[docIndex].id + '"]');
+                    if (button) {
+                        button.focus();   // thẻ vừa được vẽ lại: giữ focus của người dùng bàn phím
+                    }
                 }
 
                 const totalStatEl = document.getElementById('total-downloads-stat');

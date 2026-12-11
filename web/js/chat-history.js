@@ -97,7 +97,14 @@ function confirmEditSession(id) {
                 return;
             }
             byId('title-text-' + id).textContent = name;
-            byId('display-area-' + id).closest('.session-row').setAttribute('data-name', name.toLowerCase());
+            var row = byId('display-area-' + id).closest('.session-row');
+            row.setAttribute('data-name', name.toLowerCase());
+            // Tên mới cũng phải có trên các nút của hàng và trong câu hỏi trước khi xóa.
+            row.querySelector('[data-pin]').setAttribute('aria-label', 'Ghim ' + name);
+            byId('rename-btn-' + id).setAttribute('aria-label', 'Đổi tên ' + name);
+            var remove = row.querySelector('button[data-name]');
+            remove.setAttribute('aria-label', 'Xóa ' + name);
+            remove.setAttribute('data-name', name);
             if (String(id) === drawer.dataset.current) {
                 byId('currentSessionTitle').textContent = name;
             }
