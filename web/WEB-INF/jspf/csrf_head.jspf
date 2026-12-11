@@ -2,3 +2,11 @@
 <%-- Đặt trong <head> của mọi trang HTML: token CSRF của session + js/csrf.js (Conv §4). --%>
 <meta name="csrf-token" content="<%= Utils.Html.esc(Utils.Csrf.token(session)) %>">
 <script src="<%= request.getContextPath() %>/js/csrf.js"></script>
+<%-- Dùng chung mọi trang (checklist §10): focus của hộp thoại, viền focus nhìn thấy được, giảm chuyển động. --%>
+<script src="<%= request.getContextPath() %>/js/dialog.js" defer></script>
+<style>
+    :focus-visible { outline: 2px solid #818cf8 !important; outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+</style>
