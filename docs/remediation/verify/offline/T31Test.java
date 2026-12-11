@@ -105,6 +105,8 @@ public class T31Test {
             page("user dashboard (folder view, Gson data)", "/FolderController?action=viewFolder", J1, "&#39;&lt;/script&gt;");
             page("user dashboard inside a folder", "/FolderController?action=viewFolder&folderId=" + folder, ESC1);
             page("explore page (Gson data)", "/DocumentController?action=explore", J1);
+            page("explore says when a search matched nothing", "/DocumentController?action=explore&query=zzzz-none",
+                    "Không tìm thấy tài liệu nào khớp", "Xóa tìm kiếm");
             page("chat main page", "/SessionController?action=chatMain", "&#39;&lt;/script&gt;&lt;script&gt;",
                     "aria-label=\"Xóa &#039;&lt;/script&gt;");
             page("chat main shows the error it was redirected with", "/SessionController?action=chatMain&error=create_failed",
