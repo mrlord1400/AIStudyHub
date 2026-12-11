@@ -17,6 +17,7 @@ The work spans many sessions and many agents. **These documents replace re-readi
 | — | [verify/offline/](./verify/offline/README.md) | Offline check harness (`bash docs/remediation/verify/offline/run.sh`): real controllers/DAOs on in-memory H2, no Tomcat | After changing controllers, filters or DAOs; add a check per task |
 | — | [verify/security-regression.sh](./verify/security-regression.sh) | Security rules of Phases 1-3 as curl checks against a running local instance (T7.3) | After changing filters, access rules or uploads, and before a release |
 | — | [verify/build-check.sh](./verify/build-check.sh) | `bash docs/remediation/verify/build-check.sh`: `nbproject/project.properties` has only repo-relative jars and `src/java` compiles against exactly them (T6.7) | After touching `nbproject/` or adding a library |
+| — | [verify/a11y-check.js](./verify/a11y-check.js), [verify/js/](./verify/js/) | `node docs/remediation/verify/a11y-check.js` (static accessibility check of the JSPs) and `node --test docs/remediation/verify/js/*.test.js` (shared scripts and the chat send flow); Node only, no packages | After changing a JSP or a file in `web/js` |
 | 6 | [../standards/review-checklist.md](../standards/review-checklist.md) | The review checklist itself (rules referenced as "checklist §NN") | When you need the exact rule wording, and before opening a PR (use its Part 3) |
 
 ## Session protocol (every agent, every session)
