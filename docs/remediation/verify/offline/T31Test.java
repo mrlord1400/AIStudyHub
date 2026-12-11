@@ -105,7 +105,10 @@ public class T31Test {
             page("user dashboard (folder view, Gson data)", "/FolderController?action=viewFolder", J1, "&#39;&lt;/script&gt;");
             page("user dashboard inside a folder", "/FolderController?action=viewFolder&folderId=" + folder, ESC1);
             page("explore page (Gson data)", "/DocumentController?action=explore", J1);
-            page("chat main page", "/SessionController?action=chatMain", "&#39;&lt;/script&gt;&lt;script&gt;");
+            page("chat main page", "/SessionController?action=chatMain", "&#39;&lt;/script&gt;&lt;script&gt;",
+                    "aria-label=\"Xóa &#039;&lt;/script&gt;");
+            page("chat main shows the error it was redirected with", "/SessionController?action=chatMain&error=create_failed",
+                    "Không tạo được cuộc trò chuyện");
             page("chat session page (server-rendered messages)", "/SessionController?action=viewSession&sessionId=" + sess,
                     "&lt;script&gt;alert(5)&lt;/script&gt;", "&lt;img src=x onerror=alert(6)&gt;", "&#39;&lt;/script&gt;&lt;script&gt;");
             page("document view page", "/DocumentController?action=viewPage&docId=" + sdoc, ESC1);

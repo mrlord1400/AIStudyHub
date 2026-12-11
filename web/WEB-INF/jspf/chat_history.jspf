@@ -1,0 +1,111 @@
+<%@ page pageEncoding="UTF-8" %>
+<%-- Hộp "cuộc trò chuyện mới" và ngăn lịch sử của chat_main.jsp / chat_session.jsp; hành vi ở js/chat-history.js. --%>
+        <div id="createSessionModal" role="dialog" aria-modal="true" aria-labelledby="createSessionTitle" class="fixed inset-0 z-[200] hidden bg-gray-950/60 backdrop-blur-sm flex items-center justify-center transition-opacity">
+            <div class="bg-[#1f2937] border border-gray-700 rounded-2xl p-6 w-full max-w-md shadow-2xl transform transition-all">
+                <h3 id="createSessionTitle" class="text-lg font-bold text-white mb-4">Bắt đầu cuộc trò chuyện</h3>
+                <form action="<%= request.getContextPath()%>/SessionController" method="POST">
+                    <input type="hidden" name="action" value="createSession">
+                    <div class="mb-5">
+                        <label for="newSessionName" class="block text-sm font-medium text-gray-400 mb-2">Tên chủ đề (Tùy chọn)</label>
+                        <input type="text" id="newSessionName" name="sessionName" placeholder="Ví dụ: Cấu trúc dữ liệu và Giải thuật..." 
+                               class="w-full bg-[#111827] border border-gray-600 text-white rounded-xl px-4 py-3 focus:outline-none focus:border-indigo-500 transition-colors">
+                    </div>
+                    <div class="flex justify-end gap-3">
+                        <button type="button" data-dialog-close onclick="toggleCreateModal(false)" class="px-5 py-2.5 text-sm font-medium text-gray-300 hover:text-white hover:bg-gray-700 rounded-xl transition-colors">Hủy</button>
+                        <button type="submit" class="px-5 py-2.5 text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-500 rounded-xl transition-colors shadow-lg shadow-indigo-600/20">Tạo mới</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div id="historyDrawer" role="dialog" aria-modal="true" aria-label="Lịch sử hội thoại" data-ctx="${pageContext.request.contextPath}" data-current="${currentChat.sessionId}" class="fixed inset-0 z-[150] hidden bg-gray-950/40 backdrop-blur-xs flex justify-end">
+            <div aria-hidden="true" onclick="toggleHistoryDrawer(false)" class="flex-1 h-full"></div>
+            <div id="historyPanel" class="w-full max-w-sm h-full shadow-2xl border-l border-gray-700 flex flex-col transform translate-x-full transition-transform duration-300 ease-out p-0 bg-[#1f2937]">
+
+                <div class="p-6 pb-4 border-b border-gray-700 flex-shrink-0">
+                    <div class="flex justify-between items-center mb-4">
+                        <div class="flex items-center space-x-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-indigo-400"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                            <h3 class="text-base font-bold text-white">Lịch sử hội thoại</h3>
+                        </div>
+                        <button type="button" aria-label="Đóng lịch sử" data-dialog-close onclick="toggleHistoryDrawer(false)" class="p-1.5 text-gray-400 hover:text-red-400 hover:bg-gray-700 rounded-lg transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></svg>
+                        </button>
+                    </div>
+
+                    <div class="relative">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <input type="text" id="searchSessionInput" aria-label="Tìm kiếm cuộc trò chuyện" oninput="filterSessions()" placeholder="Tìm kiếm cuộc trò chuyện..." 
+                               class="w-full bg-[#111827] border border-gray-600 text-sm text-gray-200 rounded-xl pl-9 pr-4 py-2.5 focus:outline-none focus:border-indigo-500 transition-colors">
+                    </div>
+                </div>
+
+                <div class="flex-1 overflow-y-auto p-4 space-y-2" id="historyItemsContainer">
+                    <c:choose>
+                        <c:when test="${empty chatHistory}">
+                            <p class="text-xs text-gray-500 text-center py-4">Chưa có lịch sử hội thoại</p>
+                        </c:when>
+                        <c:otherwise>
+                            <c:forEach var="sessionItem" items="${chatHistory}">
+                                <c:set var="isActive" value="${sessionItem.sessionId == currentChat.sessionId}" />
+
+                                <div class="session-row p-3 rounded-xl border transition-all flex items-center justify-between group ${isActive ? 'bg-gray-800 border-gray-700' : 'bg-[#111827] border-transparent hover:border-gray-700 hover:bg-gray-800'}" 
+                                     data-name="<c:out value="${sessionItem.sessionName.toLowerCase()}"/>">
+
+                                    <button type="button" id="display-area-${sessionItem.sessionId}" class="flex-1 min-w-0 flex items-start space-x-3 text-left cursor-pointer" ${isActive ? 'aria-current="page"' : ''} onclick="selectHistorySession('${sessionItem.sessionId}')">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-500 mt-0.5 group-hover:text-indigo-400 flex-shrink-0"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                                        <span class="flex-1 min-w-0 pr-2 block">
+                                            <span id="title-text-${sessionItem.sessionId}" class="block text-sm font-semibold ${isActive ? 'text-indigo-400' : 'text-gray-200'} truncate mb-0.5"><c:out value="${sessionItem.sessionName}"/></span>
+                                            
+                                            <span id="pin-badge-${sessionItem.sessionId}" 
+                                                  class="${sessionItem.pinned ? 'inline-flex' : 'hidden'} items-center gap-1 text-[9px] font-bold text-yellow-400 flex-shrink-0">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="9" height="9" viewBox="0 0 24 24"
+                                                     fill="currentColor" stroke="currentColor" stroke-width="2">
+                                                <line x1="12" y1="17" x2="12" y2="22"/>
+                                                <path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/>
+                                                </svg>
+                                                Đã ghim
+                                            </span>
+                                            <span class="text-[10px] text-gray-500 font-medium block"><c:out value="${sessionItem.createdAt}"/></span>
+                                        </span>
+                                    </button>
+
+                                    <div id="edit-area-${sessionItem.sessionId}" class="hidden flex-1 items-center space-x-2">
+                                        <input type="text" id="edit-input-${sessionItem.sessionId}" aria-label="Tên mới" value="<c:out value="${sessionItem.sessionName}"/>" 
+                                               class="w-full bg-[#1f2937] border border-indigo-500 text-white text-sm rounded px-2 py-1 focus:outline-none" 
+                                               onblur="handleBlurEdit('${sessionItem.sessionId}')" 
+                                               onkeydown="handleKeyEdit(event, '${sessionItem.sessionId}')">
+                                        <button type="button" aria-label="Lưu tên mới" onmousedown="event.preventDefault()" onclick="confirmEditSession('${sessionItem.sessionId}')" class="text-emerald-400 hover:text-emerald-300 p-1 bg-gray-700 rounded transition-colors" title="Lưu">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                        </button>
+                                    </div>
+
+                                    <div id="action-area-${sessionItem.sessionId}" class="hidden group-hover:flex group-focus-within:flex items-center space-x-1 pl-1">
+                                        <button id="pin-btn-${sessionItem.sessionId}" type="button" data-pin aria-pressed="${sessionItem.pinned}" aria-label="Ghim <c:out value="${sessionItem.sessionName}"/>"
+                                                onclick="togglePinSession('${sessionItem.sessionId}', this)"
+                                                class="p-1.5 text-gray-400 hover:text-yellow-400 rounded-md hover:bg-gray-700 transition-colors"
+                                                title="${sessionItem.pinned ? 'Bỏ ghim' : 'Ghim'}">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                                                 viewBox="0 0 24 24" fill="${sessionItem.pinned ? 'currentColor' : 'none'}"
+                                                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                                 class="${sessionItem.pinned ? 'text-yellow-400' : ''}">
+                                            <line x1="12" y1="17" x2="12" y2="22"/>
+                                            <path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/>
+                                            </svg>
+                                        </button>
+                                        <button type="button" id="rename-btn-${sessionItem.sessionId}" aria-label="Đổi tên <c:out value="${sessionItem.sessionName}"/>" onclick="startEditSession('${sessionItem.sessionId}')" class="p-1.5 text-gray-400 hover:text-blue-400 rounded-md hover:bg-gray-700 transition-colors" title="Đổi tên">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+                                        </button>
+                                        <button type="button" data-name="<c:out value="${sessionItem.sessionName}"/>" aria-label="Xóa <c:out value="${sessionItem.sessionName}"/>" onclick="deleteSession('${sessionItem.sessionId}', this.dataset.name)" class="p-1.5 text-gray-400 hover:text-red-400 rounded-md hover:bg-gray-700 transition-colors" title="Xóa">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                        </button>
+                                    </div>
+
+                                </div>
+                            </c:forEach>
+                        </c:otherwise>
+                    </c:choose>
+                    <p id="historyNoMatch" role="status" class="hidden text-xs text-gray-500 text-center py-4">Không có cuộc trò chuyện nào khớp.</p>
+                </div>
+            </div>
+        </div>
