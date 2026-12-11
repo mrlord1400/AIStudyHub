@@ -3,7 +3,8 @@
 **Last updated:** 2026-12-11. Phase 6 merged to `revamp/d_dev` (PR #136). **Phase 7 implemented** on `revamp/fix/f_t7_tests`: 40 unit tests green on JDK 8 and 17, offline harness 847/847, security script 94 passed / 0 failed / 1 skipped on real Tomcat + SQL Server.
 **Phase 7 merged** to `revamp/d_dev` (PR #137, `894820a`).
 **Current phase:** 8, UI state and accessibility: **implemented and verified** on `revamp/fix/f_t8_ui_accessibility` (pushed, no PR). Unit 42, offline harness 854/854, JS 15, accessibility checker `ALL PASS` (193 at the start), security script 94/0/1, headless-Edge keyboard walkthroughs 96/96. Reviewed by a second agent (no Critical; two findings fixed).
-**Next task:** the user tries the branch and asks for the PR. T7.4 (needs NetBeans) and T6.8 (optional) stay open.
+**Phase 8 merged** to `revamp/d_dev` (PR #138, `a6fe368`).
+**Next task:** the codebase revamp; its design is in [`../superpowers/specs/2026-12-11-codebase-revamp-design.md`](../superpowers/specs/2026-12-11-codebase-revamp-design.md) on `revamp/fix/f_r0_revamp_spec` (not pushed), waiting for the user's review. T7.4 (needs NetBeans) and T6.8 (optional) stay open.
 
 > Update this file at the end of every session (see README → Session protocol). Keep it short. History goes
 > in the *Session log*; detail goes in TASKS.md.
