@@ -18,7 +18,7 @@
 | 4 Money & concurrency | 0 / 7 (all implemented, `[~]`, awaiting runtime verification) | merged (PR #134); runtime checks + migration 002 pending |
 | 5 Failure & observability | 0 / 6 (all implemented, `[~]`, awaiting runtime verification) | merged (PR #135); runtime checks + migration 003 pending |
 | 6 Data, config, ops | 0 / 8 (T6.1-T6.7 implemented, `[~]`; T6.8 optional, not started) | merged (PR #136); runtime checks pending |
-| 7 Tests | 2 / 4 (T7.1 `[~]`, T7.4 new) | branch `revamp/fix/f_t7_tests`, not pushed |
+| 7 Tests | 2 / 4 (T7.1 `[~]`, T7.4 new) | branch `revamp/fix/f_t7_tests`, pushed, no PR yet |
 | 8 UI & accessibility | 0 / 3 | not started |
 
 ## Risk right now (what is still exploitable)
@@ -117,7 +117,7 @@ Model: [`docs/BRANCHING.md`](../BRANCHING.md). `main` is frozen. All work branch
 | `revamp/fix/f_t4_money_concurrency` | T4.1-T4.7 (all of Phase 4, one branch) | merged to `revamp/d_dev` (PR #134) |
 | `revamp/fix/f_t5_failure_observability` | T5.1-T5.6 (all of Phase 5, one branch) | merged to `revamp/d_dev` (PR #135) |
 | `revamp/fix/f_t6_data_config_ops` | T6.1-T6.7 (all of Phase 6, one branch) | merged to `revamp/d_dev` (PR #136) |
-| `revamp/fix/f_t7_tests` | T7.1-T7.3 | implemented, not reviewed, not pushed |
+| `revamp/fix/f_t7_tests` | T7.1-T7.3 | implemented, pushed, not reviewed, no PR yet |
 
 ## Session log
 
