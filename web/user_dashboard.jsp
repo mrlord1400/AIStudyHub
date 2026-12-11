@@ -342,9 +342,6 @@
                 border-color: #4b5563;
                 color: #ffffff;
             }
-            html.dark #fileViewerModal > div {
-                background-color: #1f2937;
-            }
             html.dark #modalFileTitle {
                 color: #ffffff;
             }
@@ -452,7 +449,7 @@
                 </div>
 
                 <nav class="space-y-1 w-full">
-                    <a href="<%= request.getContextPath()%>/FolderController?action=viewFolder" class="nav-link-active">
+                    <a href="<%= request.getContextPath()%>/FolderController?action=viewFolder" class="nav-link-active" aria-current="page">
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
                         <span>Tài liệu của tôi</span>
                     </a>
@@ -505,7 +502,7 @@
 
                         <a href="<%= request.getContextPath()%>/MainController?action=friendList" 
                            class="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-colors dark:hover:text-indigo-400 dark:hover:bg-indigo-950/40 flex-shrink-0" 
-                           title="Danh sách bạn bè">
+                           title="Danh sách bạn bè" aria-label="Danh sách bạn bè">
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
                             <circle cx="9" cy="7" r="4"/>
@@ -528,7 +525,7 @@
             <div class="header-container">
                 <div class="flex items-center space-x-3">
                     <% if (currentFolderId != null) {%>
-                    <a href="<%= request.getContextPath()%>/FolderController?action=viewFolder" class="p-2.5 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 text-gray-600 transition-colors dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300">
+                    <a href="<%= request.getContextPath()%>/FolderController?action=viewFolder" aria-label="Quay lại thư mục gốc" class="p-2.5 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 text-gray-600 transition-colors dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
                     </a>
                     <h1 class="page-title dark:text-white">Thư mục: <span class="text-indigo-500"><%= Utils.Html.esc(currentFolder != null ? currentFolder.getFolderName() : "Đang tải...")%></span></h1>
@@ -540,7 +537,7 @@
                 <form action="<%= request.getContextPath()%>/SearchController" method="GET" class="flex-1 min-w-[200px] max-w-md mx-2">
                     <div class="relative">
                         <svg class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="m21 21-4.3-4.3"/></svg>
-                        <input type="text" name="keyword" placeholder="Tìm kiếm tài liệu, thư mục..."
+                        <input type="text" name="keyword" aria-label="Tìm tài liệu và thư mục" placeholder="Tìm kiếm tài liệu, thư mục..."
                                class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all bg-gray-50 focus:bg-white text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
                     </div>
                 </form>
@@ -601,35 +598,15 @@
 
             </div>
 
-            <div id="fileViewerModal" class="fixed inset-0 z-50 hidden bg-gray-900/60 backdrop-blur-sm flex justify-center items-center">
-                <div class="bg-white w-11/12 max-w-5xl h-[90vh] rounded-2xl flex flex-col shadow-2xl overflow-hidden dark:bg-gray-800">
-                    <div class="flex justify-between items-center px-6 py-4 border-b border-gray-100 bg-gray-50/50 dark:bg-gray-800 dark:border-gray-700">
-                        <h2 id="modalFileTitle" class="text-lg font-bold text-gray-800 truncate pr-4 dark:text-white">Đang tải...</h2>
-                        <div class="flex items-center space-x-3">
-                            <a id="modalDownloadBtn" href="#" class="flex items-center space-x-2 px-4 py-2 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 hover:text-indigo-800 rounded-xl font-semibold text-sm transition-colors">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                                <span>Tải xuống</span>
-                            </a>
-                            <button onclick="closeFileModal()" class="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-colors">
-                                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
-                            </button>
-                        </div>
-                    </div>
-                    <div class="flex-1 bg-gray-100 dark:bg-gray-900">
-                        <iframe id="modalIframe" src="" class="w-full h-full border-0"></iframe>
-                    </div>
-                </div>
-            </div>
-
-            <div id="createFolderModal" class="fixed inset-0 z-50 hidden bg-gray-900/60 backdrop-blur-sm flex justify-center items-center">
+            <div id="createFolderModal" role="dialog" aria-modal="true" aria-labelledby="createFolderTitle" class="fixed inset-0 z-50 hidden bg-gray-900/60 backdrop-blur-sm flex justify-center items-center">
                 <div class="bg-white w-full max-w-md rounded-2xl p-6 shadow-2xl dark:bg-gray-800">
-                    <h2 class="text-xl font-bold text-gray-900 mb-4 dark:text-white">Tạo thư mục mới</h2>
+                    <h2 id="createFolderTitle" class="text-xl font-bold text-gray-900 mb-4 dark:text-white">Tạo thư mục mới</h2>
                     <form action="<%= request.getContextPath()%>/FolderController" method="POST">
                         <input type="hidden" name="action" value="createFolder" />
                         <input type="hidden" name="currentFolderId" value="<%= currentFolderId != null ? currentFolderId : ""%>" />
-                        <input type="text" name="folderName" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 mb-6 outline-none transition-all bg-gray-50 focus:bg-white text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white" placeholder="Nhập tên thư mục..." />
+                        <input type="text" name="folderName" aria-label="Tên thư mục" required class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 mb-6 outline-none transition-all bg-gray-50 focus:bg-white text-sm dark:bg-gray-700 dark:border-gray-600 dark:text-white" placeholder="Nhập tên thư mục..." />
                         <div class="flex justify-end space-x-3">
-                            <button type="button" onclick="document.getElementById('createFolderModal').classList.add('hidden')" class="btn-secondary px-5 py-2">Hủy</button>
+                            <button type="button" data-dialog-close onclick="document.getElementById('createFolderModal').classList.add('hidden')" class="btn-secondary px-5 py-2">Hủy</button>
                             <button type="submit" class="btn-primary px-5 py-2">Tạo mới</button>
                         </div>
                     </form>
@@ -637,13 +614,13 @@
             </div>
         </main>
 
-        <div id="welcomeModal" class="fixed inset-0 z-[100] hidden bg-gray-950/70 backdrop-blur-md flex justify-center items-center p-4">
+        <div id="welcomeModal" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" class="fixed inset-0 z-[100] hidden bg-gray-950/70 backdrop-blur-md flex justify-center items-center p-4">
             <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl p-8 border border-gray-100 text-center transform scale-95 transition-all duration-300">
                 <div class="w-20 h-20 bg-gradient-to-tr from-purple-500 to-indigo-600 rounded-2xl flex items-center justify-center text-white mx-auto mb-6 shadow-lg shadow-indigo-500/30">
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
                 </div>
 
-                <h2 class="text-2xl font-extrabold text-gray-900 mb-2 tracking-tight">
+                <h2 id="welcomeTitle" class="text-2xl font-extrabold text-gray-900 mb-2 tracking-tight">
                     Chào mừng bạn, <span class="text-indigo-600"><%= Utils.Html.esc(username != null && !username.trim().isEmpty() ? username : "Học viên")%></span>! 👋
                 </h2>
                 <p class="text-sm text-gray-500 mb-6 font-medium">Khám phá không gian học tập công nghệ mới của riêng bạn tại AI Study Hub</p>
@@ -677,7 +654,7 @@
                     </label>
                 </div>
 
-                <button onclick="closeWelcomeModal()" class="w-full py-3.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold rounded-2xl text-sm transition-all shadow-md shadow-indigo-600/20">
+                <button type="button" data-dialog-close onclick="closeWelcomeModal()" class="w-full py-3.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold rounded-2xl text-sm transition-all shadow-md shadow-indigo-600/20">
                     Bắt đầu khám phá ngay
                 </button>
             </div>
@@ -742,6 +719,7 @@
                     iconHtml = `<div class="p-1.5 bg-blue-100 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 rounded-xl"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg></div>`;
                 }
 
+                toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
                 const msgSpan = document.createElement('span');
                 msgSpan.className = 'text-sm font-semibold tracking-tight';
                 msgSpan.textContent = message;
@@ -752,6 +730,16 @@
                 setTimeout(() => {
                     toast.classList.remove('translate-x-20', 'opacity-0');
                 }, 50);
+                // Lỗi không được tự biến mất (checklist §10): người dùng tự đóng.
+                if (type === 'error') {
+                    const close = document.createElement('button');
+                    close.type = 'button';
+                    close.textContent = '✕';
+                    close.setAttribute('aria-label', 'Đóng thông báo');
+                    close.onclick = () => toast.remove();
+                    toast.appendChild(close);
+                    return;
+                }
                 setTimeout(() => {
                     toast.classList.add('opacity-0', 'translate-x-10');
                     setTimeout(() => {
@@ -879,25 +867,19 @@
 
                     if (item.isFolder) {
                         return `
-                    <div onclick="window.location.href='<%= request.getContextPath()%>/FolderController?action=viewFolder&folderId=\${escapeHtml(item.id)}'" class="file-card group">
+                    <div class="file-card group relative">
                         <div class="file-icon-box \${style.bg}">\${style.icon}</div>
-                        <h3 class="file-title dark:text-gray-200" title="\${escapeHtml(item.name)}">\${escapeHtml(item.name)}</h3>
+                        <h3 class="file-title dark:text-gray-200" title="\${escapeHtml(item.name)}"><a class="after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-indigo-400" href="<%= request.getContextPath()%>/FolderController?action=viewFolder&folderId=\${escapeHtml(item.id)}">\${escapeHtml(item.name)}</a></h3>
                         <p class="text-[11px] font-bold text-indigo-500 dark:text-indigo-400">\${escapeHtml(item.fileCount)} tài liệu \${item.size !== '--' ? ' • ' + escapeHtml(item.size) : ''}</p>
                         
                         <p class="file-date">\${escapeHtml(item.uploadDate)}</p>
                         
-                        <div class="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity duration-150">
-                            <a data-post href="<%= request.getContextPath()%>/FolderController?action=deleteFolder&folderId=\${escapeHtml(item.id)}" data-confirm="CẢNH BÁO: Thao tác này sẽ xóa sạch thư mục con này và toàn bộ file bên trong. Xác nhận xóa?" class="p-1.5 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-xl block shadow-sm">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                            </a>
-                        </div>
-                                                
-                        <div class="absolute top-2 right-2 flex space-x-1 opacity-0 group-hover:opacity-100 transition-opacity duration-150">
-                            <a href="<%= request.getContextPath()%>/FolderController?action=editFolder&folderId=\${escapeHtml(item.id)}" onclick="event.stopPropagation();" class="p-1.5 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-gray-400 hover:text-indigo-600 rounded-xl shadow-sm" title="Sửa thư mục">
+                        <div class="absolute top-2 right-2 z-10 flex space-x-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150">
+                            <a href="<%= request.getContextPath()%>/FolderController?action=editFolder&folderId=\${escapeHtml(item.id)}" class="p-1.5 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-gray-400 hover:text-indigo-600 rounded-xl shadow-sm" title="Sửa thư mục" aria-label="Sửa thư mục \${escapeHtml(item.name)}">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
                             </a>
     
-                            <a data-post href="<%= request.getContextPath()%>/FolderController?action=deleteFolder&folderId=\${escapeHtml(item.id)}" data-confirm="CẢNH BÁO: Thao tác này sẽ xóa sạch thư mục con này và toàn bộ file bên trong. Xác nhận xóa?" class="p-1.5 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-xl block shadow-sm">
+                            <a data-post aria-label="Xóa thư mục \${escapeHtml(item.name)}" href="<%= request.getContextPath()%>/FolderController?action=deleteFolder&folderId=\${escapeHtml(item.id)}" data-confirm="CẢNH BÁO: Thao tác này sẽ xóa sạch thư mục con này và toàn bộ file bên trong. Xác nhận xóa?" class="p-1.5 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-xl block shadow-sm">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                             </a>
                         </div>
@@ -905,17 +887,17 @@
                     }
 
                     return `
-                <div onclick="window.open('<%= request.getContextPath()%>/DocumentController?action=viewPage&docId=\${escapeHtml(item.id)}', '_blank')" class="file-card group">
+                <div class="file-card group relative">
                     <div class="file-icon-box \${style.bg}">\${style.icon}</div>
-                    <h3 class="file-title dark:text-gray-200" title="\${escapeHtml(item.name)}">\${escapeHtml(item.name)}</h3>
+                    <h3 class="file-title dark:text-gray-200" title="\${escapeHtml(item.name)}"><a class="after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-indigo-400" href="<%= request.getContextPath()%>/DocumentController?action=viewPage&docId=\${escapeHtml(item.id)}" target="_blank" rel="noopener">\${escapeHtml(item.name)}</a></h3>
                     <p class="file-size">\${escapeHtml(item.size)}</p>
                     <p class="file-date">\${escapeHtml(item.uploadDate)}</p>
                     
-                    <div class="absolute top-2 right-2 flex space-x-1 opacity-0 group-hover:opacity-100 transition-opacity duration-150">
-                        <a href="<%= request.getContextPath()%>/DocumentController?action=editDoc&docId=\${escapeHtml(item.id)}" onclick="event.stopPropagation();" class="p-1.5 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-gray-400 hover:text-indigo-600 rounded-xl shadow-sm" title="Sửa tên">
+                    <div class="absolute top-2 right-2 z-10 flex space-x-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150">
+                        <a href="<%= request.getContextPath()%>/DocumentController?action=editDoc&docId=\${escapeHtml(item.id)}" class="p-1.5 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-gray-400 hover:text-indigo-600 rounded-xl shadow-sm" title="Sửa tên" aria-label="Sửa tên \${escapeHtml(item.name)}">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
                         </a>
-                        <a data-post href="<%= request.getContextPath()%>/DocumentController?action=deleteDoc&docId=\${escapeHtml(item.id)}" data-confirm="Xác nhận xóa tài liệu này khỏi hệ thống?" class="p-1.5 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-gray-400 hover:text-red-600 rounded-xl shadow-sm" title="Xóa file">
+                        <a data-post href="<%= request.getContextPath()%>/DocumentController?action=deleteDoc&docId=\${escapeHtml(item.id)}" data-confirm="Xác nhận xóa tài liệu này khỏi hệ thống?" class="p-1.5 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 text-gray-400 hover:text-red-600 rounded-xl shadow-sm" title="Xóa file" aria-label="Xóa file \${escapeHtml(item.name)}">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                         </a>
                     </div>
