@@ -18,17 +18,6 @@ public class UserController extends HttpServlet {
 
     private static final java.util.logging.Logger LOG = java.util.logging.Logger.getLogger(UserController.class.getName());
 
-    /**
-     * Hàm kiểm tra mật khẩu đạt chuẩn (BR-15, 16, 17, 17b)
-     */
-    private boolean isValidPassword(String password) {
-        if (password == null || password.length() < 8) return false;
-        if (!password.matches(".*[A-Z].*")) return false;
-        if (!password.matches(".*[0-9].*")) return false;
-        if (!password.matches(".*[!@#$%^&*()_+\\-=\\[\\]{};':\"\\\\|,.<>\\/?].*")) return false;
-        return true;
-    }
-
     protected void processRequest(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
 
@@ -80,7 +69,7 @@ public class UserController extends HttpServlet {
                 // If the user typed a new password, update it.
                 if (newPassword != null && !newPassword.trim().isEmpty()) {
                     // Kiểm tra quy tắc bảo mật từ Backend
-                    if (!isValidPassword(newPassword)) {
+                    if (!PasswordUtil.isValidPassword(newPassword)) {
                         response.sendRedirect(request.getContextPath() + "/MainController?action=profile&error=weak_password");
                         return;
                     }

@@ -69,6 +69,22 @@ public class BuildCheck {
             }
         }
 
+        // test classpath (T7.1): the same rule; ${build.classes.dir} is build output, not a committed file
+        String testCp = resolve(props.getProperty("javac.test.classpath"), props, problems);
+        String classesDir = resolve(props.getProperty("build.classes.dir"), props, problems);
+        List<String> testJars = new ArrayList<>();
+        for (String entry : (testCp == null ? "" : testCp).split(":")) {
+            if (entry.trim().isEmpty() || entry.trim().equals(classesDir)) {
+                continue;
+            }
+            File f = new File(root, entry.trim());
+            if (!f.isFile()) {
+                problems.add("javac.test.classpath entry does not exist in the repository: " + entry);
+            } else {
+                testJars.add(f.getPath());
+            }
+        }
+
         // every ${key} in project.xml must exist (a missing one makes NetBeans drop the library silently)
         String xml = new String(Files.readAllBytes(new File(root, "nbproject/project.xml").toPath()), StandardCharsets.UTF_8);
         Matcher m = Pattern.compile("\\$\\{([^}]+)\\}").matcher(xml);
@@ -85,15 +101,11 @@ public class BuildCheck {
             }
             System.exit(1);
         }
-        StringBuilder sb = new StringBuilder();
-        for (String j : jars) {
-            if (sb.length() > 0) {
-                sb.append(File.pathSeparator);
-            }
-            sb.append(j);
-        }
-        System.err.println("   ok: " + jars.size() + " jars on javac.classpath, all inside the repository");
-        System.out.println(sb);
+        System.err.println("   ok: " + jars.size() + " jars on javac.classpath, " + testJars.size()
+                + " on javac.test.classpath, all inside the repository");
+        // line 1: javac.classpath, line 2: javac.test.classpath
+        System.out.println(String.join(File.pathSeparator, jars));
+        System.out.println(String.join(File.pathSeparator, testJars));
     }
 
     private static String resolve(String value, Properties props, List<String> problems) {

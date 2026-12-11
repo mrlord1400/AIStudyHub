@@ -192,7 +192,7 @@ public class GeminiService {
 
     // ------------------------------------------------------------------ response
 
-    private static final class Parsed {
+    static final class Parsed {
 
         String text;
         String promptTokens = "-";

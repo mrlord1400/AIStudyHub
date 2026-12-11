@@ -440,17 +440,25 @@ Each task should fit in one session. If it doesn't, split it here first.
 
 ## Phase 7 — Tests
 
-### [ ] T7.1 Test infrastructure
+### [~] T7.1 Test infrastructure
 - **Steps:** JUnit 4 in the NetBeans `test/` folder. Tests must run without the network, the DB or the clock (inject `Clock`).
 - **Verify:** "Test Project" in NetBeans runs one sample test green.
+- **Notes (2026-12-11):** JUnit 4.13.2 and hamcrest-core 1.3 are in `lib/test/` (sha1 checked against Maven Central), referenced from `javac.test.classpath`, so they never ship in the WAR. `endorsed.classpath` is now empty: with a value Ant started the test JVM with `-Xbootclasspath/p`, which fails on every JDK after 8. `build-check.sh` now also compiles `test/` and runs every `*Test` class. No `Clock` refactor (D-38). *Verified:* `ant clean test dist` with NetBeans 13's Ant on JDK 8 and JDK 17 (needed `-Dfile.reference.sqljdbc4.jar-1=...`, see F-77); no test jar in the WAR; `build-check.sh`. *Not verified:* the "Test Project" menu in the IDE itself (the reason this stays `[~]`).
 
-### [ ] T7.2 Unit tests for decision logic
+### [x] T7.2 Unit tests for decision logic
 - **Steps:** `DocumentAccess.canView`/`canEdit`, AuthFilter path classification, CSRF token compare, password rules, money amount parsing, the rate limiter, `Html.esc`, `FileStorage.resolve` (path traversal), the Gemini response parser (fixtures for blocked/empty/normal).
 - **Depends:** the corresponding tasks.
+- **Notes (2026-12-11):** 40 tests in 9 classes under `test/`, no database, network or config. `DocumentAccessTest` fakes the friendship lookup by subclassing `FriendshipDAO`. Production changes: `GeminiService.Parsed` is package-private; the private copies of the password rule in `AuthController` and `UserController` are gone (`PasswordUtil.isValidPassword`). *Verified:* all green; breaking one rule in each of the 9 target classes made its test fail; offline harness still 847/847.
 
-### [ ] T7.3 Security regression script
+### [x] T7.3 Security regression script
 - **Steps:** `docs/remediation/verify/security-regression.sh`, which collects the curl checks from the Phase 1–3 Verify steps (two users, an admin, a guest). Run it against a local instance; every check prints PASS/FAIL.
 - **Depends:** Phase 3.
+- **Notes (2026-12-11):** `BASE=... ADMIN_EMAIL=... ADMIN_PASSWORD=... bash docs/remediation/verify/security-regression.sh`. Refuses a non-local `BASE`; registers four students and deletes them again. *Verified on a real stack* (Tomcat 9.0.113, JDK 8, SQL Server Express, a throw-away database built from `ASH_Database.sql`, dropped afterwards): **94 passed, 0 failed, 1 skipped** (OTP / reset by e-mail: no SMTP). Against a build with the CSRF filter, the friends-only check and `Html.esc` disabled it reported 16 failures. The same run left `STORAGE_DIR` empty after the account deletions and wrote one `USER_DELETE` audit row each. *Not covered:* anything that needs a browser (JavaScript, `csrf.js` injection), migrations 001-003 on an existing database, the Gemini and SMTP integrations.
+
+### [ ] T7.4 Regenerate the stale `nbproject/build-impl.xml`
+- **Findings:** F-77
+- **Steps:** open the project in NetBeans and let it regenerate `build-impl.xml` and `genfiles.properties` from `project.xml` (or Project Properties -> Libraries -> OK), then commit those two files.
+- **Verify:** `ant clean dist` from the command line succeeds without `-Dfile.reference.sqljdbc4.jar-1=...`.
 
 ---
 

@@ -89,18 +89,6 @@ public class AuthController extends HttpServlet {
     }
     
     /**
-     * Helper method to enforce Password Business Rules:
-     * BR-15 (>= 8 chars), BR-16 (Uppercase), BR-17 (Number), BR-17b (Special char)
-     */
-    private boolean isValidPassword(String password) {
-        if (password == null || password.length() < 8) return false;
-        if (!password.matches(".*[A-Z].*")) return false;
-        if (!password.matches(".*[0-9].*")) return false;
-        if (!password.matches(".*[!@#$%^&*()_+\\-=\\[\\]{};':\"\\\\|,.<>\\/?].*")) return false;
-        return true;
-    }
-
-    /**
      * Register new account
      * Requirement:
      * - Create account
@@ -116,7 +104,7 @@ public class AuthController extends HttpServlet {
         String password = request.getParameter("password");
         
         // Validate password rules before proceeding
-        if (!isValidPassword(password)) {
+        if (!PasswordUtil.isValidPassword(password)) {
             response.sendRedirect(request.getContextPath() + "/login.jsp?error=weak_password");
             return;
         }
@@ -265,7 +253,7 @@ public class AuthController extends HttpServlet {
         }
         
         // Validate mật khẩu mới với BR-15, 16, 17, 17b
-        if (!isValidPassword(newPassword)) {
+        if (!PasswordUtil.isValidPassword(newPassword)) {
             response.sendRedirect(
                     request.getContextPath()
                             + "/reset_password.jsp?email=" + urlEncode(email) + "&error=weak_password");
