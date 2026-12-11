@@ -248,9 +248,9 @@ public class AdminController extends HttpServlet {
                 String role = "STUDENT";
                 int tierId = Tier.FREE;
 
-                // Whitelist (F-11). Form hiện gửi STUDENT hoặc ADMIN; free/premium là giá trị cũ vẫn được chấp nhận.
+                // Whitelist (F-11): đúng ba giá trị của form tạo tài khoản.
                 String accountKey = accountType == null ? "" : accountType.trim().toLowerCase();
-                if (!Validation.isOneOf(accountKey, "student", "free", "premium", "admin")
+                if (!Validation.isOneOf(accountKey, "student", "premium", "admin")
                         || !Validation.isValidUsername(username)
                         || !Validation.isValidEmail(email)
                         || !PasswordUtil.isValidPassword(password)) {
@@ -260,7 +260,6 @@ public class AdminController extends HttpServlet {
 
                 switch (accountKey) {
                     case "student":
-                    case "free":
                         role = "STUDENT";
                         tierId = Tier.FREE;
                         break;

@@ -212,9 +212,10 @@
                         <input type="password" name="password" required class="form-input" placeholder="••••••••" />
                     </div>
                     <div>
-                        <label class="form-label">Loại tài khoản</label>
-                        <select name="role" class="form-input cursor-pointer">
-                            <option value="STUDENT">Premium (VIP)</option>
+                        <label class="form-label" for="newAccountType">Loại tài khoản</label>
+                        <select name="role" id="newAccountType" class="form-input cursor-pointer">
+                            <option value="STUDENT">Học viên (Free)</option>
+                            <option value="PREMIUM">Học viên (Premium)</option>
                             <option value="ADMIN">Admin (Quản trị viên)</option>
                         </select>
                     </div>
