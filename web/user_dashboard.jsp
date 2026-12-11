@@ -869,7 +869,7 @@
                         return `
                     <div class="file-card group relative">
                         <div class="file-icon-box \${style.bg}">\${style.icon}</div>
-                        <h3 class="file-title dark:text-gray-200" title="\${escapeHtml(item.name)}"><a class="after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-indigo-400" href="<%= request.getContextPath()%>/FolderController?action=viewFolder&folderId=\${escapeHtml(item.id)}">\${escapeHtml(item.name)}</a></h3>
+                        <h3 class="file-title dark:text-gray-200" title="\${escapeHtml(item.name)}"><a class="focus-visible:!outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-indigo-400" href="<%= request.getContextPath()%>/FolderController?action=viewFolder&folderId=\${escapeHtml(item.id)}">\${escapeHtml(item.name)}</a></h3>
                         <p class="text-[11px] font-bold text-indigo-500 dark:text-indigo-400">\${escapeHtml(item.fileCount)} tài liệu \${item.size !== '--' ? ' • ' + escapeHtml(item.size) : ''}</p>
                         
                         <p class="file-date">\${escapeHtml(item.uploadDate)}</p>
@@ -889,7 +889,7 @@
                     return `
                 <div class="file-card group relative">
                     <div class="file-icon-box \${style.bg}">\${style.icon}</div>
-                    <h3 class="file-title dark:text-gray-200" title="\${escapeHtml(item.name)}"><a class="after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-indigo-400" href="<%= request.getContextPath()%>/DocumentController?action=viewPage&docId=\${escapeHtml(item.id)}" target="_blank" rel="noopener">\${escapeHtml(item.name)}</a></h3>
+                    <h3 class="file-title dark:text-gray-200" title="\${escapeHtml(item.name)}"><a class="focus-visible:!outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-indigo-400" href="<%= request.getContextPath()%>/DocumentController?action=viewPage&docId=\${escapeHtml(item.id)}" target="_blank" rel="noopener">\${escapeHtml(item.name)}</a></h3>
                     <p class="file-size">\${escapeHtml(item.size)}</p>
                     <p class="file-date">\${escapeHtml(item.uploadDate)}</p>
                     
