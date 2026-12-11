@@ -149,6 +149,8 @@ function togglePinSession(id, button) {
             } else {
                 others[others.length - 1].closest('.session-row').after(row);
             }
+            // Di chuyển hàng làm mất focus, các nút lại ẩn: focus vào hàng (luôn hiện) trước để nút hiện ra.
+            byId('display-area-' + id).focus();
             button.focus();
         });
     });
