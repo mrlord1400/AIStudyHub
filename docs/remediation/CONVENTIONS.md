@@ -176,7 +176,13 @@ Pinned browser libraries (T3.1a; both SRI hashes were computed from the jsDelivr
 
 ## 11. Verifying a fix manually
 
-There are no automated tests yet (Phase 7). Every security task's **Verify** step uses curl against a running instance:
+Automated checks first (Phase 7):
+
+- `bash docs/remediation/verify/build-check.sh`: build plus the JUnit tests in `test/` (NetBeans "Test Project" runs the same classes). New decision logic gets a unit test there: no database, network or config.
+- `bash docs/remediation/verify/offline/run.sh`: real controllers, filters and DAOs on H2.
+- `bash docs/remediation/verify/security-regression.sh`: the Phase 1-3 security rules against a running local instance. Add a check when you add a rule.
+
+For anything those do not cover, use curl against a running instance:
 
 ```bash
 BASE=http://localhost:8080/AIStudyHub
@@ -206,7 +212,7 @@ Record the exact commands and results in the task's notes in `TASKS.md`.
 - **Tuning keys** go through `AppConfig.getIntInRange(key, default, min, max)`: a missing or garbled value gives the default and is logged by key name, a value out of range is clamped. List every new key in `app.properties.example`.
 - **External HTTP calls** (Gemini today): explicit connect and read timeouts, read the error body of a non-2xx answer into the exception (log only), cap the size read, no redirects when a secret header is sent, one log line per call with duration and counts and no content. The caller maps a typed outcome (`GeminiException.Kind`) to a user message and refunds what it reserved.
 - **Background jobs**: one pass = one log line with counts and duration, never throws out of the scheduled task, each independent step in its own try block, and every state change is a conditional UPDATE so a repeated or concurrent pass is harmless. The scheduler is for ONE application instance.
-- **Libraries**: a jar the code compiles against lives in `web/WEB-INF/lib`, is referenced from `nbproject/project.properties` by a path relative to the project, and `bash docs/remediation/verify/build-check.sh` still passes. Never a path into a person's home or drive.
+- **Libraries**: a jar the code compiles against lives in `web/WEB-INF/lib` (a test-only jar in `lib/test`), is referenced from `nbproject/project.properties` by a path relative to the project, and `bash docs/remediation/verify/build-check.sh` still passes. Never a path into a person's home or drive.
 
 ---
 
@@ -251,3 +257,4 @@ Record the exact commands and results in the task's notes in `TASKS.md`.
 | D-35 | 2026-12-09 | The Premium scheduler runs every 3600 s by default (`SCHEDULER_PERIOD_SECONDS`, 10..86400) after the previous pass ends; the previous default in the code was a 60-second test value | The comment, F-72 and the docs all said hourly; a pass every minute sends warning e-mails and runs renewal queries 60 times more often than needed | Adopted in T6.6 |
 | D-36 | 2026-12-09 | Gemini failures map to HTTP statuses on the `text/plain` chat endpoint: 504 timeout, 422 blocked, 502 empty answer, 503 AI switched off (checked before a prompt is used), 500 + request id for everything else; the prompt is refunded in all of them | Extends D-28 (chat stays `text/plain`): the client already shows the body of any non-2xx answer, so each case gets its own sentence without a client change | Adopted in T6.2 |
 | D-37 | 2026-12-09 | `poi-ooxml-full-5.3.0.jar` (14 MB) is committed to `WEB-INF/lib`, together with `javax.mail`, `javax.activation` and `SparseBitSet`, so a fresh clone builds | The project's `web-module-libraries` already packaged the full POI schemas; switching to `poi-ooxml-lite` (6 MB) would be a behaviour change for DOCX/XLSX/PPTX text extraction that no check here covers. Revisit with T6.8 | Adopted in T6.7 |
+| D-38 | 2026-12-11 | Unit tests (JUnit 4, `test/`) cover decision logic only; the offline harness stays as the integration suite. No `Clock` is injected beyond the `LongSupplier` that `RateLimiter` already had | Porting 847 checks would mean committing H2 and embedded Tomcat for no new coverage; no other T7.2 target depends on time | Adopted in T7.1 (user chose to keep the harness) |

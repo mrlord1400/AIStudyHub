@@ -194,6 +194,7 @@ Status of each finding lives in `TASKS.md` (the task that fixes it), not here. A
 - Library paths in `nbproject/project.properties` point to `C:\FPT\JavaLib\...` (machine-specific).
 
 ### F-71 (M) No tests
+- **Status (2026-12-11): fixed by T7.1-T7.3 (JUnit unit tests in `test/`, offline harness, security regression script).** The bullet below describes the original defect.
 - `test/` is empty. No automated verification of any rule.
 
 ### F-72 (L) Scheduler assumptions undocumented
@@ -223,3 +224,6 @@ Not audited in depth. Spot observations: clickable `<div>`s and icon-only button
 
 ### F-76 (L) Admin user forms mislead
 - `admin_manageUser.jsp` create form: option `STUDENT` is labelled "Premium (VIP)" but creates a Free (tier 2) account. The edit form offered role `GUEST` (removed in T1.7). `admin_manageTrans.jsp` offered PENDING as a target status (now disabled) -> T8.3 for the label.
+
+### F-77 (L) `build-impl.xml` is out of date with `project.xml`
+- T6.7 rewrote the library list but not the generated `nbproject/build-impl.xml`, which still copies `${file.reference.sqljdbc4.jar-1}`. A command-line `ant dist` or `ant test` fails with `Could not find file ...`. NetBeans regenerates the file when it opens the project -> T7.4.

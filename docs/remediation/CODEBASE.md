@@ -30,7 +30,7 @@ Admins manage users, transactions, reported documents, report-reason config and 
 | Libraries | gson 2.14, jbcrypt 0.4, pdfbox-app 3.0.3, poi/poi-ooxml 5.3.0, javax.mail 1.6.2 + activation, commons-compress/collections4, xmlbeans, log4j-api (unused) |
 | Library paths | Every jar is in `web/WEB-INF/lib` and `nbproject/project.properties` refers to it by a relative path (T6.7); `bash docs/remediation/verify/build-check.sh` checks that and compiles `src/java` against exactly that classpath. After pulling the T6 branch run Clean and Build once in NetBeans |
 | Front end | Server-rendered JSP with Tailwind-style classes, inline `<script>`, `fetch` in chat/explore pages, `marked` from CDN for bot markdown |
-| Tests | `test/` exists but is empty (JUnit comes in Phase 7). Until then `docs/remediation/verify/offline/` runs the real code against in-memory H2; since T3.1a `T31Test` also runs the real `web.xml` + JSPs in an embedded Tomcat 9 and checks the rendered HTML |
+| Tests | JUnit 4 unit tests in `test/` (jars in `lib/test/`); `docs/remediation/verify/security-regression.sh` checks a running instance; `docs/remediation/verify/offline/` runs the real code against in-memory H2; since T3.1a `T31Test` also runs the real `web.xml` + JSPs in an embedded Tomcat 9 and checks the rendered HTML |
 | External | Google Gemini REST (`Utils.GeminiService`), Gmail SMTP (`Utils.EmailUtil`) |
 
 `nbproject/*` files show as modified in git because NetBeans rewrites them per machine. Don't commit those changes unless intended.

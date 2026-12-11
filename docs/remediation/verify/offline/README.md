@@ -1,6 +1,6 @@
 # Offline verification harness
 
-A stopgap until Phase 7 (JUnit, T7.1-T7.3). It runs the **real** controllers, filters and DAOs from `src/java`
+The integration suite (D-38; unit tests are in `test/`). It runs the **real** controllers, filters and DAOs from `src/java`
 without Tomcat or SQL Server, so a remediation task can be checked on any machine with a JDK 9+ and `curl`.
 
 ```bash
