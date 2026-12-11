@@ -298,7 +298,7 @@
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/><path d="M16 14h2"/></svg>
                         <span>Ví cá nhân</span>
                     </a>
-                    <a href="Membership.jsp" class="nav-link-active !bg-gradient-to-r !from-amber-500 !to-orange-500 !text-white shadow-md border-none hover:opacity-90">
+                    <a aria-current="page" href="Membership.jsp" class="nav-link-active !bg-gradient-to-r !from-amber-500 !to-orange-500 !text-white shadow-md border-none hover:opacity-90">
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7z"/><path d="M5 20h14"/></svg>
                         <span class="font-semibold text-white">Nâng cấp Premium</span>
                     </a>
@@ -334,7 +334,7 @@
 
                         <a href="<%= request.getContextPath()%>/MainController?action=friendList" 
                            class="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-colors dark:hover:text-indigo-400 dark:hover:bg-indigo-950/40 flex-shrink-0" 
-                           title="Danh sách bạn bè">
+                           title="Danh sách bạn bè" aria-label="Danh sách bạn bè">
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
                             <circle cx="9" cy="7" r="4"/>
@@ -483,10 +483,10 @@
             </div>
         </main>
 
-        <div id="purchase-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+        <div id="purchase-modal" role="dialog" aria-modal="true" aria-labelledby="purchaseTitle" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
             <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-gray-200 dark:border-gray-700 animate-[fadeIn_0.2s_ease-out]">
                 <div class="p-5 border-b border-gray-200 dark:border-gray-700">
-                    <h3 class="text-lg font-bold text-gray-900 dark:text-white">Xác nhận mua gói Premium</h3>
+                    <h3 id="purchaseTitle" class="text-lg font-bold text-gray-900 dark:text-white">Xác nhận mua gói Premium</h3>
                 </div>
 
                 <div class="p-5 space-y-4">
@@ -512,7 +512,7 @@
                 </div>
 
                 <div class="p-5 border-t border-gray-100 dark:border-gray-700 flex gap-3">
-                    <button onclick="closePurchaseModal();" class="flex-1 py-2.5 border border-gray-200 text-gray-700 rounded-xl font-semibold text-sm hover:bg-gray-50 transition-colors dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700">Hủy</button>
+                    <button data-dialog-close onclick="closePurchaseModal();" class="flex-1 py-2.5 border border-gray-200 text-gray-700 rounded-xl font-semibold text-sm hover:bg-gray-50 transition-colors dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700">Hủy</button>
                     <form class="flex-1" action="<%= request.getContextPath()%>/MainController" method="POST">
                         <input type="hidden" name="action" value="buyPremium" />
                         <button type="submit" class="w-full py-2.5 bg-gradient-to-tr from-purple-500 to-indigo-600 text-white rounded-xl font-semibold text-sm hover:opacity-90 transition-all shadow-md">Xác nhận mua</button>

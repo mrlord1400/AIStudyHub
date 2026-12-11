@@ -66,7 +66,7 @@
 </head>
 <body class="page-body">
 
-    <div class="max-w-7xl mx-auto w-full">
+    <main class="max-w-7xl mx-auto w-full">
         
         <div class="header-container">
             <div>
@@ -100,7 +100,7 @@
             <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
             </span>
-            <input type="text" id="guest-search" placeholder="Nhập từ khóa để tìm kiếm nhanh tài liệu..." class="search-bar">
+            <input aria-label="Tìm tài liệu" type="text" id="guest-search" placeholder="Nhập từ khóa để tìm kiếm nhanh tài liệu..." class="search-bar">
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
@@ -124,7 +124,7 @@
             <button id="load-more-btn" onclick="handleLoadMore()" class="btn-secondary px-5 py-2.5 mx-auto hidden">Xem thêm tài liệu</button>
         </div>
 
-    </div>
+    </main>
 
     <script>
         // Data động mồi từ Backend (Giống y hệt trang FileExplore)
@@ -201,7 +201,7 @@
                     </div>
                     <div>
                         <div class="author-box flex items-center mb-3 p-2 rounded-xl border">
-                            <img src="\${escapeHtml(doc.authorAvatar)}" class="w-7 h-7 rounded-full mr-2 border bg-white dark:border-gray-600">
+                            <img alt="" src="\${escapeHtml(doc.authorAvatar)}" class="w-7 h-7 rounded-full mr-2 border bg-white dark:border-gray-600">
                             <div class="flex-1 min-w-0">
                                 <p class="author-name text-xs font-bold truncate">Người đăng: \${escapeHtml(doc.author)}</p>
                             </div>

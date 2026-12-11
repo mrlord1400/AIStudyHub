@@ -13,6 +13,6 @@
     <%@ include file="/WEB-INF/jspf/csrf_head.jspf" %>
     </head>
     <body>
-        <h1>Hello World!</h1>
+        <main><h1>Hello World!</h1></main>
     </body>
 </html>

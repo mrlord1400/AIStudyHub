@@ -38,7 +38,7 @@
             <div class="w-full md:w-1/2 flex flex-col justify-between items-center p-8 bg-white dark:bg-gray-900 min-h-screen form-container">
                 <div class="hidden md:block"></div>
 
-                <div class="w-full max-w-md my-auto">
+                <main class="w-full max-w-md my-auto">
                     <div class="text-center mb-8">
                         <div class="inline-flex items-center justify-center w-20 h-20 bg-[#5c3cf5] text-white rounded-[24px] mb-4 shadow-lg shadow-indigo-600/20">
                             <svg class="w-12 h-12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
@@ -87,21 +87,21 @@
                         <input type="hidden" name="action" id="form-action" value="login">
 
                         <div id="username-block" class="hidden">
-                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Tên người dùng</label>
+                            <label for="input-username" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Tên người dùng</label>
                             <div class="relative">
                                 <input type="text" name="username" id="input-username" placeholder="Nhập tên đăng nhập" class="input-field w-full px-4 py-3 bg-[#f3f3f5] rounded-xl text-sm">
                             </div>
                         </div>
 
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Email</label>
+                            <label for="input-email" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Email</label>
                             <div class="relative">
                                 <input type="email" name="email" id="input-email" placeholder="your.email@fpt.edu.vn" class="input-field w-full px-4 py-3 bg-[#f3f3f5] rounded-xl text-sm" autocomplete="username" required>
                             </div>
                         </div>
 
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Mật khẩu</label>
+                            <label for="input-password" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Mật khẩu</label>
                             <div class="relative">
                                 <input type="password" name="password" id="input-password" placeholder="••••••••" class="input-field w-full px-4 py-3 bg-[#f3f3f5] rounded-xl text-sm" autocomplete="current-password" required>
                             </div>
@@ -123,7 +123,7 @@
                             <span>Tiếp tục với tư cách Khách</span>
                         </button>
                     </div>
-                </div>
+                </main>
                 <p class="text-center text-xs text-gray-400 mt-6 font-medium tracking-wide">Dự án SWP391 - Đại học FPT</p>
             </div>
 

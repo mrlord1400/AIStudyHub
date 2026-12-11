@@ -67,10 +67,10 @@
     <%@ include file="/WEB-INF/jspf/csrf_head.jspf" %>
     </head>
     <body class="bg-[#f8f9fa] min-h-screen">
-        <div class="max-w-5xl mx-auto px-6 py-8">
+        <main class="max-w-5xl mx-auto px-6 py-8">
 
             <div class="flex items-center gap-3 mb-6">
-                <a href="<%= request.getContextPath()%>/FolderController?action=viewFolder"
+                <a aria-label="Quay lại tài liệu của tôi" href="<%= request.getContextPath()%>/FolderController?action=viewFolder"
                    class="p-2.5 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 text-gray-600 transition-colors dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
                 </a>
@@ -80,7 +80,7 @@
             <form action="<%= request.getContextPath()%>/SearchController" method="GET" class="mb-8">
                 <div class="relative">
                     <svg class="w-4 h-4 text-gray-400 absolute left-4 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="m21 21-4.3-4.3"/></svg>
-                    <input type="text" name="keyword" value="<%= esc(keyword)%>"
+                    <input aria-label="Từ khóa tìm kiếm" type="text" name="keyword" value="<%= esc(keyword)%>"
                            placeholder="Tìm kiếm tài liệu, thư mục..."
                            class="search-bar w-full pl-11 pr-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-indigo-500 outline-none text-sm bg-white" />
                 </div>
@@ -139,6 +139,6 @@
             </div>
             <% }%>
 
-        </div>
+        </main>
     </body>
 </html>
