@@ -23,7 +23,7 @@ public class EmailUtil {
     }
 
     // Hàm dùng chung để tạo Properties chuẩn, tránh lặp lại code
-    private static Properties getMailProperties() {
+    static Properties getMailProperties() {
         Properties props = new Properties();
         props.put("mail.smtp.host", AppConfig.get("SMTP_HOST", "smtp.gmail.com"));
         props.put("mail.smtp.port", AppConfig.get("SMTP_PORT", "587"));
@@ -34,6 +34,12 @@ public class EmailUtil {
         // FIX LỖI: Bỏ qua chờ phản hồi khi gửi lệnh QUIT để đóng kết nối
         props.put("mail.smtp.quitwait", "false"); 
         
+        // Không có hạn chờ thì JavaMail chờ vô hạn và giữ luôn thread của request (F-78).
+        String timeout = String.valueOf(AppConfig.getIntInRange("SMTP_TIMEOUT_MS", 10_000, 1_000, 60_000));
+        props.put("mail.smtp.connectiontimeout", timeout);
+        props.put("mail.smtp.timeout", timeout);
+        props.put("mail.smtp.writetimeout", timeout);
+
         return props;
     }
 
