@@ -52,6 +52,11 @@ public class ChatBotController extends HttpServlet {
 
     private static final int MAX_AI_LOOP = 5;
 
+    /** Một lượt chat gọi Gemini tối đa 1 + MAX_AI_LOOP lần. */
+    public static int clientDeadlineSeconds() {
+        return GeminiService.clientDeadlineSeconds(MAX_AI_LOOP + 1);
+    }
+
     // Danh sách các định dạng file mà hệ thống hiện tại hỗ trợ trích xuất văn bản
     private static final List<String> SUPPORTED_EXTENSIONS = Arrays.asList("pdf", "docx", "txt", "xlsx", "pptx", "md");
 
@@ -154,6 +159,8 @@ public class ChatBotController extends HttpServlet {
                 if (firstInsertedId == -1) {
                     throw new Exception("Không thể lưu tin nhắn của người dùng vào CSDL.");
                 }
+                // ID thật của tin đã lưu, kể cả khi câu trả lời lỗi sau đó: trình duyệt gửi lại bằng cách thay tin này.
+                response.setHeader("X-Message-Id", String.valueOf(firstInsertedId));
             }
 
             if (hasAttachment) {
@@ -163,6 +170,7 @@ public class ChatBotController extends HttpServlet {
                 }
                 if (firstInsertedId == -1) {
                     firstInsertedId = sysMsgId;
+                    response.setHeader("X-Message-Id", String.valueOf(firstInsertedId));
                 }
             }
 
@@ -316,11 +324,6 @@ public class ChatBotController extends HttpServlet {
                 }
             } catch (RuntimeException saveError) {
                 LOG.log(Level.SEVERE, "AI answer was produced but could not be saved sessionId=" + sessionId, saveError);
-            }
-
-            // GẮN ID THẬT VÀO CUSTOM HEADER TRƯỚC KHI FLUSH TEXT ĐỂ JS BẮT ĐƯỢC
-            if (firstInsertedId != -1) {
-                response.setHeader("X-Message-Id", String.valueOf(firstInsertedId));
             }
 
             out.print(finalResponse);

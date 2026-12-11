@@ -126,7 +126,7 @@
                 background-color: #1f2937 !important;
                 border-color: #374151 !important;
             }
-            .chat-header h2 {
+            .chat-header h2, .chat-header h1 {
                 color: #ffffff !important;
             }
             .chat-sub-header {
@@ -300,7 +300,7 @@
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
                         <span>Khám phá tài liệu</span>
                     </a>
-                    <a href="<%= request.getContextPath()%>/SessionController?action=chatMain" class="nav-link-active">
+                    <a href="<%= request.getContextPath()%>/SessionController?action=chatMain" class="nav-link-active" aria-current="page">
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>
                         <span>AI Chatbot</span>
                     </a>
@@ -344,7 +344,7 @@
 
                         <a href="<%= request.getContextPath()%>/MainController?action=friendList" 
                            class="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-colors dark:hover:text-indigo-400 dark:hover:bg-indigo-950/40 flex-shrink-0" 
-                           title="Danh sách bạn bè">
+                           title="Danh sách bạn bè" aria-label="Danh sách bạn bè">
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
                             <circle cx="9" cy="7" r="4"/>
@@ -361,10 +361,10 @@
             </div>
         </aside>
 
-        <div class="chat-container">
+        <main class="chat-container">
             <div class="chat-header">
-                <h2 class="text-base font-bold tracking-tight">AI Chatbot</h2>
-                <div class="relative cursor-pointer p-1.5 hover:bg-gray-700 rounded-full transition-colors">
+                <h1 class="text-base font-bold tracking-tight">AI Chatbot</h1>
+                <div aria-hidden="true" class="relative p-1.5 rounded-full">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-300"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
                     <span class="absolute top-1 right-1 w-4 h-4 bg-red-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center scale-90 border border-gray-800">3</span>
                 </div>
@@ -395,10 +395,10 @@
                 </div>
 
                 <div class="chat-bg-area" id="chatMessageLogs">
-                    <div class="max-w-4xl mx-auto space-y-6" id="chatLogsContainer">
+                    <div class="max-w-4xl mx-auto space-y-6" id="chatLogsContainer" role="log" aria-live="polite">
                         <c:choose>
                             <c:when test="${empty messageList}">
-                                <div class="flex items-start gap-3">
+                                <div id="welcomeBubble" class="flex items-start gap-3">
                                     <div class="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-white flex-shrink-0 shadow-sm">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.886L4.2 10.8 10.088 12.714 12 18.6l1.912-5.886L19.8 10.8l-5.886-1.914Z"/></svg>
                                     </div>
@@ -417,7 +417,7 @@
                                                     <div class="bg-indigo-600 text-white rounded-2xl p-4 text-sm shadow-sm relative msg-content">
                                                         <p class="leading-relaxed font-medium"><c:out value="${msg.messageContent}"/></p>
                                                     </div>
-                                                    <div class="flex items-center gap-3 mr-1 text-gray-500 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                                                    <div class="flex items-center gap-3 mr-1 text-gray-500 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-200">
                                                         <button onclick="editPrompt(this)" class="flex items-center gap-1 hover:text-indigo-400 transition-colors text-[11px] font-medium" title="Sửa lời nhắc">
                                                             <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
                                                             <span>Sửa & Gửi lại</span>
@@ -443,7 +443,7 @@
                                                     <div class="bot-msg-box border rounded-2xl p-4 shadow-sm relative transition-colors duration-200">
                                                         <div class="prose prose-sm prose-invert max-w-none leading-relaxed font-medium markdown-content msg-content"><c:out value="${msg.messageContent}"/></div>
                                                     </div>
-                                                    <div class="flex items-center gap-2 ml-2 text-gray-500 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                                                    <div class="flex items-center gap-2 ml-2 text-gray-500 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-200">
                                                         <button onclick="copyMessageContent(this)" class="flex items-center gap-1 hover:text-emerald-400 transition-colors text-[11px] font-medium" title="Copy câu trả lời">
                                                             <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                                                             <span class="copy-text">Copy</span>
@@ -461,13 +461,13 @@
 
                 <div class="chat-footer-input">
                     <div class="max-w-4xl mx-auto">
-                        <div id="chatConfig" class="hidden" data-attachment="<c:out value="${attachedDocName}"/>" data-initial="<%= Utils.Html.esc(username != null && !username.isEmpty() ? username.substring(0, 1) : "U")%>"></div>
+                        <div id="chatConfig" class="hidden" data-deadline="<%= Controller.ChatBotController.clientDeadlineSeconds() %>" data-attachment="<c:out value="${attachedDocName}"/>" data-initial="<%= Utils.Html.esc(username != null && !username.isEmpty() ? username.substring(0, 1) : "U")%>"></div>
                         <div id="filePreviewContainer" class="mb-2.5 flex flex-wrap gap-2 ${empty attachedDocName ? 'hidden' : ''}">
                             <c:if test="${not empty attachedDocName}">
                                 <div id="attachment-chip" class="flex items-center space-x-2 bg-indigo-900/50 border border-indigo-500 text-indigo-300 px-3 py-1.5 rounded-xl text-xs font-semibold shadow-sm">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>
                                     <span class="max-w-[200px] truncate"><c:out value="${attachedDocName}"/></span>
-                                    <button onclick="removeAttachedFile()" class="hover:text-red-400 transition-colors ml-1 p-0.5 rounded-full hover:bg-gray-700">
+                                    <button type="button" aria-label="Bỏ tệp đính kèm" onclick="removeAttachedFile()" class="hover:text-red-400 transition-colors ml-1 p-0.5 rounded-full hover:bg-gray-700">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></svg>
                                     </button>
                                 </div>
@@ -475,17 +475,18 @@
                         </div>
 
                         <form id="chatUploadForm" action="<%= request.getContextPath()%>/UploadController?action=upload&sessionId=${currentChat.sessionId}" method="POST" enctype="multipart/form-data" class="hidden">
-                            <input type="file" id="chatFileInput" name="file" accept=".docx, .pptx, .xlsx, .pdf, .txt" onchange="document.getElementById('chatUploadForm').submit();">
+                            <input type="file" id="chatFileInput" aria-label="Chọn tệp đính kèm" name="file" accept=".docx, .pptx, .xlsx, .pdf, .txt" onchange="document.getElementById('chatUploadForm').submit();">
                         </form>
 
+                        <p id="editHint" class="hidden text-xs text-amber-400 mb-1">Đang sửa tin nhắn, gửi sẽ thay tin cũ. Nhấn Esc để hủy.</p>
                         <div class="flex items-center gap-3">
-                            <button onclick="document.getElementById('chatFileInput').click()" class="p-2.5 text-gray-400 hover:text-indigo-400 hover:bg-gray-700 rounded-xl transition-all flex-shrink-0" title="Đính kèm tài liệu mới">
+                            <button id="attachBtn" type="button" aria-label="Đính kèm tài liệu mới" onclick="document.getElementById('chatFileInput').click()" class="p-2.5 text-gray-400 hover:text-indigo-400 hover:bg-gray-700 rounded-xl transition-all flex-shrink-0" title="Đính kèm tài liệu mới">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
                             </button>
 
                             <div class="chat-input-wrapper flex-1 relative flex items-center border rounded-xl shadow-sm px-4 py-3">
-                                <input type="text" id="userChatInput" placeholder="Nhập câu hỏi của bạn... (Ấn Enter để gửi)" class="w-full bg-transparent border-none text-sm text-gray-200 placeholder-gray-500 focus:outline-none" onkeydown="handleInputKeyDown(event)"/>
-                                <button onclick="processSendMessage()" class="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors shadow-sm flex items-center justify-center">
+                                <input type="text" id="userChatInput" aria-label="Câu hỏi cho AI" placeholder="Nhập câu hỏi của bạn... (Ấn Enter để gửi)" class="w-full bg-transparent border-none text-sm text-gray-200 placeholder-gray-500 focus:outline-none" onkeydown="handleInputKeyDown(event)"/>
+                                <button id="sendBtn" type="button" aria-label="Gửi câu hỏi" onclick="processSendMessage()" class="disabled:opacity-50 absolute right-2 top-1/2 -translate-y-1/2 p-1.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors shadow-sm flex items-center justify-center">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" x2="11" y1="2" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
                                 </button>
                             </div>
@@ -516,7 +517,7 @@
                 </div>
 
             </div>
-        </div>
+        </main>
 
         <%@ include file="/WEB-INF/jspf/chat_history.jspf" %>
 
@@ -559,90 +560,175 @@
                 }
             }
 
+            const sendGuard = UI.createGuard();
+            const CHAT_URL = '<%= request.getContextPath()%>/ChatBotController';
+            const DELETE_URL = '<%= request.getContextPath()%>/SessionController?action=deleteMessagesFrom';
+            const CHAT_SESSION_ID = '${currentChat.sessionId}';
+            const SYSTEM_ERROR = 'Đã xảy ra lỗi hệ thống. Vui lòng thử lại.';
+
             function handleInputKeyDown(event) {
                 if (event.key === 'Enter') {
                     event.preventDefault();
                     processSendMessage();
+                } else if (event.key === 'Escape' && editingContainer) {
+                    event.preventDefault();
+                    stopEditing();
+                    document.getElementById('userChatInput').value = '';
                 }
+            }
+
+            function startEditing(container) {
+                stopEditing();
+                editingContainer = container;
+                editingMessageId = container.getAttribute('data-msg-id');
+                container.style.opacity = '0.5';
+                document.getElementById('editHint').classList.remove('hidden');
+            }
+
+            function stopEditing() {
+                if (editingContainer) {
+                    editingContainer.style.opacity = '';
+                }
+                editingContainer = null;
+                editingMessageId = null;
+                document.getElementById('editHint').classList.add('hidden');
             }
 
             function editPrompt(btnEl) {
-                const container = btnEl.closest('.msg-container');
-                const contentEl = container.querySelector('.msg-content');
-                
-                let textToEdit = contentEl.innerText.trim();
-                if(textToEdit.includes("📎 Đã đính kèm:")) {
-                    textToEdit = textToEdit.split("📎 Đã đính kèm:")[0].trim();
+                if (document.getElementById('userChatInput').disabled) {
+                    return;   // đang gửi: không đổi tin đang được thay giữa chừng
                 }
-
-                const inputElement = document.getElementById('userChatInput');
-                inputElement.value = textToEdit;
-                inputElement.focus();
-                
-                // Thu thập id trực tiếp từ DOM mà không quan trọng id cũ hay id temp
-                editingMessageId = container.getAttribute('data-msg-id');
-                editingContainer = container;
-                
-                container.style.opacity = '0.5';
+                const container = btnEl.closest('.msg-container');
+                if (container.getAttribute('data-msg-id').startsWith('temp-')) {
+                    alert('Hãy tải lại trang trước khi sửa tin nhắn này.');
+                    return;
+                }
+                let text = container.querySelector('.msg-content').innerText.trim();
+                text = text.split('📎 Đã đính kèm:')[0].trim();
+                const input = document.getElementById('userChatInput');
+                input.value = text;
+                input.focus();
+                startEditing(container);
             }
 
-            async function processSendMessage() {
-                const inputElement = document.getElementById('userChatInput');
-                const logsContainer = document.getElementById('chatLogsContainer');
-                const messageText = inputElement.value.trim();
-                const attachmentToSend = currentAttachment; 
+            function setSending(sending) {
+                ['userChatInput', 'sendBtn', 'attachBtn'].forEach(id => document.getElementById(id).disabled = sending);
+            }
 
-                if (!messageText && !attachmentToSend) return;
+            function restoreInput(text, attachment) {
+                document.getElementById('userChatInput').value = text;
+                if (attachment) {
+                    currentAttachment = attachment;
+                    document.getElementById('filePreviewContainer').classList.remove('hidden');
+                    const chip = document.getElementById('attachment-chip');
+                    if (chip) {
+                        chip.style.display = '';
+                    }
+                }
+            }
 
-                // XỬ LÝ XÓA ĐỒNG BỘ KHÔNG REFRESH KHI Ở TRẠNG THÁI EDIT PROMPT
-                if (editingMessageId && editingContainer) {
-                    try {
-                        const delFormData = new URLSearchParams();
-                        delFormData.append('messageId', editingMessageId);
-                        delFormData.append('sessionId', '${currentChat.sessionId}');
-                        
-                        const delResponse = await fetch('<%= request.getContextPath()%>/SessionController?action=deleteMessagesFrom', {
-                            method: 'POST',
-                            headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-                            body: delFormData.toString()
-                        });
-                        if (!delResponse.ok) {
-                            // Không xóa được ở máy chủ thì không xóa trên giao diện (tránh lệch với lịch sử thật)
-                            throw new Error('HTTP ' + delResponse.status);
+            function appendHtml(html) {
+                const logs = document.getElementById('chatLogsContainer');
+                logs.insertAdjacentHTML('beforeend', html);
+                scrollToBottom();
+                return logs.lastElementChild;
+            }
+
+            // Một lượt gửi tại một thời điểm, kể cả bước xóa tin cũ.
+            function processSendMessage() {
+                return sendGuard.run('send', sendMessage);
+            }
+
+            async function sendMessage() {
+                const input = document.getElementById('userChatInput');
+                const text = input.value.trim();
+                const attachment = currentAttachment;
+                if (!text && !attachment) {
+                    return;
+                }
+                setSending(true);
+                try {
+                    if (editingContainer) {
+                        const del = await UI.postJson(DELETE_URL, {messageId: editingMessageId, sessionId: CHAT_SESSION_ID}, 15000);
+                        if (!del.ok) {
+                            showChatError(del.message);   // chưa gửi gì: ô nhập và trạng thái sửa giữ nguyên
+                            return;
                         }
-
-                        let nextEl = editingContainer.nextElementSibling;
-                        while(nextEl) {
-                            let toRemove = nextEl;
-                            nextEl = nextEl.nextElementSibling;
-                            toRemove.remove();
+                        while (editingContainer.nextElementSibling) {
+                            editingContainer.nextElementSibling.remove();
                         }
                         editingContainer.remove();
-
-                    } catch (e) {
-                        console.error("Lỗi khi xóa tin nhắn cũ: ", e);
+                        stopEditing();
                     }
-                    
-                    editingMessageId = null;
-                    editingContainer = null;
+                    await deliver(text, attachment);
+                } finally {
+                    setSending(false);
+                    input.focus();
+                }
+            }
+
+            async function deliver(text, attachment) {
+                let shown = escapeHtml(text);
+                if (attachment) {
+                    shown += '<span class="text-indigo-300 text-xs block mt-1">📎 Đã đính kèm: ' + escapeHtml(attachment) + '</span>';
+                }
+                const tempId = 'temp-' + Date.now();
+                const bubble = appendHtml(userBubbleHtml(tempId, shown));
+                document.getElementById('userChatInput').value = '';
+                removeAttachedFile();
+                const typing = appendHtml('<p class="text-xs text-gray-400 animate-pulse">AI đang trả lời...</p>');
+
+                const body = new URLSearchParams({message: text, sessionId: CHAT_SESSION_ID});
+                if (attachment) {
+                    body.append('attachment', attachment);
+                }
+                let res;
+                try {
+                    res = await UI.fetchWithDeadline(CHAT_URL, {method: 'POST',
+                        headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: body.toString()},
+                            Number(chatConfig.deadline) * 1000);
+                } catch (error) {
+                    // Không biết máy chủ đã lưu hay trả lời chưa: giữ tin trên màn hình, trả lại nội dung, yêu cầu kiểm tra.
+                    showChatError(error.name === 'TimeoutError' ? UI.MSG.timeout
+                            : UI.MSG.offline + ' Hãy tải lại trang để kiểm tra trước khi gửi lại.');
+                    restoreInput(text, attachment);
+                    return;
+                } finally {
+                    typing.remove();
                 }
 
-                let displayMessage = escapeHtml(messageText);
-                if (attachmentToSend) {
-                    const attachmentNote = '<span class="text-indigo-300 text-xs block mt-1">📎 Đã đính kèm: ' + escapeHtml(attachmentToSend) + '</span>';
-                    displayMessage = messageText ? (escapeHtml(messageText) + attachmentNote) : attachmentNote;
+                const storedId = res.headers.get('X-Message-Id');
+                if (storedId) {
+                    bubble.id = 'msg-container-' + storedId;
+                    bubble.setAttribute('data-msg-id', storedId);
                 }
+                if (res.ok) {
+                    const welcome = document.getElementById('welcomeBubble');
+                    if (welcome) {
+                        welcome.remove();
+                    }
+                    appendHtml(botBubbleHtml(renderMarkdown(res.body)));
+                    return;
+                }
+                // Chỉ hiện thân text/plain của chính ứng dụng; trang HTML của proxy/máy chủ không được lên màn hình.
+                const isText = (res.headers.get('Content-Type') || '').startsWith('text/plain');
+                showChatError(isText && res.body.trim() ? res.body.trim() : SYSTEM_ERROR);
+                restoreInput(text, attachment);
+                if (storedId) {
+                    startEditing(bubble);   // gửi lại sẽ thay tin đã lưu, không nhân đôi
+                } else {
+                    bubble.remove();
+                }
+            }
 
-                // Nhãn định danh tạm thời để gán ID thật sau đó
-                const tempMsgId = "temp-" + Date.now(); 
-
-                const userMsgHtml = `
+            function userBubbleHtml(tempMsgId, displayMessage) {
+                return `
                 <div id="msg-container-`+tempMsgId+`" class="flex items-start gap-3 justify-end msg-container group" data-msg-id="`+tempMsgId+`">
                     <div class="flex flex-col items-end gap-1 max-w-[85%]">
                         <div class="bg-indigo-600 text-white rounded-2xl p-4 text-sm shadow-sm relative msg-content">
                             <p class="leading-relaxed font-medium">` + displayMessage + `</p>
                         </div>
-                        <div class="flex items-center gap-3 mr-1 text-gray-500 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                        <div class="flex items-center gap-3 mr-1 text-gray-500 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-200">
                             <button onclick="editPrompt(this)" class="flex items-center gap-1 hover:text-indigo-400 transition-colors text-[11px] font-medium" title="Sửa lời nhắc">
                                 <svg xmlns="http://www.w3.org/2000/xl" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
                                 <span>Sửa & Gửi lại</span>
@@ -657,59 +743,10 @@
                         ` + escapeHtml(chatConfig.initial) + `
                     </div>
                 </div>`;
-                
-                logsContainer.insertAdjacentHTML('beforeend', userMsgHtml);
-                scrollToBottom();
+            }
 
-                inputElement.value = "";
-                inputElement.disabled = true;
-
-                if (logsContainer.children.length === 2 && logsContainer.innerHTML.includes("Xin chào! Bạn đang ở chủ đề")) {
-                    logsContainer.firstElementChild.remove();
-                }
-
-                removeAttachedFile(); 
-
-                const bodyParams = new URLSearchParams();
-                bodyParams.append('message', messageText);
-                bodyParams.append('sessionId', '${currentChat.sessionId}');
-                if (attachmentToSend) {
-                    bodyParams.append('attachment', attachmentToSend);
-                }
-
-                let msgIdFromServer = null;
-
-                fetch('<%= request.getContextPath()%>/ChatBotController', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                    body: bodyParams.toString()
-                })
-                .then(async response => {
-                    if (response.status === 429) {
-                        const errorMsg = await response.text();
-                        throw new Error("RATE_LIMIT:" + errorMsg);
-                    }
-                    if (!response.ok) {
-                        const errorMsg = await response.text();
-                        throw new Error(errorMsg || "Network error");
-                    }
-                    // Trích xuất ID thật do Database trả ra trong Response Header
-                    msgIdFromServer = response.headers.get("X-Message-Id");
-                    return response.text();
-                })
-                .then(data => {
-                    // Ánh xạ ngầm ID thật vào DOM để sẵn sàng cho lần Edit tiếp theo
-                    if (msgIdFromServer) {
-                        const tempContainer = document.getElementById(`msg-container-\${tempMsgId}`);
-                        if (tempContainer) {
-                            tempContainer.id = `msg-container-\${msgIdFromServer}`;
-                            tempContainer.setAttribute('data-msg-id', msgIdFromServer);
-                        }
-                    }
-
-                    const parsedHTML = renderMarkdown(data);
-
-                    const botMsgHtml = `
+            function botBubbleHtml(parsedHTML) {
+                return `
                     <div class="flex items-start gap-3 msg-container group">
                         <div class="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-white flex-shrink-0 shadow-sm">
                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.886L4.2 10.8 10.088 12.714 12 18.6l1.912-5.886L19.8 10.8l-5.886-1.914Z"/></svg>
@@ -718,7 +755,7 @@
                             <div class="bot-msg-box border rounded-2xl p-4 shadow-sm relative transition-colors duration-200">
                                 <div class="prose prose-sm prose-invert max-w-none leading-relaxed font-medium markdown-content msg-content">` + parsedHTML + `</div>
                             </div>
-                            <div class="flex items-center gap-2 ml-2 text-gray-500 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                            <div class="flex items-center gap-2 ml-2 text-gray-500 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-200">
                                 <button onclick="copyMessageContent(this)" class="flex items-center gap-1 hover:text-emerald-400 transition-colors text-[11px] font-medium" title="Copy câu trả lời">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                                     <span class="copy-text">Copy</span>
@@ -726,34 +763,19 @@
                             </div>
                         </div>
                     </div>`;
-                    logsContainer.insertAdjacentHTML('beforeend', botMsgHtml);
-                    scrollToBottom();
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    let displayError = "Đã xảy ra lỗi khi kết nối với máy chủ.";
-                    if (error.message.startsWith("RATE_LIMIT:")) {
-                        displayError = escapeHtml(error.message.replace("RATE_LIMIT:", "")).replace(/\n/g, "<br>");
-                    } else if (error.message) {
-                        displayError = escapeHtml(error.message);
-                    }
+            }
 
-                    const errorMsgHtml = `
-                    <div class="flex items-start gap-3">
+            function showChatError(message) {
+                const displayError = escapeHtml(message).replace(/\n/g, '<br>');
+                appendHtml(`
+                    <div role="alert" class="flex items-start gap-3">
                         <div class="w-8 h-8 rounded-full bg-red-600 flex items-center justify-center text-white flex-shrink-0 shadow-sm">
                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
                         </div>
                         <div class="border border-red-500/30 bg-red-500/10 text-red-400 rounded-2xl p-4 max-w-[85%] text-sm shadow-sm relative">
                             <p class="leading-relaxed font-semibold">` + displayError + `</p>
                         </div>
-                    </div>`;
-                    logsContainer.insertAdjacentHTML('beforeend', errorMsgHtml);
-                    scrollToBottom();
-                })
-                .finally(() => {
-                    inputElement.disabled = false;
-                    inputElement.focus();
-                });
+                    </div>`);
             }
 
             // --- Xử lý tính năng Copy ---

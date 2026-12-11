@@ -53,6 +53,12 @@ public class GeminiServiceTest {
         expect(Kind.UPSTREAM_ERROR, "{\"candidates\":[\"x\"]}");
     }
 
+    @Test
+    public void clientDeadlineCoversEveryCallOfOneChatTurn() {
+        assertEquals(225, GeminiService.deadlineSeconds(6, 5_000, 30_000));
+        assertEquals(16, GeminiService.deadlineSeconds(1, 1, 1));
+    }
+
     private static ChatMessage msg(String sender, String text) {
         return new ChatMessage(1, sender, text);
     }
