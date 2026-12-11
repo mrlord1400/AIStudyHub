@@ -227,3 +227,9 @@ Not audited in depth. Spot observations: clickable `<div>`s and icon-only button
 
 ### F-77 (L) `build-impl.xml` is out of date with `project.xml`
 - T6.7 rewrote the library list but not the generated `nbproject/build-impl.xml`, which still copies `${file.reference.sqljdbc4.jar-1}`. A command-line `ant dist` or `ant test` fails with `Could not find file ...`. NetBeans regenerates the file when it opens the project -> T7.4.
+
+### F-78 (M) SMTP calls have no timeout
+- `Utils.EmailUtil.getMailProperties` sets no `mail.smtp.connectiontimeout`, `timeout` or `writetimeout`. JavaMail then waits for ever, so a hung SMTP server holds the `sendOTP` request thread (checklist §08). Found while planning Phase 8 -> T8.1d.
+
+### F-79 (L) Chat main page drops its error codes
+- `SessionController` redirects to `chatMain&error=unauthorized|invalid_id|create_failed`; `chat_main.jsp` shows nothing for any of them (checklist §01) -> T8.1b.

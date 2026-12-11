@@ -464,11 +464,26 @@ Each task should fit in one session. If it doesn't, split it here first.
 
 ## Phase 8 — UI state & accessibility (checklist §01, §10)
 
+Step-by-step plan with code, tests and commits: [PHASE8-PLAN.md](./PHASE8-PLAN.md) (written 2026-12-11).
+Work order: T8.2a, T8.1a-e, T8.2b, T8.3, T8.2c, T8.2d, T8.4.
+
 ### [ ] T8.1 Interface-state pass on the AJAX pages
 - **Scope:** `chat_session.jsp`, `chat_main.jsp`, `FileExplore.jsp`, `forgot_password.jsp`: loading/error/empty as one chain, re-entry guards on send buttons, stale-response handling, timeout vs failure messages.
+- [ ] **T8.1a** Shared request-state helpers `web/js/ui.js` with `node --test` checks.
+- [ ] **T8.1b** One chat-history fragment for both chat pages: guarded actions, errors, keyboard access (F-79).
+- [ ] **T8.1c** Chat send: single flight, client deadline, a failed send keeps the input and is not stored twice.
+- [ ] **T8.1d** Forgot password states and deadlines; SMTP timeouts (F-78).
+- [ ] **T8.1e** Explore: distinct empty states, bookmark guard, download counter.
+- **Depends:** T8.2a.
 
 ### [ ] T8.2 Accessibility pass
 - **Scope:** clickable `div`s → buttons, names for icon-only buttons, form labels, modal focus management, keyboard-only walkthrough of upload, chat and admin user edit.
+- [ ] **T8.2a** `verify/a11y-check.js` (193 violations at the start), dialog focus manager, focus ring, reduced motion.
+- [ ] **T8.2b** User dashboard. **T8.2c** Admin pages. **T8.2d** Remaining pages (checker ends at `ALL PASS`).
+
+### [ ] T8.4 Runtime verification of Phase 8 and close
+- **Scope:** browser checks and the keyboard-only walkthrough on a real instance, docs, PR description (checklist Part 3).
+- **Depends:** T8.1-T8.3.
 
 ### [ ] T8.3 Admin user forms: labels that match what they do
 - **Findings:** F-76
