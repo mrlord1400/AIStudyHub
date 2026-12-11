@@ -177,7 +177,7 @@
 
                         <a href="<%= request.getContextPath()%>/FriendController?action=friendList" 
                            class="p-2 bg-indigo-50 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-400 rounded-xl transition-colors flex-shrink-0 shadow-sm" 
-                           title="Danh sách bạn bè">
+                           title="Danh sách bạn bè" aria-label="Danh sách bạn bè">
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
                                 <circle cx="9" cy="7" r="4"/>
@@ -223,7 +223,7 @@
                 </a>
             </div>
             <div class="mb-6 relative flex-shrink-0">
-                <input type="text" id="searchInput" onkeyup="filterFriends()" placeholder="Tìm kiếm người dùng trong danh sách này..." class="w-full px-4 py-3 pl-11 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500 transition-all shadow-sm">
+                <input aria-label="Tìm trong danh sách" type="text" id="searchInput" onkeyup="filterFriends()" placeholder="Tìm kiếm người dùng trong danh sách này..." class="w-full px-4 py-3 pl-11 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500 transition-all shadow-sm">
                 <svg class="w-5 h-5 absolute left-4 top-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
             </div>
             <div class="flex-1 overflow-y-auto">
@@ -263,7 +263,7 @@
                     <% } else {
                         for (User p : pendingRequests) {%>
                     <div class="user-card">
-                        <a data-post href="<%= request.getContextPath()%>/FriendController?action=updateFriendshipStatus&status=BLOCKED&targetUserId=<%= p.getUserId()%>" data-confirm="Xác nhận chặn người dùng này?" class="absolute top-4 right-4 text-gray-400 hover:text-red-500 transition-colors bg-white dark:bg-gray-800 rounded-full" title="Chặn người dùng này">
+                        <a data-post href="<%= request.getContextPath()%>/FriendController?action=updateFriendshipStatus&status=BLOCKED&targetUserId=<%= p.getUserId()%>" aria-label="Chặn <%= Utils.Html.esc(p.getUsername())%>" data-confirm="Xác nhận chặn người dùng này?" class="absolute top-4 right-4 text-gray-400 hover:text-red-500 transition-colors bg-white dark:bg-gray-800 rounded-full" title="Chặn người dùng này">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                             <circle cx="12" cy="12" r="10"></circle>
                             <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
@@ -307,11 +307,11 @@
             </div>
         </main>
 
-        <div id="addFriendModal" class="fixed inset-0 z-50 hidden bg-gray-900/60 backdrop-blur-sm flex justify-center items-center">
+        <div id="addFriendModal" role="dialog" aria-modal="true" aria-labelledby="addFriendTitle" class="fixed inset-0 z-50 hidden bg-gray-900/60 backdrop-blur-sm flex justify-center items-center">
             <div class="bg-white dark:bg-gray-800 w-full max-w-md rounded-2xl p-6 shadow-2xl">
                 <div class="flex justify-between items-center mb-4">
-                    <h2 class="text-xl font-bold text-gray-900 dark:text-white">Thêm bạn bè</h2>
-                    <button onclick="document.getElementById('addFriendModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500">
+                    <h2 id="addFriendTitle" class="text-xl font-bold text-gray-900 dark:text-white">Thêm bạn bè</h2>
+                    <button data-dialog-close aria-label="Đóng" onclick="document.getElementById('addFriendModal').classList.add('hidden')" class="text-gray-400 hover:text-red-500">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
                     </button>
                 </div>
@@ -319,7 +319,7 @@
                 <form action="<%= request.getContextPath()%>/FriendController" method="GET">
                     <input type="hidden" name="action" value="findUserByEmail" />
                     <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">Nhập địa chỉ Email của người bạn muốn kết nối vào ô bên dưới.</p>
-                    <input type="email" name="email" required class="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 focus:ring-2 focus:ring-indigo-500 bg-gray-50 dark:bg-gray-900 text-sm dark:text-white mb-6 outline-none transition-all" placeholder="ví dụ: hocvien@fpt.edu.vn" />
+                    <input aria-label="Email của người bạn muốn kết nối" type="email" name="email" required class="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 focus:ring-2 focus:ring-indigo-500 bg-gray-50 dark:bg-gray-900 text-sm dark:text-white mb-6 outline-none transition-all" placeholder="ví dụ: hocvien@fpt.edu.vn" />
 
                     <div class="flex justify-end space-x-3">
                         <button type="button" onclick="document.getElementById('addFriendModal').classList.add('hidden')" class="btn-secondary px-5 py-2">Hủy</button>
@@ -330,13 +330,13 @@
         </div>
 
         <% if (searchedUser != null || searchError != null) { %>
-        <div id="searchResultModal" class="fixed inset-0 z-[60] bg-gray-900/60 backdrop-blur-sm flex justify-center items-center">
+        <div id="searchResultModal" role="dialog" aria-modal="true" aria-labelledby="searchResultTitle" class="fixed inset-0 z-[60] bg-gray-900/60 backdrop-blur-sm flex justify-center items-center">
             <div class="bg-white dark:bg-gray-800 w-full max-w-md rounded-2xl p-6 shadow-2xl text-center relative">
-                <button onclick="document.getElementById('searchResultModal').classList.add('hidden')" class="absolute top-4 right-4 text-gray-400 hover:text-red-500">
+                <button data-dialog-close aria-label="Đóng" onclick="document.getElementById('searchResultModal').classList.add('hidden')" class="absolute top-4 right-4 text-gray-400 hover:text-red-500">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
                 </button>
 
-                <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-6 text-left">Kết quả tìm kiếm</h2>
+                <h2 id="searchResultTitle" class="text-xl font-bold text-gray-900 dark:text-white mb-6 text-left">Kết quả tìm kiếm</h2>
 
                 <% if (searchError != null) {%>
                 <div class="p-4 bg-red-50 dark:bg-red-900/20 rounded-xl text-red-600 dark:text-red-400 text-sm font-medium mb-4">

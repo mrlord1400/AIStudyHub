@@ -143,6 +143,17 @@ public class GeminiService {
      * The newest messages that fit both limits. The newest message is always kept. The result never starts
      * with a bot message (Gemini wants the conversation to open with the user).
      */
+    /** Thời gian trình duyệt nên chờ một lượt chat: mọi lần gọi Gemini đều hết hạn, cộng 15 giây xử lý. */
+    public static int clientDeadlineSeconds(int calls) {
+        return deadlineSeconds(calls,
+                AppConfig.getIntInRange("GEMINI_CONNECT_TIMEOUT_MS", 5_000, 1, 60_000),
+                AppConfig.getIntInRange("GEMINI_READ_TIMEOUT_MS", 30_000, 1, 300_000));
+    }
+
+    static int deadlineSeconds(int calls, int connectMs, int readMs) {
+        return (int) (((long) calls * (connectMs + readMs) + 999) / 1000) + 15;
+    }
+
     static List<ChatMessage> limitHistory(List<ChatMessage> history, int maxMessages, int maxChars) {
         int size = history.size();
         int lowest = Math.max(0, size - maxMessages);

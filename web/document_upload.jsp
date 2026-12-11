@@ -290,7 +290,7 @@
                 </div>
 
                 <nav class="space-y-1 w-full">
-                    <a href="<%= request.getContextPath()%>/user_dashboard.jsp" class="nav-link-active">
+                    <a href="<%= request.getContextPath()%>/user_dashboard.jsp" class="nav-link-active" aria-current="page">
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
                         <span>Tài liệu của tôi</span>
                     </a>
@@ -342,7 +342,7 @@
 
                         <a href="<%= request.getContextPath()%>/MainController?action=friendList" 
                            class="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-colors dark:hover:text-indigo-400 dark:hover:bg-indigo-950/40 flex-shrink-0" 
-                           title="Danh sách bạn bè">
+                           title="Danh sách bạn bè" aria-label="Danh sách bạn bè">
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
                             <circle cx="9" cy="7" r="4"/>
@@ -451,7 +451,7 @@
 
                     <div class="space-y-5">
                         <div>
-                            <label class="form-label">Tên tài liệu <span class="text-red-500">*</span></label>
+                            <label for="docTitleInput" class="form-label">Tên tài liệu <span class="text-red-500">*</span></label>
                             <div class="relative flex items-center">
                                 <input type="text" id="docTitleInput" name="title" value="<%= Utils.Html.esc(pendingTitle != null ? (pendingTitle.lastIndexOf('.') > 0 ? pendingTitle.substring(0, pendingTitle.lastIndexOf('.')) : pendingTitle) : "")%>" required class="form-input pr-20" placeholder="Nhập tên tài liệu (VD: Báo cáo bài tập lớn)" />
                                 <div class="absolute right-3 text-xs font-bold uppercase tracking-wider text-indigo-400 bg-indigo-950/80 px-2.5 py-1.5 rounded-lg pointer-events-none select-none border border-indigo-800/80">
@@ -461,8 +461,8 @@
                         </div>
 
                         <div>
-                            <label class="form-label">Thư mục lưu trữ</label>
-                            <select name="folderId" class="form-input">
+                            <label for="metaFolder" class="form-label">Thư mục lưu trữ</label>
+                            <select id="metaFolder" name="folderId" class="form-input">
                                 <option value="">-- Lưu bên ngoài (Thư mục gốc) --</option>
                                 <% if (myFolders != null) {
                                         for (Folder f : myFolders) {
@@ -479,8 +479,8 @@
                         </div>
 
                         <div>
-                            <label class="form-label">Quyền chia sẻ</label>
-                            <select name="sharingPermission" class="form-input">
+                            <label for="metaSharing" class="form-label">Quyền chia sẻ</label>
+                            <select id="metaSharing" name="sharingPermission" class="form-input">
                                 <option value="PRIVATE">Riêng tư (Chỉ mình tôi)</option>
                                 <option value="FRIENDS_ONLY">Chỉ bạn bè</option>
                                 <option value="PUBLIC">Công khai (Mọi người có thể xem)</option>

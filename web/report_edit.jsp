@@ -229,7 +229,7 @@
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
                         <span>Tài liệu của tôi</span>
                     </a>
-                    <a href="<%= request.getContextPath()%>/MainController?action=explore" class="nav-link-active">
+                    <a href="<%= request.getContextPath()%>/MainController?action=explore" class="nav-link-active" aria-current="page">
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
                         <span>Khám phá tài liệu</span>
                     </a>
@@ -277,7 +277,7 @@
 
                         <a href="<%= request.getContextPath()%>/MainController?action=friendList" 
                            class="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-colors dark:hover:text-indigo-400 dark:hover:bg-indigo-950/40 flex-shrink-0" 
-                           title="Danh sách bạn bè">
+                           title="Danh sách bạn bè" aria-label="Danh sách bạn bè">
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
                             <circle cx="9" cy="7" r="4"/>
@@ -332,8 +332,8 @@
 
                     <div class="space-y-5">
                         <div>
-                            <label class="form-label">Lý do vi phạm <span class="text-red-500">*</span></label>
-                            <select name="reasonCode" required class="form-input">
+                            <label for="reasonCode" class="form-label">Lý do vi phạm <span class="text-red-500">*</span></label>
+                            <select id="reasonCode" name="reasonCode" required class="form-input">
                                 <option value="">-- Chọn lý do vi phạm phù hợp --</option>
                                 <%
                                     if (reasonConfigs != null) {
@@ -351,8 +351,8 @@
                         </div>
 
                         <div>
-                            <label class="form-label">Mô tả chi tiết bằng chứng vi phạm <span class="text-red-500">*</span></label>
-                            <textarea name="details" required rows="4" class="form-input resize-none" placeholder="Cung cấp thêm thông tin chi tiết bằng chứng..."><%= Utils.Html.esc(existingReport.getDetails())%></textarea>
+                            <label for="reportDetails" class="form-label">Mô tả chi tiết bằng chứng vi phạm <span class="text-red-500">*</span></label>
+                            <textarea id="reportDetails" name="details" required rows="4" class="form-input resize-none" placeholder="Cung cấp thêm thông tin chi tiết bằng chứng..."><%= Utils.Html.esc(existingReport.getDetails())%></textarea>
                         </div>
                     </div>
 

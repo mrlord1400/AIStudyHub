@@ -284,7 +284,7 @@
 
                         <a href="<%= request.getContextPath()%>/MainController?action=friendList" 
                            class="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-colors dark:hover:text-indigo-400 dark:hover:bg-indigo-950/40 flex-shrink-0" 
-                           title="Danh sách bạn bè">
+                           title="Danh sách bạn bè" aria-label="Danh sách bạn bè">
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
                             <circle cx="9" cy="7" r="4"/>
@@ -350,18 +350,18 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-6">
                         <div>
-                            <label class="form-label">Tên hiển thị</label>
-                            <input type="text" name="username" value="<%= Utils.Html.esc(currentUser.getUsername())%>" required class="form-input" />
+                            <label for="profileUsername" class="form-label">Tên hiển thị</label>
+                            <input id="profileUsername" type="text" name="username" value="<%= Utils.Html.esc(currentUser.getUsername())%>" required class="form-input" />
                         </div>
                         <div>
-                            <label class="form-label">Email</label>
-                            <input type="email" name="email" value="<%= Utils.Html.esc(currentUser.getEmail())%>" required class="form-input" />
+                            <label for="profileEmail" class="form-label">Email</label>
+                            <input id="profileEmail" type="email" name="email" value="<%= Utils.Html.esc(currentUser.getEmail())%>" required class="form-input" />
                         </div>
                     </div>
 
                     <div class="p-4 bg-gray-50 dark:bg-gray-800/50 rounded-xl border border-gray-200 dark:border-gray-700">
-                        <label class="form-label">Mật khẩu hiện tại <span class="text-red-500">*</span></label>
-                        <input type="password" name="currentPassword" required class="form-input bg-white dark:bg-gray-700" placeholder="Bắt buộc nhập mật khẩu hiện tại để xác nhận lưu thay đổi" />
+                        <label for="profilePassword" class="form-label">Mật khẩu hiện tại <span class="text-red-500">*</span></label>
+                        <input id="profilePassword" type="password" name="currentPassword" required class="form-input bg-white dark:bg-gray-700" placeholder="Bắt buộc nhập mật khẩu hiện tại để xác nhận lưu thay đổi" />
                     </div>
 
                     <div class="mt-6 flex justify-end space-x-3">
@@ -384,13 +384,13 @@
 
                     <div class="space-y-5">
                         <div>
-                            <label class="form-label text-indigo-600 dark:text-indigo-400">Mật khẩu mới</label>
+                            <label for="new-password-field" class="form-label text-indigo-600 dark:text-indigo-400">Mật khẩu mới</label>
                             <input type="password" name="newPassword" id="new-password-field" class="form-input" placeholder="Nhập mật khẩu mới muốn thay đổi" />
                         </div>
 
                         <div class="p-4 bg-gray-50 dark:bg-gray-800/50 rounded-xl border border-gray-200 dark:border-gray-700">
-                            <label class="form-label">Mật khẩu hiện tại <span class="text-red-500">*</span></label>
-                            <input type="password" name="currentPassword" disabled class="form-input bg-white dark:bg-gray-700" placeholder="Bắt buộc nhập mật khẩu hiện tại để xác nhận đổi" />
+                            <label for="securityPassword" class="form-label">Mật khẩu hiện tại <span class="text-red-500">*</span></label>
+                            <input id="securityPassword" type="password" name="currentPassword" disabled class="form-input bg-white dark:bg-gray-700" placeholder="Bắt buộc nhập mật khẩu hiện tại để xác nhận đổi" />
                         </div>
                     </div>
 

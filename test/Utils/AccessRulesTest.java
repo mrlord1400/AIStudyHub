@@ -16,7 +16,8 @@ public class AccessRulesTest {
     @Test
     public void publicPages() {
         for (String path : new String[]{"", "/", "/index.jsp", "/login.jsp", "/register.jsp", "/forgot_password.jsp",
-            "/guest_dashboard.jsp", "/js/security.js", "/js/csrf.js", "/AuthController", "/MainController"}) {
+            "/guest_dashboard.jsp", "/js/security.js", "/js/csrf.js", "/js/dialog.js", "/js/ui.js",
+            "/AuthController", "/MainController"}) {
             expect(Level.PUBLIC, path, null);
         }
     }

@@ -223,7 +223,16 @@ Not audited in depth. Spot observations: clickable `<div>`s and icon-only button
 - Still open: the score recomputation is read-modify-write in Java in `createReport`, `updateReport` and `AdminReportController.adminDeleteReport` (lost updates under concurrency) -> T4.7.
 
 ### F-76 (L) Admin user forms mislead
+- **Status (2026-12-11): fixed by T8.3** (Free and Premium options, D-39), checked by `T17Test` and `T31Test`. Original defect below.
 - `admin_manageUser.jsp` create form: option `STUDENT` is labelled "Premium (VIP)" but creates a Free (tier 2) account. The edit form offered role `GUEST` (removed in T1.7). `admin_manageTrans.jsp` offered PENDING as a target status (now disabled) -> T8.3 for the label.
 
 ### F-77 (L) `build-impl.xml` is out of date with `project.xml`
 - T6.7 rewrote the library list but not the generated `nbproject/build-impl.xml`, which still copies `${file.reference.sqljdbc4.jar-1}`. A command-line `ant dist` or `ant test` fails with `Could not find file ...`. NetBeans regenerates the file when it opens the project -> T7.4.
+
+### F-78 (M) SMTP calls have no timeout
+- **Status (2026-12-11): fixed by T8.1d** (`SMTP_TIMEOUT_MS`), checked by `EmailUtilTest` and on a running instance. Original defect below.
+- `Utils.EmailUtil.getMailProperties` sets no `mail.smtp.connectiontimeout`, `timeout` or `writetimeout`. JavaMail then waits for ever, so a hung SMTP server holds the `sendOTP` request thread (checklist §08). Found while planning Phase 8 -> T8.1d.
+
+### F-79 (L) Chat main page drops its error codes
+- **Status (2026-12-11): fixed by T8.1b**, checked by `T31Test` and in a browser. Original defect below.
+- `SessionController` redirects to `chatMain&error=unauthorized|invalid_id|create_failed`; `chat_main.jsp` shows nothing for any of them (checklist §01) -> T8.1b.

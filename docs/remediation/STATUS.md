@@ -1,8 +1,9 @@
 # Remediation Status
 
 **Last updated:** 2026-12-11. Phase 6 merged to `revamp/d_dev` (PR #136). **Phase 7 implemented** on `revamp/fix/f_t7_tests`: 40 unit tests green on JDK 8 and 17, offline harness 847/847, security script 94 passed / 0 failed / 1 skipped on real Tomcat + SQL Server.
-**Current phase:** 7, Tests (done except the NetBeans click and PR approval)
-**Next task:** T7.4 (needs NetBeans), then Phase 8. T6.8 stays open and optional.
+**Phase 7 merged** to `revamp/d_dev` (PR #137, `894820a`).
+**Current phase:** 8, UI state and accessibility: **implemented and verified** on `revamp/fix/f_t8_ui_accessibility` (pushed, no PR). Unit 42, offline harness 854/854, JS 15, accessibility checker `ALL PASS` (193 at the start), security script 94/0/1, headless-Edge keyboard walkthroughs 96/96. Reviewed by a second agent (no Critical; two findings fixed).
+**Next task:** the user tries the branch and asks for the PR. T7.4 (needs NetBeans) and T6.8 (optional) stay open.
 
 > Update this file at the end of every session (see README → Session protocol). Keep it short. History goes
 > in the *Session log*; detail goes in TASKS.md.
@@ -18,8 +19,8 @@
 | 4 Money & concurrency | 0 / 7 (all implemented, `[~]`, awaiting runtime verification) | merged (PR #134); runtime checks + migration 002 pending |
 | 5 Failure & observability | 0 / 6 (all implemented, `[~]`, awaiting runtime verification) | merged (PR #135); runtime checks + migration 003 pending |
 | 6 Data, config, ops | 0 / 8 (T6.1-T6.7 implemented, `[~]`; T6.8 optional, not started) | merged (PR #136); runtime checks pending |
-| 7 Tests | 2 / 4 (T7.1 `[~]`, T7.4 new) | branch `revamp/fix/f_t7_tests`, pushed, no PR yet |
-| 8 UI & accessibility | 0 / 3 | not started |
+| 7 Tests | 2 / 4 (T7.1 `[~]`, T7.4 open) | merged (PR #137) |
+| 8 UI & accessibility | 4 / 4 | implemented and verified; waiting for the PR |
 
 ## Risk right now (what is still exploitable)
 
@@ -32,6 +33,7 @@ Every critical finding is still open. The worst, in order:
 
 ## In progress
 
+- **Phase 8** on `revamp/fix/f_t8_ui_accessibility` (from `origin/revamp/d_dev` @ `894820a`), done; see the T8.4 notes in TASKS for what the checks did not cover.
 - **Phase 7** on `revamp/fix/f_t7_tests` (from `origin/revamp/d_dev` @ `f666c07`; commits T7.1, T7.2, T7.3, docs). Not reviewed by a second agent.
 - **Phase 6 (T6.1-T6.7)** on branch `revamp/fix/f_t6_data_config_ops` (one branch, from `origin/revamp/d_dev` @ `9ec1448`, the merge of PR #135; commits: T6.1, T6.5, T6.2, T6.3, T6.4, T6.6, T6.7, docs). All `[~]`: implemented and checked offline; the per-task notes in `TASKS.md` say what was **not** verified. Not reviewed by a second agent yet.
 - **Phase 5 (T5.1-T5.6)** on branch `revamp/fix/f_t5_failure_observability` (one branch, from `origin/revamp/d_dev` @ `93e7d85`, the merge of PR #134; commits: T5.1, T5.2, T5.3, T5.4 (one per DAO), T5.5, T5.6, docs). All `[~]`: implemented and checked offline; the per-task notes in `TASKS.md` say what was **not** verified. Reviewed 2026-12-09.
@@ -40,6 +42,7 @@ Every critical finding is still open. The worst, in order:
 
 ## Blocked / waiting on the user
 
+- **Phase 8**: Clean and Build in NetBeans, click through the app, then say when to open the PR to `revamp/d_dev`. Optional new key `SMTP_TIMEOUT_MS` (default 10000). Not covered by the checks: screen reader, other browsers, mobile widths, real Gemini and e-mail.
 - **Phase 7**: open the project in NetBeans, run **Test Project** (40 tests), and let it regenerate `build-impl.xml` (T7.4, F-77). The security script covers much of the curl part of the Phase 1-3 runtime checks below on a fresh database; browser click-throughs and your own database (migrations) are still open.
 - **Phase 6 first run**: no migration. **After pulling the branch run Clean and Build once in NetBeans**: `nbproject/project.properties` was rewritten (T6.7) and four jars were added to `web/WEB-INF/lib` (including a 14 MB `poi-ooxml-full`, D-37). If NetBeans still complains about a library, remove it from the project's Libraries node and let it use the new relative references. `bash docs/remediation/verify/build-check.sh` shows what a fresh machine would trip over.
 - **Please answer Q-1** (D-34): `max_storage_mb` = per-file cap, `total_storage_mb` = total quota. T6.4 now **enforces `total_storage_mb` for every tier, Premium included** (Premium used to be exempt; seed value 51200 MB). If that is not what you want, say so before merging.
@@ -82,7 +85,6 @@ Every critical finding is still open. The worst, in order:
 | D-08 | Missing config key: log at startup and fail closed on use, rather than aborting deployment | Adopted in T0.2 (see CONVENTIONS) |
 | D-12 | Admin may set a transaction to `PROCESSING` in addition to `SUCCESS`/`CANCELLED` (T1.7 text listed only the last two) | Adopted because the UI offers it; **please confirm** |
 | D-13 | Flagged documents are visible only to their owner and admins on every access path | Adopted in T1.3 (matches Explore) |
-| F-76 | The create-user form labels the `STUDENT` option "Premium (VIP)" but creates a Free account | Left as is; T8.3. **Which is intended?** |
 | D-14 | `/uploads/**` answers 404 for everyone | Adopted in T2.1 |
 | D-15 | Per-file upload cap = tier's `max_storage_mb` (read from the DB), at most 100 MB; 0 = no uploads | Adopted in T2.3, **please confirm** (this is Q-1) |
 | D-16 | The T2.2 migration copies and never deletes unless `--delete-old`; suspicious rows are reported, not migrated | Adopted in T2.2 |
@@ -117,7 +119,8 @@ Model: [`docs/BRANCHING.md`](../BRANCHING.md). `main` is frozen. All work branch
 | `revamp/fix/f_t4_money_concurrency` | T4.1-T4.7 (all of Phase 4, one branch) | merged to `revamp/d_dev` (PR #134) |
 | `revamp/fix/f_t5_failure_observability` | T5.1-T5.6 (all of Phase 5, one branch) | merged to `revamp/d_dev` (PR #135) |
 | `revamp/fix/f_t6_data_config_ops` | T6.1-T6.7 (all of Phase 6, one branch) | merged to `revamp/d_dev` (PR #136) |
-| `revamp/fix/f_t7_tests` | T7.1-T7.3 | implemented, pushed, not reviewed, no PR yet |
+| `revamp/fix/f_t7_tests` | T7.1-T7.3 | merged to `revamp/d_dev` (PR #137) |
+| `revamp/fix/f_t8_ui_accessibility` | Phase 8 | implemented and verified, pushed, no PR |
 
 ## Session log
 
@@ -137,3 +140,5 @@ Model: [`docs/BRANCHING.md`](../BRANCHING.md). `main` is frozen. All work branch
 | 2026-12-09 | Phase 5 review | Review of the whole branch (diff vs `93e7d85`, whole harness re-run: green) in a fresh session. **Should-fix (fixed):** `RememberTokenDAO.find` swallowed SQL errors and returned `null`, which `RememberMeService.authenticate` reads as "no such token" and answers by deleting the cookie, so a database blink logged a remembered user out for good (the F-30 class of bug the phase is about; D-31 had excluded the DAO) -> `find` throws `DataAccessException`, `RememberMeFilter` already catches it (anonymous request, cookie kept); `T5Test` +2 checks (the new one fails without the fix). **Nit (fixed):** `AdminController` create-user looked up the new id for the audit row outside any guard, so a failure there showed an error page for a user that had been created -> lookup guarded, row written with a null target id. Checked and found fine: filter order and ERROR dispatch, no remaining swallowed SQL error in a DAO except the optional-column reads, no `getMessage()`/`System.out` left, JS clients match the envelope, no stale `success`/`status` readers, migration 003 reads as valid T-SQL. Not audited by design (noted by T5.6): report status changes/deletion, deposit requests, admin profile edit. Known and left: an unhandled exception is logged by `RequestIdFilter` and also by Tomcat; `UploadController` error text has no request id | User: migration 003, runtime checks, D-27..D-31. Next: Phase 6 |
 | 2026-12-09 | Phase 6 (T6.1-T6.7) | Created `revamp/fix/f_t6_data_config_ops` from `origin/revamp/d_dev` (9ec1448, Phase 5 already merged), one commit per task. **T6.1** `DBUtils` builds a tomcat-jdbc pool from `AppConfig` (D-32). **T6.5** `Utils.Like` (escape + 100-character cap) in every `LIKE`. **T6.2** `GeminiService` rewritten: timeouts, typed `GeminiException`, capped history/answer, usage log, `AI_ENABLED`; `ChatBotController` 504/422/502/503 (D-36). **T6.3** `Utils.Page` + `pager.jspf`, OFFSET/FETCH with an id tie-breaker for Explore and the four admin lists, stat cards and dashboard from aggregate queries (D-33). **T6.4** quota from `total_storage_mb` of the DB tier for every tier (D-34), `Model.DTO.Tier` instead of magic ids (also in 14 JSPs), `SESSION_TIMEOUT_MINUTES`, `PREMIUM_PERIOD_DAYS`, `AppConfig.getIntInRange`. **T6.6** scheduler period 3600 s, per-pass log with counts, single-instance rule documented (D-35). **T6.7** `project.properties` was two files pasted together with machine paths: now one block with repo-relative jars, four jars added, `build-check.sh` (D-37). New harness classes `T6Test` (87 checks, incl. a local fake Gemini server) and `T6WebTest` (33 checks); `run.sh` gets tomcat-juli on its classpath. F-50, F-51, F-52, F-60, F-70, F-72 marked fixed in code | Independent review of the branch, then push. User: Clean and Build in NetBeans, answer Q-1 / D-32..D-37, run the checks in *Blocked*. Next: Phase 7 |
 | 2026-12-11 | Phase 7 (T7.1-T7.3) | Branch `revamp/fix/f_t7_tests`. **T7.1** JUnit 4 in `lib/test`, `endorsed.classpath` emptied (tests could not start after JDK 8), `build-check.sh` runs the tests. **T7.2** 40 unit tests; duplicate password rules removed. **T7.3** `security-regression.sh`, run on a throw-away database and Tomcat instance (both removed afterwards). D-38, F-71 fixed, F-77 + T7.4 new | User: Test Project in NetBeans, T7.4, PR approval. Next: Phase 8 |
+| 2026-12-11 | Phase 8 planning | Confirmed PR #137 merged. Wrote `PHASE8-PLAN.md` and `verify/a11y-check.js` (run on the JSPs: 193 violations). Split T8.1/T8.2, added T8.4, F-78, F-79. No application code changed; nothing committed | User: review the plan, confirm the F-76 default (add a real Premium option). Then Task 0 of the plan |
+| 2026-12-11 | Phase 8 (T8.1-T8.4) | Executed [PHASE8-PLAN.md](./PHASE8-PLAN.md) inline, one commit per task. Added `js/ui.js`, `js/dialog.js`, shared chat history, `a11y-check.js`, JS tests; SMTP timeouts; Premium option; removed `AdminLayout.tag` and the unused file viewer dialog. Runtime checks on a throw-away Tomcat + SQL Server with headless Edge; two defects found there and fixed. Whole-branch review by a separate agent: two keyboard/screen-reader findings fixed, five minors left (T8.4 notes). D-39..D-41; F-76, F-78, F-79 fixed | User: try it, ask for the PR |

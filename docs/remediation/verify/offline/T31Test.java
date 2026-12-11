@@ -74,6 +74,10 @@ public class T31Test {
 
             page("admin users page", "/MainController?action=listUsers", ESC1, "&#39;&lt;/script&gt;&lt;script&gt;alert(2)&lt;/script&gt;",
                     "x&quot; autofocus onfocus=&quot;alert(9)", "&lt;svg onload=alert(3)&gt;");
+            page("admin create form offers both student tiers", "/MainController?action=listUsers", "Học viên (Free)", "Học viên (Premium)");
+            page("admin icon buttons name the user, escaped", "/MainController?action=listUsers",
+                    "aria-label=\"Xóa tài khoản x&quot; autofocus onfocus=&quot;alert(9)\"",
+                    "aria-label=\"Chỉnh sửa x&quot; autofocus onfocus=&quot;alert(9)\"");
             page("admin documents page", "/AdminController?action=listPublicDocs", ESC1);
             page("admin transactions page", "/MainController?action=adminListTransactions", "x&quot; autofocus onfocus=&quot;alert(9)");
             page("admin report-config page", "/MainController?action=reportConfigList", "&lt;u&gt;ZZ", "&lt;/script&gt;&lt;script&gt;alert(2)");
@@ -105,7 +109,12 @@ public class T31Test {
             page("user dashboard (folder view, Gson data)", "/FolderController?action=viewFolder", J1, "&#39;&lt;/script&gt;");
             page("user dashboard inside a folder", "/FolderController?action=viewFolder&folderId=" + folder, ESC1);
             page("explore page (Gson data)", "/DocumentController?action=explore", J1);
-            page("chat main page", "/SessionController?action=chatMain", "&#39;&lt;/script&gt;&lt;script&gt;");
+            page("explore says when a search matched nothing", "/DocumentController?action=explore&query=zzzz-none",
+                    "Không tìm thấy tài liệu nào khớp", "Xóa tìm kiếm");
+            page("chat main page", "/SessionController?action=chatMain", "&#39;&lt;/script&gt;&lt;script&gt;",
+                    "aria-label=\"Xóa &#039;&lt;/script&gt;");
+            page("chat main shows the error it was redirected with", "/SessionController?action=chatMain&error=create_failed",
+                    "Không tạo được cuộc trò chuyện");
             page("chat session page (server-rendered messages)", "/SessionController?action=viewSession&sessionId=" + sess,
                     "&lt;script&gt;alert(5)&lt;/script&gt;", "&lt;img src=x onerror=alert(6)&gt;", "&#39;&lt;/script&gt;&lt;script&gt;");
             page("document view page", "/DocumentController?action=viewPage&docId=" + sdoc, ESC1);

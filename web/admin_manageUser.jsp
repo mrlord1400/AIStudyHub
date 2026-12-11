@@ -63,7 +63,7 @@
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
                         <span>Dashboard</span>
                     </a>
-                    <a href="<%= request.getContextPath()%>/MainController?action=listUsers" class="nav-link-active">
+                    <a href="<%= request.getContextPath()%>/MainController?action=listUsers" class="nav-link-active" aria-current="page">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
                         <span>Quản lý người dùng</span>
                     </a>
@@ -167,14 +167,14 @@
                                     <% }%>
                                 </td>
                                 <td class="px-6 py-4 text-right space-x-2">
-                                    <button type="button" class="js-edit-user p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors dark:hover:bg-gray-700 inline-flex" data-id="<%= u.getUserId()%>" data-username="<%= Utils.Html.esc(u.getUsername())%>" data-email="<%= Utils.Html.esc(u.getEmail() != null ? u.getEmail() : "")%>" data-balance="<%= u.getBalance()%>" data-role="<%= Utils.Html.esc(u.getRole())%>" data-tier="<%= u.getTierId()%>" data-status="<%= Utils.Html.esc(u.getStatus())%>" title="Chỉnh sửa">
+                                    <button type="button" class="js-edit-user p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors dark:hover:bg-gray-700 inline-flex" data-id="<%= u.getUserId()%>" data-username="<%= Utils.Html.esc(u.getUsername())%>" data-email="<%= Utils.Html.esc(u.getEmail() != null ? u.getEmail() : "")%>" data-balance="<%= u.getBalance()%>" data-role="<%= Utils.Html.esc(u.getRole())%>" data-tier="<%= u.getTierId()%>" data-status="<%= Utils.Html.esc(u.getStatus())%>" title="Chỉnh sửa" aria-label="Chỉnh sửa <%= Utils.Html.esc(u.getUsername())%>">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
                                     </button>
 
                                     <form action="<%= request.getContextPath()%>/AdminController" method="POST" class="inline-block" onsubmit="return confirm('CẢNH BÁO: Hành động này sẽ xóa vĩnh viễn người dùng này cùng toàn bộ tài liệu và lịch sử chat của họ. Bạn có chắc chắn?');">
                                         <input type="hidden" name="action" value="deleteUser" />
                                         <input type="hidden" name="user_id" value="<%= u.getUserId()%>" />
-                                        <button type="submit" class="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors dark:hover:bg-gray-700 inline-flex" title="Xóa tài khoản">
+                                        <button type="submit" class="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors dark:hover:bg-gray-700 inline-flex" title="Xóa tài khoản" aria-label="Xóa tài khoản <%= Utils.Html.esc(u.getUsername())%>">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                                         </button>
                                     </form>
@@ -193,65 +193,66 @@
             <%@ include file="/WEB-INF/jspf/pager.jspf" %>
         </main>
 
-        <div id="createUserModal" class="fixed inset-0 z-50 hidden bg-gray-900/60 backdrop-blur-sm flex justify-center items-center">
+        <div id="createUserModal" role="dialog" aria-modal="true" aria-labelledby="createUserTitle" class="fixed inset-0 z-50 hidden bg-gray-900/60 backdrop-blur-sm flex justify-center items-center">
             <div class="bg-white w-full max-w-md rounded-2xl p-6 shadow-2xl dark:bg-gray-800">
-                <h2 class="text-xl font-bold text-gray-900 mb-6 dark:text-white">Thêm người dùng mới</h2>
+                <h2 id="createUserTitle" class="text-xl font-bold text-gray-900 mb-6 dark:text-white">Thêm người dùng mới</h2>
                 <form action="<%= request.getContextPath()%>/AdminController" method="POST" class="space-y-4">
                     <input type="hidden" name="action" value="createUser" />
 
                     <div>
-                        <label class="form-label">Tên đăng nhập</label>
-                        <input type="text" name="username" required class="form-input" placeholder="Nhập username..." />
+                        <label for="newUserName" class="form-label">Tên đăng nhập</label>
+                        <input id="newUserName" type="text" name="username" required class="form-input" placeholder="Nhập username..." />
                     </div>
                     <div>
-                        <label class="form-label">Email</label>
-                        <input type="email" name="email" required class="form-input" placeholder="example@mail.com" />
+                        <label for="newUserEmail" class="form-label">Email</label>
+                        <input id="newUserEmail" type="email" name="email" required class="form-input" placeholder="example@mail.com" />
                     </div>
                     <div>
-                        <label class="form-label">Mật khẩu</label>
-                        <input type="password" name="password" required class="form-input" placeholder="••••••••" />
+                        <label for="newUserPassword" class="form-label">Mật khẩu</label>
+                        <input id="newUserPassword" type="password" name="password" required class="form-input" placeholder="••••••••" />
                     </div>
                     <div>
-                        <label class="form-label">Loại tài khoản</label>
-                        <select name="role" class="form-input cursor-pointer">
-                            <option value="STUDENT">Premium (VIP)</option>
+                        <label class="form-label" for="newAccountType">Loại tài khoản</label>
+                        <select name="role" id="newAccountType" class="form-input cursor-pointer">
+                            <option value="STUDENT">Học viên (Free)</option>
+                            <option value="PREMIUM">Học viên (Premium)</option>
                             <option value="ADMIN">Admin (Quản trị viên)</option>
                         </select>
                     </div>
 
                     <div class="flex justify-end space-x-3 pt-4">
-                        <button type="button" onclick="closeCreateModal()" class="btn-secondary">Hủy</button>
+                        <button type="button" data-dialog-close onclick="closeCreateModal()" class="btn-secondary">Hủy</button>
                         <button type="submit" class="btn-primary">Tạo tài khoản</button>
                     </div>
                 </form>
             </div>
         </div>
 
-        <div id="editUserModal" class="fixed inset-0 z-50 hidden bg-gray-900/60 backdrop-blur-sm flex justify-center items-center">
+        <div id="editUserModal" role="dialog" aria-modal="true" aria-labelledby="editUserTitle" class="fixed inset-0 z-50 hidden bg-gray-900/60 backdrop-blur-sm flex justify-center items-center">
             <div class="bg-white w-full max-w-lg rounded-2xl p-6 shadow-2xl dark:bg-gray-800">
-                <h2 class="text-xl font-bold text-gray-900 mb-6 dark:text-white">Cập nhật thông tin</h2>
+                <h2 id="editUserTitle" class="text-xl font-bold text-gray-900 mb-6 dark:text-white">Cập nhật thông tin</h2>
                 <form action="<%= request.getContextPath()%>/AdminController" method="POST" class="space-y-4">
                     <input type="hidden" name="action" value="updateUser" />
                     <input type="hidden" name="user_id" id="editUserId" />
 
                     <div class="grid grid-cols-2 gap-4">
                         <div>
-                            <label class="form-label">Tên đăng nhập</label>
+                            <label for="editUsername" class="form-label">Tên đăng nhập</label>
                             <input type="text" name="newUsername" id="editUsername" required class="form-input" />
                         </div>
                         <div>
-                            <label class="form-label">Email</label>
+                            <label for="editEmail" class="form-label">Email</label>
                             <input type="email" name="newEmail" id="editEmail" required class="form-input" />
                         </div>
                     </div>
 
                     <div class="grid grid-cols-2 gap-4">
                         <div>
-                            <label class="form-label">Số dư Coin</label>
+                            <label for="editBalance" class="form-label">Số dư Coin</label>
                             <input type="number" name="newBalance" id="editBalance" required class="form-input" min="0" />
                         </div>
                         <div>
-                            <label class="form-label">Cấp bậc (Tier ID)</label>
+                            <label for="editTier" class="form-label">Cấp bậc (Tier ID)</label>
                             <select name="newTierId" id="editTier" class="form-input cursor-pointer">
                                 <option value="2">Free</option>
                                 <option value="3">Premium</option>
@@ -261,14 +262,14 @@
 
                     <div class="grid grid-cols-2 gap-4">
                         <div>
-                            <label class="form-label">Phân quyền (Role)</label>
+                            <label for="editRole" class="form-label">Phân quyền (Role)</label>
                             <select name="newRole" id="editRole" class="form-input cursor-pointer">
                                 <option value="STUDENT">STUDENT</option>
                                 <option value="ADMIN">ADMIN</option>
                             </select>
                         </div>
                         <div>
-                            <label class="form-label">Trạng thái</label>
+                            <label for="editStatus" class="form-label">Trạng thái</label>
                             <select name="newStatus" id="editStatus" class="form-input cursor-pointer">
                                 <option value="ACTIVE">Hoạt động (ACTIVE)</option>
                                 <option value="SUSPENDED">Tạm khóa (SUSPENDED)</option>
@@ -278,7 +279,7 @@
                     </div>
 
                     <div class="flex justify-end space-x-3 pt-4 border-t border-gray-100 dark:border-gray-700 mt-6">
-                        <button type="button" onclick="closeEditModal()" class="btn-secondary">Hủy</button>
+                        <button type="button" data-dialog-close onclick="closeEditModal()" class="btn-secondary">Hủy</button>
                         <button type="submit" class="btn-primary">Lưu thay đổi</button>
                     </div>
                 </form>

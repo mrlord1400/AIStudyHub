@@ -87,7 +87,7 @@
 
         <header class="topbar">
             <div class="flex items-center space-x-4 min-w-0">
-                <button onclick="window.close()" class="p-2.5 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 text-gray-600 transition-colors dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300" title="Đóng tab">
+                <button aria-label="Đóng tab" onclick="window.close()" class="p-2.5 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 text-gray-600 transition-colors dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300" title="Đóng tab">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
                 </button>
                 <div class="min-w-0">
@@ -138,7 +138,7 @@
             <span class="badge <%= permBadgeClass %> ml-auto"><%= permLabel %></span>
         </div>
 
-        <div class="layout">
+        <main class="layout">
 
             <div class="viewer-pane">
                 <iframe src="<%= request.getContextPath()%>/DocumentController?action=viewDoc&docId=<%= doc.getDocumentId()%>" class="w-full h-full border-0"></iframe>
@@ -147,7 +147,7 @@
             <aside id="metaViewPanel" class="sidebar-panel sidebar-hidden">
                 <div class="sidebar-header">
                     <h2 class="sidebar-title">Thông tin tài liệu</h2>
-                    <button onclick="closeSidebar()" class="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg transition-colors">
+                    <button aria-label="Đóng" onclick="closeSidebar()" class="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg transition-colors">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
                     </button>
                 </div>
@@ -187,7 +187,7 @@
                     <span class="meta-value"><%= doc.getUpdatedAt() != null ? doc.getUpdatedAt().format(formatter) : "—"%></span>
                 </div>
             </aside>
-        </div>
+        </main>
 
         <script>
             // ─── Sidebar toggle logic ───────────────────────────────────────

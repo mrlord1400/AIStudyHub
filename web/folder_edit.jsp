@@ -130,7 +130,7 @@
                     <span class="brand-text">AI Study Hub</span>
                 </div>
                 <nav class="space-y-1 w-full">
-                    <a href="<%= request.getContextPath()%>/FolderController?action=viewFolder" class="nav-link-active">
+                    <a href="<%= request.getContextPath()%>/FolderController?action=viewFolder" class="nav-link-active" aria-current="page">
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
                         <span>Tài liệu của tôi</span>
                     </a>
@@ -185,13 +185,13 @@
 
                     <div class="space-y-5">
                         <div>
-                            <label class="form-label">Tên thư mục <span class="text-red-500">*</span></label>
-                            <input type="text" name="folderName" value="<%= Utils.Html.esc(folder.getFolderName()) %>" required class="form-input" placeholder="Nhập tên thư mục mới..." />
+                            <label for="folderName" class="form-label">Tên thư mục <span class="text-red-500">*</span></label>
+                            <input id="folderName" type="text" name="folderName" value="<%= Utils.Html.esc(folder.getFolderName()) %>" required class="form-input" placeholder="Nhập tên thư mục mới..." />
                         </div>
 
                         <div>
-                            <label class="form-label">Vị trí cấp cha (Phân cấp cây)</label>
-                            <select name="parentFolderId" class="form-input">
+                            <label for="parentFolderId" class="form-label">Vị trí cấp cha (Phân cấp cây)</label>
+                            <select id="parentFolderId" name="parentFolderId" class="form-input">
                                 <option value="" <%= folder.getParentFolderId() == null ? "selected" : "" %>>-- Đưa ra ngoài cùng (Thư mục gốc) --</option>
                                 <% if (myFolders != null) {
                                         for (Folder f : myFolders) {
@@ -210,9 +210,9 @@
                         </div>
 
                         <div>
-                            <label class="form-label">Quyền bảo mật</label>
+                            <label for="folderSharing" class="form-label">Quyền bảo mật</label>
                             <% String perm = folder.getSharingPermission() != null ? folder.getSharingPermission().toUpperCase() : "PRIVATE"; %>
-                            <select name="sharingPermission" class="form-input">
+                            <select id="folderSharing" name="sharingPermission" class="form-input">
                                 <option value="PRIVATE" <%= "PRIVATE".equals(perm) ? "selected" : "" %>>Riêng tư (Chỉ thành viên trong thư mục)</option>
                                 <option value="FRIENDS_ONLY" <%= "FRIENDS_ONLY".equals(perm) ? "selected" : "" %>>Chỉ bạn bè</option>
                                 <option value="PUBLIC" <%= "PUBLIC".equals(perm) ? "selected" : "" %>>Công khai (Mọi người có thể tìm thấy)</option>

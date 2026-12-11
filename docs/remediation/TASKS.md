@@ -464,13 +464,47 @@ Each task should fit in one session. If it doesn't, split it here first.
 
 ## Phase 8 — UI state & accessibility (checklist §01, §10)
 
-### [ ] T8.1 Interface-state pass on the AJAX pages
+Step-by-step plan with code, tests and commits: [PHASE8-PLAN.md](./PHASE8-PLAN.md) (written 2026-12-11).
+Work order: T8.2a, T8.1a-e, T8.2b, T8.3, T8.2c, T8.2d, T8.4.
+
+### [x] T8.1 Interface-state pass on the AJAX pages
 - **Scope:** `chat_session.jsp`, `chat_main.jsp`, `FileExplore.jsp`, `forgot_password.jsp`: loading/error/empty as one chain, re-entry guards on send buttons, stale-response handling, timeout vs failure messages.
+- [x] **T8.1a** Shared request-state helpers `web/js/ui.js` with `node --test` checks.
+- [x] **T8.1b** One chat-history fragment for both chat pages: guarded actions, errors, keyboard access (F-79).
+- [x] **T8.1c** Chat send: single flight, client deadline, a failed send keeps the input and is not stored twice.
+- [x] **T8.1d** Forgot password states and deadlines; SMTP timeouts (F-78).
+- [x] **T8.1e** Explore: distinct empty states, bookmark guard, download counter.
+- **Depends:** T8.2a.
 
-### [ ] T8.2 Accessibility pass
+### [x] T8.2 Accessibility pass
 - **Scope:** clickable `div`s → buttons, names for icon-only buttons, form labels, modal focus management, keyboard-only walkthrough of upload, chat and admin user edit.
+- [x] **T8.2a** `verify/a11y-check.js` (193 violations at the start), dialog focus manager, focus ring, reduced motion.
+- [x] **T8.2b** User dashboard. **T8.2c** Admin pages. **T8.2d** Remaining pages (checker ends at `ALL PASS`).
 
-### [ ] T8.3 Admin user forms: labels that match what they do
+### [x] T8.4 Runtime verification of Phase 8 and close
+- **Scope:** browser checks and the keyboard-only walkthrough on a real instance, docs, PR description (checklist Part 3).
+- **Depends:** T8.1-T8.3.
+- **Notes (2026-12-11):** checked on a throw-away Tomcat 9.0.113 + SQL Server Express instance with a local stand-in for Gemini
+  (database, login and instance removed afterwards). `security-regression.sh` 94 passed / 0 failed / 1 skipped (e-mail).
+  Headless Edge driven with keyboard events only: upload, chat (double Enter while editing gave one delete, one send, one prompt;
+  slow AI then resend left one stored copy; offline kept the input), chat history, forgot password (one request, countdown right
+  after a 30 s frozen tab), Explore (vi-VN download total), wallet, document delete dialog, admin user edit, and no console errors
+  on 24 pages. A silent mail server now times out after 10 s (F-78). The run found and fixed one defect (focus lost after pin/unpin)
+  and one visual flaw (clipped focus outline on dashboard cards).
+- **Not covered:** no screen reader, no human at the keyboard, Edge only, no narrow screens, real Gemini and real e-mail delivery,
+  and the operating system's own file picker (the file was injected).
+- **Review (2026-12-11):** a separate agent reviewed the whole branch: no Critical issue. Fixed from it: row button names and the
+  delete question now follow a rename; Explore keeps focus after a download. Left as minors: a delete that times out but succeeded
+  keeps edit mode until Esc or reload; the chat log live region may be read out on load (no screen reader tried); the chat script
+  still prints the context path and session id into `<script>`; the `limitHistory` javadoc is misplaced; the edit hint is not
+  announced. Also seen, older than this phase: the history drawer close icon draws one diagonal instead of an X, and the OTP
+  e-mail says "2 phút" whatever `OTP_VALID_SECONDS` is.
+- **PR description (checklist Part 3), when the user asks for the PR:** requests: page load 1; chat send 1 (2 when editing);
+  rename/pin/delete/bookmark 1 each; OTP actions 1 each. Failure: every AJAX action shows a Vietnamese message, a timeout has its
+  own, failed input is kept. Concurrency: client guards stop double submits in one tab; the server rules of Phase 4 are unchanged.
+  Configuration: new `SMTP_TIMEOUT_MS` (10000); the chat deadline follows the two `GEMINI_*_TIMEOUT_MS` keys. Not applied: D-41.
+
+### [x] T8.3 Admin user forms: labels that match what they do
 - **Findings:** F-76
 - **Scope:** `admin_manageUser.jsp`. The create form's account-type option `STUDENT` is labelled "Premium (VIP)" but creates a Free (tier 2) account; either relabel it "Học viên (Free)" and add a real Premium option (role STUDENT, tier 3, which `AdminController.createUser` already supports as `premium`), or decide it is intentional. Remove the stale `free`/`premium` string aliases once the form is settled.
 - **Verify:** creating each account type produces the role and tier its label says.

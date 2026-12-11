@@ -126,7 +126,7 @@
                 background-color: #1f2937 !important;
                 border-color: #374151 !important;
             }
-            .chat-header h2 {
+            .chat-header h2, .chat-header h1 {
                 color: #ffffff !important;
             }
             .chat-sub-header {
@@ -300,7 +300,7 @@
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
                         <span>Khám phá tài liệu</span>
                     </a>
-                    <a href="<%= request.getContextPath()%>/SessionController?action=chatMain" class="nav-link-active">
+                    <a href="<%= request.getContextPath()%>/SessionController?action=chatMain" class="nav-link-active" aria-current="page">
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>
                         <span>AI Chatbot</span>
                     </a>
@@ -344,7 +344,7 @@
 
                         <a href="<%= request.getContextPath()%>/MainController?action=friendList" 
                            class="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-colors dark:hover:text-indigo-400 dark:hover:bg-indigo-950/40 flex-shrink-0" 
-                           title="Danh sách bạn bè">
+                           title="Danh sách bạn bè" aria-label="Danh sách bạn bè">
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
                             <circle cx="9" cy="7" r="4"/>
@@ -361,10 +361,10 @@
             </div>
         </aside>
 
-        <div class="chat-container">
+        <main class="chat-container">
             <div class="chat-header">
-                <h2 class="text-base font-bold tracking-tight">AI Chatbot</h2>
-                <div class="relative cursor-pointer p-1.5 hover:bg-gray-700 rounded-full transition-colors">
+                <h1 class="text-base font-bold tracking-tight">AI Chatbot</h1>
+                <div aria-hidden="true" class="relative p-1.5 rounded-full">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-300"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
                     <span class="absolute top-1 right-1 w-4 h-4 bg-red-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center scale-90 border border-gray-800">3</span>
                 </div>
@@ -395,10 +395,10 @@
                 </div>
 
                 <div class="chat-bg-area" id="chatMessageLogs">
-                    <div class="max-w-4xl mx-auto space-y-6" id="chatLogsContainer">
+                    <div class="max-w-4xl mx-auto space-y-6" id="chatLogsContainer" role="log" aria-live="polite">
                         <c:choose>
                             <c:when test="${empty messageList}">
-                                <div class="flex items-start gap-3">
+                                <div id="welcomeBubble" class="flex items-start gap-3">
                                     <div class="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-white flex-shrink-0 shadow-sm">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.886L4.2 10.8 10.088 12.714 12 18.6l1.912-5.886L19.8 10.8l-5.886-1.914Z"/></svg>
                                     </div>
@@ -417,7 +417,7 @@
                                                     <div class="bg-indigo-600 text-white rounded-2xl p-4 text-sm shadow-sm relative msg-content">
                                                         <p class="leading-relaxed font-medium"><c:out value="${msg.messageContent}"/></p>
                                                     </div>
-                                                    <div class="flex items-center gap-3 mr-1 text-gray-500 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                                                    <div class="flex items-center gap-3 mr-1 text-gray-500 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-200">
                                                         <button onclick="editPrompt(this)" class="flex items-center gap-1 hover:text-indigo-400 transition-colors text-[11px] font-medium" title="Sửa lời nhắc">
                                                             <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
                                                             <span>Sửa & Gửi lại</span>
@@ -443,7 +443,7 @@
                                                     <div class="bot-msg-box border rounded-2xl p-4 shadow-sm relative transition-colors duration-200">
                                                         <div class="prose prose-sm prose-invert max-w-none leading-relaxed font-medium markdown-content msg-content"><c:out value="${msg.messageContent}"/></div>
                                                     </div>
-                                                    <div class="flex items-center gap-2 ml-2 text-gray-500 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                                                    <div class="flex items-center gap-2 ml-2 text-gray-500 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-200">
                                                         <button onclick="copyMessageContent(this)" class="flex items-center gap-1 hover:text-emerald-400 transition-colors text-[11px] font-medium" title="Copy câu trả lời">
                                                             <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                                                             <span class="copy-text">Copy</span>
@@ -461,13 +461,13 @@
 
                 <div class="chat-footer-input">
                     <div class="max-w-4xl mx-auto">
-                        <div id="chatConfig" class="hidden" data-attachment="<c:out value="${attachedDocName}"/>" data-initial="<%= Utils.Html.esc(username != null && !username.isEmpty() ? username.substring(0, 1) : "U")%>"></div>
+                        <div id="chatConfig" class="hidden" data-deadline="<%= Controller.ChatBotController.clientDeadlineSeconds() %>" data-attachment="<c:out value="${attachedDocName}"/>" data-initial="<%= Utils.Html.esc(username != null && !username.isEmpty() ? username.substring(0, 1) : "U")%>"></div>
                         <div id="filePreviewContainer" class="mb-2.5 flex flex-wrap gap-2 ${empty attachedDocName ? 'hidden' : ''}">
                             <c:if test="${not empty attachedDocName}">
                                 <div id="attachment-chip" class="flex items-center space-x-2 bg-indigo-900/50 border border-indigo-500 text-indigo-300 px-3 py-1.5 rounded-xl text-xs font-semibold shadow-sm">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>
                                     <span class="max-w-[200px] truncate"><c:out value="${attachedDocName}"/></span>
-                                    <button onclick="removeAttachedFile()" class="hover:text-red-400 transition-colors ml-1 p-0.5 rounded-full hover:bg-gray-700">
+                                    <button type="button" aria-label="Bỏ tệp đính kèm" onclick="removeAttachedFile()" class="hover:text-red-400 transition-colors ml-1 p-0.5 rounded-full hover:bg-gray-700">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></svg>
                                     </button>
                                 </div>
@@ -475,17 +475,18 @@
                         </div>
 
                         <form id="chatUploadForm" action="<%= request.getContextPath()%>/UploadController?action=upload&sessionId=${currentChat.sessionId}" method="POST" enctype="multipart/form-data" class="hidden">
-                            <input type="file" id="chatFileInput" name="file" accept=".docx, .pptx, .xlsx, .pdf, .txt" onchange="document.getElementById('chatUploadForm').submit();">
+                            <input type="file" id="chatFileInput" aria-label="Chọn tệp đính kèm" name="file" accept=".docx, .pptx, .xlsx, .pdf, .txt" onchange="document.getElementById('chatUploadForm').submit();">
                         </form>
 
+                        <p id="editHint" class="hidden text-xs text-amber-400 mb-1">Đang sửa tin nhắn, gửi sẽ thay tin cũ. Nhấn Esc để hủy.</p>
                         <div class="flex items-center gap-3">
-                            <button onclick="document.getElementById('chatFileInput').click()" class="p-2.5 text-gray-400 hover:text-indigo-400 hover:bg-gray-700 rounded-xl transition-all flex-shrink-0" title="Đính kèm tài liệu mới">
+                            <button id="attachBtn" type="button" aria-label="Đính kèm tài liệu mới" onclick="document.getElementById('chatFileInput').click()" class="p-2.5 text-gray-400 hover:text-indigo-400 hover:bg-gray-700 rounded-xl transition-all flex-shrink-0" title="Đính kèm tài liệu mới">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
                             </button>
 
                             <div class="chat-input-wrapper flex-1 relative flex items-center border rounded-xl shadow-sm px-4 py-3">
-                                <input type="text" id="userChatInput" placeholder="Nhập câu hỏi của bạn... (Ấn Enter để gửi)" class="w-full bg-transparent border-none text-sm text-gray-200 placeholder-gray-500 focus:outline-none" onkeydown="handleInputKeyDown(event)"/>
-                                <button onclick="processSendMessage()" class="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors shadow-sm flex items-center justify-center">
+                                <input type="text" id="userChatInput" aria-label="Câu hỏi cho AI" placeholder="Nhập câu hỏi của bạn... (Ấn Enter để gửi)" class="w-full bg-transparent border-none text-sm text-gray-200 placeholder-gray-500 focus:outline-none" onkeydown="handleInputKeyDown(event)"/>
+                                <button id="sendBtn" type="button" aria-label="Gửi câu hỏi" onclick="processSendMessage()" class="disabled:opacity-50 absolute right-2 top-1/2 -translate-y-1/2 p-1.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors shadow-sm flex items-center justify-center">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" x2="11" y1="2" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
                                 </button>
                             </div>
@@ -516,286 +517,13 @@
                 </div>
 
             </div>
-        </div>
+        </main>
 
-        <div id="createSessionModal" class="fixed inset-0 z-[200] hidden bg-gray-950/60 backdrop-blur-sm flex items-center justify-center transition-opacity">
-            <div class="bg-[#1f2937] border border-gray-700 rounded-2xl p-6 w-full max-w-md shadow-2xl transform transition-all">
-                <h3 class="text-lg font-bold text-white mb-4">Bắt đầu cuộc trò chuyện</h3>
-                <form action="<%= request.getContextPath()%>/SessionController" method="POST">
-                    <input type="hidden" name="action" value="createSession">
-                    <div class="mb-5">
-                        <label class="block text-sm font-medium text-gray-400 mb-2">Tên chủ đề (Tùy chọn)</label>
-                        <input type="text" name="sessionName" placeholder="Ví dụ: Cấu trúc dữ liệu và Giải thuật..." 
-                               class="w-full bg-[#111827] border border-gray-600 text-white rounded-xl px-4 py-3 focus:outline-none focus:border-indigo-500 transition-colors">
-                    </div>
-                    <div class="flex justify-end gap-3">
-                        <button type="button" onclick="toggleCreateModal(false)" class="px-5 py-2.5 text-sm font-medium text-gray-300 hover:text-white hover:bg-gray-700 rounded-xl transition-colors">Hủy</button>
-                        <button type="submit" class="px-5 py-2.5 text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-500 rounded-xl transition-colors shadow-lg shadow-indigo-600/20">Tạo mới</button>
-                    </div>
-                </form>
-            </div>
-        </div>
+        <%@ include file="/WEB-INF/jspf/chat_history.jspf" %>
 
-        <div id="historyDrawer" class="fixed inset-0 z-[150] hidden bg-gray-950/40 backdrop-blur-xs flex justify-end">
-            <div onclick="toggleHistoryDrawer(false)" class="flex-1 h-full"></div>
-            <div class="w-full max-w-sm h-full shadow-2xl border-l border-gray-700 flex flex-col transform translate-x-full transition-transform duration-300 ease-out p-0 bg-[#1f2937]">
-
-                <div class="p-6 pb-4 border-b border-gray-700 flex-shrink-0">
-                    <div class="flex justify-between items-center mb-4">
-                        <div class="flex items-center space-x-2">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-indigo-400"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                            <h3 class="text-base font-bold text-white">Lịch sử hội thoại</h3>
-                        </div>
-                        <button onclick="toggleHistoryDrawer(false)" class="p-1.5 text-gray-400 hover:text-red-400 hover:bg-gray-700 rounded-lg transition-colors">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></svg>
-                        </button>
-                    </div>
-
-                    <div class="relative">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                        <input type="text" id="searchSessionInput" onkeyup="filterSessions()" placeholder="Tìm kiếm cuộc trò chuyện..." 
-                               class="w-full bg-[#111827] border border-gray-600 text-sm text-gray-200 rounded-xl pl-9 pr-4 py-2.5 focus:outline-none focus:border-indigo-500 transition-colors">
-                    </div>
-                </div>
-
-                <div class="flex-1 overflow-y-auto p-4 space-y-2" id="historyItemsContainer">
-                    <c:choose>
-                        <c:when test="${empty chatHistory}">
-                            <p class="text-xs text-gray-500 text-center py-4">Chưa có lịch sử hội thoại</p>
-                        </c:when>
-                        <c:otherwise>
-                            <c:forEach var="sessionItem" items="${chatHistory}">
-                                <c:set var="isActive" value="${sessionItem.sessionId == currentChat.sessionId}" />
-
-                                <div class="session-row p-3 rounded-xl border transition-all flex items-center justify-between group ${isActive ? 'bg-gray-800 border-gray-700' : 'bg-[#111827] border-transparent hover:border-gray-700 hover:bg-gray-800'}" 
-                                     data-name="<c:out value="${sessionItem.sessionName.toLowerCase()}"/>">
-
-                                    <div id="display-area-${sessionItem.sessionId}" class="flex-1 min-w-0 flex items-start space-x-3 cursor-pointer" onclick="selectHistorySession('${sessionItem.sessionId}')">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-500 mt-0.5 group-hover:text-indigo-400 flex-shrink-0"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                                        <div class="flex-1 min-w-0 pr-2">
-                                            <p id="title-text-${sessionItem.sessionId}" class="text-sm font-semibold ${isActive ? 'text-indigo-400' : 'text-gray-200'} truncate mb-0.5"><c:out value="${sessionItem.sessionName}"/></p>
-                                            
-                                            <c:if test="${sessionItem.pinned}">
-                                                <span id="pin-badge-${sessionItem.sessionId}"
-                                                      class="inline-flex items-center gap-1 text-[9px] font-bold text-yellow-400 mt-0.5">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" width="9" height="9" viewBox="0 0 24 24"
-                                                         fill="currentColor" stroke="currentColor" stroke-width="2">
-                                                    <line x1="12" y1="17" x2="12" y2="22"/>
-                                                    <path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/>
-                                                    </svg>
-                                                    Đã ghim
-                                                </span>
-                                            </c:if>
-                                            <c:if test="${!sessionItem.pinned}">
-                                                <span id="pin-badge-${sessionItem.sessionId}" class="hidden inline-flex items-center gap-1 text-[9px] font-bold text-yellow-400 mt-0.5">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" width="9" height="9" viewBox="0 0 24 24"
-                                                         fill="currentColor" stroke="currentColor" stroke-width="2">
-                                                    <line x1="12" y1="17" x2="12" y2="22"/>
-                                                    <path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/>
-                                                    </svg>
-                                                    Đã ghim
-                                                </span>
-                                            </c:if>
-                                            <span class="text-[10px] text-gray-500 font-medium block"><c:out value="${sessionItem.createdAt}"/></span>
-                                        </div>
-                                    </div>
-
-                                    <div id="edit-area-${sessionItem.sessionId}" class="hidden flex-1 items-center space-x-2">
-                                        <input type="text" id="edit-input-${sessionItem.sessionId}" value="<c:out value="${sessionItem.sessionName}"/>" 
-                                               class="w-full bg-[#1f2937] border border-indigo-500 text-white text-sm rounded px-2 py-1 focus:outline-none" 
-                                               onblur="handleBlurEdit('${sessionItem.sessionId}')" 
-                                               onkeydown="handleKeyEdit(event, '${sessionItem.sessionId}')">
-                                        <button onmousedown="confirmEditSession('${sessionItem.sessionId}')" class="text-emerald-400 hover:text-emerald-300 p-1 bg-gray-700 rounded transition-colors" title="Lưu">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                                        </button>
-                                    </div>
-
-                                    <div id="action-area-${sessionItem.sessionId}" class="hidden group-hover:flex items-center space-x-1 pl-1">
-                                        <button id="pin-btn-${sessionItem.sessionId}"
-                                                onclick="togglePinSession('${sessionItem.sessionId}', this)"
-                                                class="p-1.5 text-gray-400 hover:text-yellow-400 rounded-md hover:bg-gray-700 transition-colors"
-                                                title="${sessionItem.pinned ? 'Bỏ ghim' : 'Ghim'}">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
-                                                 viewBox="0 0 24 24" fill="${sessionItem.pinned ? 'currentColor' : 'none'}"
-                                                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                                                 class="${sessionItem.pinned ? 'text-yellow-400' : ''}">
-                                            <line x1="12" y1="17" x2="12" y2="22"/>
-                                            <path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/>
-                                            </svg>
-                                        </button>
-                                        <button onclick="startEditSession('${sessionItem.sessionId}')" class="p-1.5 text-gray-400 hover:text-blue-400 rounded-md hover:bg-gray-700 transition-colors" title="Đổi tên">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
-                                        </button>
-                                        <button data-name="<c:out value="${sessionItem.sessionName}"/>" onclick="deleteSession('${sessionItem.sessionId}', this.dataset.name)" class="p-1.5 text-gray-400 hover:text-red-400 rounded-md hover:bg-gray-700 transition-colors" title="Xóa">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                                        </button>
-                                    </div>
-
-                                </div>
-                            </c:forEach>
-                        </c:otherwise>
-                    </c:choose>
-                </div>
-            </div>
-        </div>
-
+        <script src="${pageContext.request.contextPath}/js/ui.js"></script>
+        <script src="${pageContext.request.contextPath}/js/chat-history.js"></script>
         <script>
-            // --- Modal & Drawer Logic ---
-            function toggleCreateModal(open) {
-                const modal = document.getElementById('createSessionModal');
-                if (open) {
-                    modal.classList.remove('hidden');
-                } else {
-                    modal.classList.add('hidden');
-                }
-            }
-
-            function selectHistorySession(sessionId) {
-                window.location.href = "<%= request.getContextPath()%>/SessionController?action=viewSession&sessionId=" + sessionId;
-            }
-
-            function toggleHistoryDrawer(open) {
-                const drawer = document.getElementById('historyDrawer');
-                const innerContent = drawer.querySelector('div:nth-child(2)');
-
-                if (open) {
-                    drawer.classList.remove('hidden');
-                    setTimeout(() => {
-                        innerContent.classList.remove('translate-x-full');
-                    }, 10);
-                } else {
-                    innerContent.classList.add('translate-x-full');
-                    setTimeout(() => {
-                        drawer.classList.add('hidden');
-                    }, 300);
-                }
-            }
-
-            function filterSessions() {
-                const input = document.getElementById("searchSessionInput").value.toLowerCase();
-                const rows = document.querySelectorAll(".session-row");
-
-                rows.forEach(row => {
-                    const sessionName = row.getAttribute("data-name");
-                    if (sessionName.includes(input)) {
-                        row.classList.remove("hidden");
-                        row.classList.add("flex");
-                    } else {
-                        row.classList.remove("flex");
-                        row.classList.add("hidden");
-                    }
-                });
-            }
-
-            // --- Inline Edit ---
-            function startEditSession(id) {
-                document.getElementById('display-area-' + id).classList.add('hidden');
-                document.getElementById('action-area-' + id).classList.remove('group-hover:flex');
-                document.getElementById('action-area-' + id).classList.add('hidden');
-
-                const editArea = document.getElementById('edit-area-' + id);
-                editArea.classList.remove('hidden');
-                editArea.classList.add('flex');
-
-                const input = document.getElementById('edit-input-' + id);
-                input.focus();
-                input.setSelectionRange(input.value.length, input.value.length);
-            }
-
-            function cancelEditSession(id) {
-                document.getElementById('edit-area-' + id).classList.add('hidden');
-                document.getElementById('edit-area-' + id).classList.remove('flex');
-
-                document.getElementById('display-area-' + id).classList.remove('hidden');
-                document.getElementById('action-area-' + id).classList.remove('hidden');
-                document.getElementById('action-area-' + id).classList.add('group-hover:flex');
-            }
-
-            function handleBlurEdit(id) {
-                setTimeout(() => {
-                    cancelEditSession(id);
-                }, 150);
-            }
-
-            function handleKeyEdit(event, id) {
-                if (event.key === 'Enter') {
-                    event.preventDefault();
-                    confirmEditSession(id);
-                } else if (event.key === 'Escape') {
-                    cancelEditSession(id);
-                }
-            }
-
-            function confirmEditSession(id) {
-                const newName = document.getElementById('edit-input-' + id).value.trim();
-                if (newName === "") {
-                    cancelEditSession(id);
-                    return;
-                }
-
-                const url = "<%= request.getContextPath()%>/SessionController?action=updateSessionName";
-                const formData = new URLSearchParams();
-                formData.append('sessionId', id);
-                formData.append('sessionNewName', newName);
-
-                fetch(url, {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-                    body: formData.toString()
-                })
-                        .then(response => response.json())
-                        .then(data => {
-                            if (data.ok) {
-                                document.getElementById('title-text-' + id).textContent = newName;
-                                document.getElementById('display-area-' + id).closest('.session-row').setAttribute('data-name', newName.toLowerCase());
-
-                                if (id == "${currentChat.sessionId}") {
-                                    document.getElementById('currentSessionTitle').textContent = newName;
-                                }
-                            } else {
-                                alert("Lỗi: " + data.message);
-                            }
-                            cancelEditSession(id);
-                        })
-                        .catch(err => {
-                            console.error("Edit Error:", err);
-                            cancelEditSession(id);
-                        });
-            }
-
-            // --- Delete Session ---
-            function deleteSession(id, name) {
-                if (confirm("Tất cả dữ liệu của cuộc trò chuyện '" + name + "' sẽ bị xóa vĩnh viễn. Bạn có chắc chắn không?")) {
-                    const url = "<%= request.getContextPath()%>/SessionController?action=deleteSession";
-                    const formData = new URLSearchParams();
-                    formData.append('sessionId', id);
-                    formData.append('sessionName', name);
-
-                    fetch(url, {
-                        method: 'POST',
-                        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-                        body: formData.toString()
-                    })
-                            .then(response => response.json())
-                            .then(data => {
-                                if (data.ok) {
-                                    if (id == "${currentChat.sessionId}") {
-                                        window.location.href = "<%= request.getContextPath()%>/SessionController?action=chatMain";
-                                    } else {
-                                        window.location.reload();
-                                    }
-                                } else {
-                                    alert(data.message || "Có lỗi xảy ra, không thể xóa cuộc trò chuyện.");
-                                }
-                            })
-                            .catch(err => {
-                                console.error("Delete Error:", err);
-                                alert("Không thể kết nối máy chủ. Vui lòng thử lại.");
-                            });
-                }
-            }
-
-
             // ==============================================================================
             // CÁC HÀM XỬ LÝ GIAO DIỆN VÀ GỬI TIN NHẮN (ĐÃ CHUYỂN LOGIC ATTACHMENT SANG BACK-END)
             // ==============================================================================
@@ -832,90 +560,175 @@
                 }
             }
 
+            const sendGuard = UI.createGuard();
+            const CHAT_URL = '<%= request.getContextPath()%>/ChatBotController';
+            const DELETE_URL = '<%= request.getContextPath()%>/SessionController?action=deleteMessagesFrom';
+            const CHAT_SESSION_ID = '${currentChat.sessionId}';
+            const SYSTEM_ERROR = 'Đã xảy ra lỗi hệ thống. Vui lòng thử lại.';
+
             function handleInputKeyDown(event) {
                 if (event.key === 'Enter') {
                     event.preventDefault();
                     processSendMessage();
+                } else if (event.key === 'Escape' && editingContainer) {
+                    event.preventDefault();
+                    stopEditing();
+                    document.getElementById('userChatInput').value = '';
                 }
+            }
+
+            function startEditing(container) {
+                stopEditing();
+                editingContainer = container;
+                editingMessageId = container.getAttribute('data-msg-id');
+                container.style.opacity = '0.5';
+                document.getElementById('editHint').classList.remove('hidden');
+            }
+
+            function stopEditing() {
+                if (editingContainer) {
+                    editingContainer.style.opacity = '';
+                }
+                editingContainer = null;
+                editingMessageId = null;
+                document.getElementById('editHint').classList.add('hidden');
             }
 
             function editPrompt(btnEl) {
-                const container = btnEl.closest('.msg-container');
-                const contentEl = container.querySelector('.msg-content');
-                
-                let textToEdit = contentEl.innerText.trim();
-                if(textToEdit.includes("📎 Đã đính kèm:")) {
-                    textToEdit = textToEdit.split("📎 Đã đính kèm:")[0].trim();
+                if (document.getElementById('userChatInput').disabled) {
+                    return;   // đang gửi: không đổi tin đang được thay giữa chừng
                 }
-
-                const inputElement = document.getElementById('userChatInput');
-                inputElement.value = textToEdit;
-                inputElement.focus();
-                
-                // Thu thập id trực tiếp từ DOM mà không quan trọng id cũ hay id temp
-                editingMessageId = container.getAttribute('data-msg-id');
-                editingContainer = container;
-                
-                container.style.opacity = '0.5';
+                const container = btnEl.closest('.msg-container');
+                if (container.getAttribute('data-msg-id').startsWith('temp-')) {
+                    alert('Hãy tải lại trang trước khi sửa tin nhắn này.');
+                    return;
+                }
+                let text = container.querySelector('.msg-content').innerText.trim();
+                text = text.split('📎 Đã đính kèm:')[0].trim();
+                const input = document.getElementById('userChatInput');
+                input.value = text;
+                input.focus();
+                startEditing(container);
             }
 
-            async function processSendMessage() {
-                const inputElement = document.getElementById('userChatInput');
-                const logsContainer = document.getElementById('chatLogsContainer');
-                const messageText = inputElement.value.trim();
-                const attachmentToSend = currentAttachment; 
+            function setSending(sending) {
+                ['userChatInput', 'sendBtn', 'attachBtn'].forEach(id => document.getElementById(id).disabled = sending);
+            }
 
-                if (!messageText && !attachmentToSend) return;
+            function restoreInput(text, attachment) {
+                document.getElementById('userChatInput').value = text;
+                if (attachment) {
+                    currentAttachment = attachment;
+                    document.getElementById('filePreviewContainer').classList.remove('hidden');
+                    const chip = document.getElementById('attachment-chip');
+                    if (chip) {
+                        chip.style.display = '';
+                    }
+                }
+            }
 
-                // XỬ LÝ XÓA ĐỒNG BỘ KHÔNG REFRESH KHI Ở TRẠNG THÁI EDIT PROMPT
-                if (editingMessageId && editingContainer) {
-                    try {
-                        const delFormData = new URLSearchParams();
-                        delFormData.append('messageId', editingMessageId);
-                        delFormData.append('sessionId', '${currentChat.sessionId}');
-                        
-                        const delResponse = await fetch('<%= request.getContextPath()%>/SessionController?action=deleteMessagesFrom', {
-                            method: 'POST',
-                            headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-                            body: delFormData.toString()
-                        });
-                        if (!delResponse.ok) {
-                            // Không xóa được ở máy chủ thì không xóa trên giao diện (tránh lệch với lịch sử thật)
-                            throw new Error('HTTP ' + delResponse.status);
+            function appendHtml(html) {
+                const logs = document.getElementById('chatLogsContainer');
+                logs.insertAdjacentHTML('beforeend', html);
+                scrollToBottom();
+                return logs.lastElementChild;
+            }
+
+            // Một lượt gửi tại một thời điểm, kể cả bước xóa tin cũ.
+            function processSendMessage() {
+                return sendGuard.run('send', sendMessage);
+            }
+
+            async function sendMessage() {
+                const input = document.getElementById('userChatInput');
+                const text = input.value.trim();
+                const attachment = currentAttachment;
+                if (!text && !attachment) {
+                    return;
+                }
+                setSending(true);
+                try {
+                    if (editingContainer) {
+                        const del = await UI.postJson(DELETE_URL, {messageId: editingMessageId, sessionId: CHAT_SESSION_ID}, 15000);
+                        if (!del.ok) {
+                            showChatError(del.message);   // chưa gửi gì: ô nhập và trạng thái sửa giữ nguyên
+                            return;
                         }
-
-                        let nextEl = editingContainer.nextElementSibling;
-                        while(nextEl) {
-                            let toRemove = nextEl;
-                            nextEl = nextEl.nextElementSibling;
-                            toRemove.remove();
+                        while (editingContainer.nextElementSibling) {
+                            editingContainer.nextElementSibling.remove();
                         }
                         editingContainer.remove();
-
-                    } catch (e) {
-                        console.error("Lỗi khi xóa tin nhắn cũ: ", e);
+                        stopEditing();
                     }
-                    
-                    editingMessageId = null;
-                    editingContainer = null;
+                    await deliver(text, attachment);
+                } finally {
+                    setSending(false);
+                    input.focus();
+                }
+            }
+
+            async function deliver(text, attachment) {
+                let shown = escapeHtml(text);
+                if (attachment) {
+                    shown += '<span class="text-indigo-300 text-xs block mt-1">📎 Đã đính kèm: ' + escapeHtml(attachment) + '</span>';
+                }
+                const tempId = 'temp-' + Date.now();
+                const bubble = appendHtml(userBubbleHtml(tempId, shown));
+                document.getElementById('userChatInput').value = '';
+                removeAttachedFile();
+                const typing = appendHtml('<p class="text-xs text-gray-400 animate-pulse">AI đang trả lời...</p>');
+
+                const body = new URLSearchParams({message: text, sessionId: CHAT_SESSION_ID});
+                if (attachment) {
+                    body.append('attachment', attachment);
+                }
+                let res;
+                try {
+                    res = await UI.fetchWithDeadline(CHAT_URL, {method: 'POST',
+                        headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: body.toString()},
+                            Number(chatConfig.deadline) * 1000);
+                } catch (error) {
+                    // Không biết máy chủ đã lưu hay trả lời chưa: giữ tin trên màn hình, trả lại nội dung, yêu cầu kiểm tra.
+                    showChatError(error.name === 'TimeoutError' ? UI.MSG.timeout
+                            : UI.MSG.offline + ' Hãy tải lại trang để kiểm tra trước khi gửi lại.');
+                    restoreInput(text, attachment);
+                    return;
+                } finally {
+                    typing.remove();
                 }
 
-                let displayMessage = escapeHtml(messageText);
-                if (attachmentToSend) {
-                    const attachmentNote = '<span class="text-indigo-300 text-xs block mt-1">📎 Đã đính kèm: ' + escapeHtml(attachmentToSend) + '</span>';
-                    displayMessage = messageText ? (escapeHtml(messageText) + attachmentNote) : attachmentNote;
+                const storedId = res.headers.get('X-Message-Id');
+                if (storedId) {
+                    bubble.id = 'msg-container-' + storedId;
+                    bubble.setAttribute('data-msg-id', storedId);
                 }
+                if (res.ok) {
+                    const welcome = document.getElementById('welcomeBubble');
+                    if (welcome) {
+                        welcome.remove();
+                    }
+                    appendHtml(botBubbleHtml(renderMarkdown(res.body)));
+                    return;
+                }
+                // Chỉ hiện thân text/plain của chính ứng dụng; trang HTML của proxy/máy chủ không được lên màn hình.
+                const isText = (res.headers.get('Content-Type') || '').startsWith('text/plain');
+                showChatError(isText && res.body.trim() ? res.body.trim() : SYSTEM_ERROR);
+                restoreInput(text, attachment);
+                if (storedId) {
+                    startEditing(bubble);   // gửi lại sẽ thay tin đã lưu, không nhân đôi
+                } else {
+                    bubble.remove();
+                }
+            }
 
-                // Nhãn định danh tạm thời để gán ID thật sau đó
-                const tempMsgId = "temp-" + Date.now(); 
-
-                const userMsgHtml = `
+            function userBubbleHtml(tempMsgId, displayMessage) {
+                return `
                 <div id="msg-container-`+tempMsgId+`" class="flex items-start gap-3 justify-end msg-container group" data-msg-id="`+tempMsgId+`">
                     <div class="flex flex-col items-end gap-1 max-w-[85%]">
                         <div class="bg-indigo-600 text-white rounded-2xl p-4 text-sm shadow-sm relative msg-content">
                             <p class="leading-relaxed font-medium">` + displayMessage + `</p>
                         </div>
-                        <div class="flex items-center gap-3 mr-1 text-gray-500 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                        <div class="flex items-center gap-3 mr-1 text-gray-500 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-200">
                             <button onclick="editPrompt(this)" class="flex items-center gap-1 hover:text-indigo-400 transition-colors text-[11px] font-medium" title="Sửa lời nhắc">
                                 <svg xmlns="http://www.w3.org/2000/xl" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
                                 <span>Sửa & Gửi lại</span>
@@ -930,59 +743,10 @@
                         ` + escapeHtml(chatConfig.initial) + `
                     </div>
                 </div>`;
-                
-                logsContainer.insertAdjacentHTML('beforeend', userMsgHtml);
-                scrollToBottom();
+            }
 
-                inputElement.value = "";
-                inputElement.disabled = true;
-
-                if (logsContainer.children.length === 2 && logsContainer.innerHTML.includes("Xin chào! Bạn đang ở chủ đề")) {
-                    logsContainer.firstElementChild.remove();
-                }
-
-                removeAttachedFile(); 
-
-                const bodyParams = new URLSearchParams();
-                bodyParams.append('message', messageText);
-                bodyParams.append('sessionId', '${currentChat.sessionId}');
-                if (attachmentToSend) {
-                    bodyParams.append('attachment', attachmentToSend);
-                }
-
-                let msgIdFromServer = null;
-
-                fetch('<%= request.getContextPath()%>/ChatBotController', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                    body: bodyParams.toString()
-                })
-                .then(async response => {
-                    if (response.status === 429) {
-                        const errorMsg = await response.text();
-                        throw new Error("RATE_LIMIT:" + errorMsg);
-                    }
-                    if (!response.ok) {
-                        const errorMsg = await response.text();
-                        throw new Error(errorMsg || "Network error");
-                    }
-                    // Trích xuất ID thật do Database trả ra trong Response Header
-                    msgIdFromServer = response.headers.get("X-Message-Id");
-                    return response.text();
-                })
-                .then(data => {
-                    // Ánh xạ ngầm ID thật vào DOM để sẵn sàng cho lần Edit tiếp theo
-                    if (msgIdFromServer) {
-                        const tempContainer = document.getElementById(`msg-container-\${tempMsgId}`);
-                        if (tempContainer) {
-                            tempContainer.id = `msg-container-\${msgIdFromServer}`;
-                            tempContainer.setAttribute('data-msg-id', msgIdFromServer);
-                        }
-                    }
-
-                    const parsedHTML = renderMarkdown(data);
-
-                    const botMsgHtml = `
+            function botBubbleHtml(parsedHTML) {
+                return `
                     <div class="flex items-start gap-3 msg-container group">
                         <div class="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-white flex-shrink-0 shadow-sm">
                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.886L4.2 10.8 10.088 12.714 12 18.6l1.912-5.886L19.8 10.8l-5.886-1.914Z"/></svg>
@@ -991,7 +755,7 @@
                             <div class="bot-msg-box border rounded-2xl p-4 shadow-sm relative transition-colors duration-200">
                                 <div class="prose prose-sm prose-invert max-w-none leading-relaxed font-medium markdown-content msg-content">` + parsedHTML + `</div>
                             </div>
-                            <div class="flex items-center gap-2 ml-2 text-gray-500 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                            <div class="flex items-center gap-2 ml-2 text-gray-500 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-200">
                                 <button onclick="copyMessageContent(this)" class="flex items-center gap-1 hover:text-emerald-400 transition-colors text-[11px] font-medium" title="Copy câu trả lời">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                                     <span class="copy-text">Copy</span>
@@ -999,98 +763,19 @@
                             </div>
                         </div>
                     </div>`;
-                    logsContainer.insertAdjacentHTML('beforeend', botMsgHtml);
-                    scrollToBottom();
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    let displayError = "Đã xảy ra lỗi khi kết nối với máy chủ.";
-                    if (error.message.startsWith("RATE_LIMIT:")) {
-                        displayError = escapeHtml(error.message.replace("RATE_LIMIT:", "")).replace(/\n/g, "<br>");
-                    } else if (error.message) {
-                        displayError = escapeHtml(error.message);
-                    }
+            }
 
-                    const errorMsgHtml = `
-                    <div class="flex items-start gap-3">
+            function showChatError(message) {
+                const displayError = escapeHtml(message).replace(/\n/g, '<br>');
+                appendHtml(`
+                    <div role="alert" class="flex items-start gap-3">
                         <div class="w-8 h-8 rounded-full bg-red-600 flex items-center justify-center text-white flex-shrink-0 shadow-sm">
                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
                         </div>
                         <div class="border border-red-500/30 bg-red-500/10 text-red-400 rounded-2xl p-4 max-w-[85%] text-sm shadow-sm relative">
                             <p class="leading-relaxed font-semibold">` + displayError + `</p>
                         </div>
-                    </div>`;
-                    logsContainer.insertAdjacentHTML('beforeend', errorMsgHtml);
-                    scrollToBottom();
-                })
-                .finally(() => {
-                    inputElement.disabled = false;
-                    inputElement.focus();
-                });
-            }
-
-            // Toggle pin/unpin a chat session
-            function togglePinSession(id, btnEl) {
-                const svgEl = btnEl.querySelector('svg');
-                const isPinned = svgEl.getAttribute('fill') === 'currentColor';
-                const newState = !isPinned; 
-
-                const url = "<%= request.getContextPath()%>/SessionController?action=pinSession";
-                const formData = new URLSearchParams();
-                formData.append('sessionId', id);
-                formData.append('isPinned', newState);
-
-                fetch(url, {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-                    body: formData.toString()
-                })
-                        .then(response => response.json())
-                        .then(data => {
-                            if (data.ok) {
-                                svgEl.setAttribute('fill', newState ? 'currentColor' : 'none');
-                                btnEl.setAttribute('title', newState ? 'Bỏ ghim' : 'Ghim');
-                                if (newState) {
-                                    svgEl.classList.add('text-yellow-400');
-                                } else {
-                                    svgEl.classList.remove('text-yellow-400');
-                                }
-
-                                const badge = document.getElementById('pin-badge-' + id);
-                                if (badge) {
-                                    if (newState) {
-                                        badge.classList.remove('hidden');
-                                    } else {
-                                        badge.classList.add('hidden');
-                                    }
-                                }
-
-                                const row = btnEl.closest('.session-row');
-                                const container = document.getElementById('historyItemsContainer');
-                                if (newState) {
-                                    container.prepend(row);
-                                } else {
-                                    const pinnedRows = container.querySelectorAll(
-                                            '.session-row svg[fill="currentColor"]'
-                                            );
-                                    const lastPinned = pinnedRows.length > 0
-                                            ? pinnedRows[pinnedRows.length - 1].closest('.session-row')
-                                            : null;
-
-                                    if (lastPinned && lastPinned !== row) {
-                                        lastPinned.after(row);
-                                    } else {
-                                        container.prepend(row);
-                                    }
-                                }
-                            } else {
-                                alert("Lỗi: " + (data.message || "Không thể cập nhật trạng thái ghim."));
-                            }
-                        })
-                        .catch(err => {
-                            console.error("Pin Error:", err);
-                            alert("Không thể kết nối máy chủ. Vui lòng thử lại.");
-                        });
+                    </div>`);
             }
 
             // --- Xử lý tính năng Copy ---

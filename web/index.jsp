@@ -59,10 +59,10 @@
 </head>
 <body>
 
-    <div class="loader">
+    <main class="loader" role="status">
         <div class="spinner"></div>
         <p>Đang tải hệ thống, vui lòng chờ...</p>
-    </div>
+    </main>
 
     <script>
         // Use the server-computed target URL to redirect the user.

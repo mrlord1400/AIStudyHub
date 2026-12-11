@@ -242,7 +242,7 @@
                 </div>
 
                 <nav class="space-y-1 w-full">
-                    <a href="<%= request.getContextPath()%>/FolderController?action=viewFolder" class="nav-link-active">
+                    <a href="<%= request.getContextPath()%>/FolderController?action=viewFolder" class="nav-link-active" aria-current="page">
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
                         <span>Tài liệu của tôi</span>
                     </a>
@@ -294,7 +294,7 @@
 
                         <a href="<%= request.getContextPath()%>/MainController?action=friendList" 
                            class="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-colors dark:hover:text-indigo-400 dark:hover:bg-indigo-950/40 flex-shrink-0" 
-                           title="Danh sách bạn bè">
+                           title="Danh sách bạn bè" aria-label="Danh sách bạn bè">
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
                             <circle cx="9" cy="7" r="4"/>
@@ -345,13 +345,13 @@
 
                     <div class="space-y-5">
                         <div>
-                            <label class="form-label">Tên tài liệu <span class="text-red-500">*</span></label>
-                            <input type="text" name="title" value="<%= Utils.Html.esc(doc.getTitle())%>" required class="form-input" placeholder="Nhập tên tài liệu..." />
+                            <label for="metaTitle" class="form-label">Tên tài liệu <span class="text-red-500">*</span></label>
+                            <input id="metaTitle" type="text" name="title" value="<%= Utils.Html.esc(doc.getTitle())%>" required class="form-input" placeholder="Nhập tên tài liệu..." />
                         </div>
 
                         <div>
-                            <label class="form-label">Thư mục lưu trữ</label>
-                            <select name="folderId" class="form-input">
+                            <label for="metaFolder" class="form-label">Thư mục lưu trữ</label>
+                            <select id="metaFolder" name="folderId" class="form-input">
                                 <option value="" <%= doc.getFolderId() == null ? "selected" : ""%>>-- Lưu bên ngoài (Không chọn thư mục) --</option>
                                 <% if (myFolders != null) {
                                         for (Folder f : myFolders) {
@@ -368,9 +368,9 @@
                         </div>
 
                         <div>
-                            <label class="form-label">Quyền chia sẻ</label>
+                            <label for="metaSharing" class="form-label">Quyền chia sẻ</label>
                             <% String perm = doc.getSharingPermission() != null ? doc.getSharingPermission().toUpperCase() : "PRIVATE";%>
-                            <select name="sharingPermission" class="form-input">
+                            <select id="metaSharing" name="sharingPermission" class="form-input">
                                 <option value="PRIVATE" <%= "PRIVATE".equals(perm) ? "selected" : ""%>>Riêng tư (Chỉ mình tôi)</option>
                                 <option value="FRIENDS_ONLY" <%= "FRIENDS_ONLY".equals(perm) ? "selected" : ""%>>Chỉ bạn bè</option>
                                 <option value="PUBLIC" <%= "PUBLIC".equals(perm) ? "selected" : ""%>>Công khai (Mọi người có thể xem)</option>

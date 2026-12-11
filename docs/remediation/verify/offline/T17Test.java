@@ -39,6 +39,10 @@ public class T17Test {
                 && Db.count("SELECT COUNT(*) FROM users WHERE email='n@x.com' AND role='ADMIN'") == 1);
         r = Http.call(ac, "POST", Http.params("action", "createUser", "username", "stu", "email", "s@x.com", "password", "Str0ng!pass", "role", "STUDENT"), admin, "ADMIN");
         Db.check("valid createUser (STUDENT, the form's value) works", Db.count("SELECT COUNT(*) FROM users WHERE email='s@x.com' AND role='STUDENT' AND tier_id=2") == 1);
+        r = Http.call(ac, "POST", Http.params("action", "createUser", "username", "vip", "email", "vip@x.com", "password", "Str0ng!pass", "role", "PREMIUM"), admin, "ADMIN");
+        Db.check("T8.3 PREMIUM creates a STUDENT on tier 3", Db.count("SELECT COUNT(*) FROM users WHERE email='vip@x.com' AND role='STUDENT' AND tier_id=3") == 1);
+        r = Http.call(ac, "POST", Http.params("action", "createUser", "username", "old", "email", "old@x.com", "password", "Str0ng!pass", "role", "free"), admin, "ADMIN");
+        Db.check("T8.3 the stale alias 'free' is rejected", s(r).contains("error=invalid_input"));
         long before = Db.count("SELECT COUNT(*) FROM users");
         String[][] bad = {
             {"role", "SUPERUSER"}, {"role", ""}, {"password", "weak"}, {"email", "not-an-email"}, {"username", "   "},

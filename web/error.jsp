@@ -52,12 +52,14 @@
         </style>
     </head>
     <body>
-        <div class="card" role="alert">
+        <main class="card">
+        <div role="alert">
             <h1><%= status %></h1>
             <h2><%= Utils.Html.esc(title) %></h2>
             <p><%= Utils.Html.esc(message) %></p>
             <p class="rid">Mã yêu cầu: <code><%= Utils.Html.esc(requestId) %></code><br>Nếu lỗi lặp lại, hãy gửi mã này cho quản trị viên.</p>
             <a class="btn" href="<%= request.getContextPath() %>/login.jsp">Về trang chủ</a>
         </div>
+        </main>
     </body>
 </html>

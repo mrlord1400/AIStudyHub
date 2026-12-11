@@ -26,7 +26,7 @@
             <div class="w-full md:w-1/2 flex flex-col justify-between items-center p-8 bg-white dark:bg-gray-900 min-h-screen form-container">
                 <div class="hidden md:block"></div>
 
-                <div class="w-full max-w-md my-auto">
+                <main class="w-full max-w-md my-auto">
                     <div class="text-center mb-8">
                         <div class="inline-flex items-center justify-center w-20 h-20 bg-[#5c3cf5] text-white rounded-[24px] mb-4 shadow-lg shadow-indigo-600/20">
                             <svg class="w-12 h-12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
@@ -39,9 +39,9 @@
                     </div>
 
                     <div id="step-email">
-                        <div id="email-alert" class="hidden mb-4 p-3 text-sm text-center rounded-lg border"></div>
+                        <div id="email-alert" role="alert" class="hidden mb-4 p-3 text-sm text-center rounded-lg border"></div>
                         <div class="mb-4">
-                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Email tài khoản</label>
+                            <label for="input-email" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Email tài khoản</label>
                             <input type="email" id="input-email" placeholder="your.email@fpt.edu.vn" class="input-field w-full px-4 py-3 bg-[#f3f3f5] rounded-xl text-sm">
                         </div>
                         <button id="btn-send-otp" type="button" class="w-full bg-[#5c3cf5] text-white py-3 rounded-xl font-semibold hover:bg-indigo-700 shadow-md">Gửi mã xác nhận</button>
@@ -53,29 +53,21 @@
                             Nếu email này tồn tại trong hệ thống, mã xác nhận 6 số đã được gửi đến <br>
                             <span id="otp-target-email" class="font-semibold text-gray-800 dark:text-gray-200"></span>
                         </p>
-                        <div id="otp-alert" class="hidden mb-4 p-3 text-sm text-center rounded-lg border"></div>
+                        <div id="otp-alert" role="alert" class="hidden mb-4 p-3 text-sm text-center rounded-lg border"></div>
                         <div class="flex justify-center gap-2 mb-4">
-                            <input type="text" maxlength="1" class="otp-digit otp-box input-field bg-[#f3f3f5] rounded-xl focus:ring-2 focus:ring-indigo-500">
-                            <input type="text" maxlength="1" class="otp-digit otp-box input-field bg-[#f3f3f5] rounded-xl focus:ring-2 focus:ring-indigo-500">
-                            <input type="text" maxlength="1" class="otp-digit otp-box input-field bg-[#f3f3f5] rounded-xl focus:ring-2 focus:ring-indigo-500">
-                            <input type="text" maxlength="1" class="otp-digit otp-box input-field bg-[#f3f3f5] rounded-xl focus:ring-2 focus:ring-indigo-500">
-                            <input type="text" maxlength="1" class="otp-digit otp-box input-field bg-[#f3f3f5] rounded-xl focus:ring-2 focus:ring-indigo-500">
-                            <input type="text" maxlength="1" class="otp-digit otp-box input-field bg-[#f3f3f5] rounded-xl focus:ring-2 focus:ring-indigo-500">
+                            <input type="text" maxlength="1" inputmode="numeric" aria-label="Chữ số 1" autocomplete="one-time-code" class="otp-digit otp-box input-field bg-[#f3f3f5] rounded-xl focus:ring-2 focus:ring-indigo-500">
+                            <input type="text" maxlength="1" inputmode="numeric" aria-label="Chữ số 2" class="otp-digit otp-box input-field bg-[#f3f3f5] rounded-xl focus:ring-2 focus:ring-indigo-500">
+                            <input type="text" maxlength="1" inputmode="numeric" aria-label="Chữ số 3" class="otp-digit otp-box input-field bg-[#f3f3f5] rounded-xl focus:ring-2 focus:ring-indigo-500">
+                            <input type="text" maxlength="1" inputmode="numeric" aria-label="Chữ số 4" class="otp-digit otp-box input-field bg-[#f3f3f5] rounded-xl focus:ring-2 focus:ring-indigo-500">
+                            <input type="text" maxlength="1" inputmode="numeric" aria-label="Chữ số 5" class="otp-digit otp-box input-field bg-[#f3f3f5] rounded-xl focus:ring-2 focus:ring-indigo-500">
+                            <input type="text" maxlength="1" inputmode="numeric" aria-label="Chữ số 6" class="otp-digit otp-box input-field bg-[#f3f3f5] rounded-xl focus:ring-2 focus:ring-indigo-500">
                         </div>
-                        <p class="text-center text-sm text-gray-500 dark:text-gray-400 mb-6">Mã hết hạn sau <span id="countdown" class="font-semibold text-[#5c3cf5]">02:00</span></p>
+                        <p class="text-center text-sm text-gray-500 dark:text-gray-400 mb-6">Mã hết hạn sau <span id="countdown" data-seconds="<%= Utils.AuthLimits.otpValidMs() / 1000 %>" class="font-semibold text-[#5c3cf5]">02:00</span></p>
                         <button id="btn-verify-otp" type="button" class="w-full bg-[#5c3cf5] text-white py-3 rounded-xl font-semibold hover:bg-indigo-700 shadow-md">Xác nhận</button>
                         <button id="btn-resend-otp" type="button" class="w-full text-[#5c3cf5] dark:text-indigo-400 py-3 rounded-xl font-semibold text-sm hover:underline mt-2">Gửi lại mã</button>
                         <a href="login.jsp" class="block text-center text-xs font-semibold text-gray-400 hover:underline mt-4">← Quay lại đăng nhập</a>
                     </div>
-
-                    <div id="step-locked" class="hidden text-center">
-                        <div class="inline-flex items-center justify-center w-16 h-16 bg-red-50 text-red-500 rounded-full mb-4">
-                            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
-                        </div>
-                        <p id="locked-message" class="text-sm text-gray-600 mb-6">Tính năng tạm khóa do nhập sai quá 3 lần. Vui lòng thử lại sau 12 tiếng.</p>
-                        <a href="login.jsp" class="block text-center text-xs font-semibold text-[#5c3cf5] hover:underline">← Quay lại đăng nhập</a>
-                    </div>
-                </div>
+                </main>
                 <p class="text-center text-xs text-gray-400 mt-6 font-medium">Dự án SWP391 - Đại học FPT</p>
             </div>
 
@@ -111,10 +103,10 @@
 
         </div>
 
+        <script src="<%= request.getContextPath()%>/js/ui.js"></script>
         <script>
             const stepEmail = document.getElementById('step-email');
             const stepOtp = document.getElementById('step-otp');
-            const stepLocked = document.getElementById('step-locked');
             const subtitle = document.getElementById('step-subtitle');
 
             const inputEmail = document.getElementById('input-email');
@@ -127,11 +119,6 @@
             const countdownEl = document.getElementById('countdown');
             const btnVerifyOtp = document.getElementById('btn-verify-otp');
             const btnResendOtp = document.getElementById('btn-resend-otp');
-            const lockedMessage = document.getElementById('locked-message');
-
-            let currentEmail = '';
-            let countdownTimer = null;
-            let secondsLeft = 120;
 
             function showAlert(el, message, type) {
                 el.classList.remove('hidden', 'bg-red-50', 'text-red-600', 'bg-green-50', 'text-green-600');
@@ -144,132 +131,126 @@
                 el.classList.remove('hidden');
             }
 
-            function goToLockedStep(message) {
-                clearInterval(countdownTimer);
-                stepEmail.classList.add('hidden');
-                stepOtp.classList.add('hidden');
-                stepLocked.classList.remove('hidden');
-                subtitle.innerText = 'Tính năng tạm thời bị khóa';
-                if (message)
-                    lockedMessage.innerText = message;
+            const OTP_SECONDS = Number(countdownEl.dataset.seconds);
+            const API = '<%= request.getContextPath()%>/ForgotPasswordController';
+            const guard = UI.createGuard();
+            let currentEmail = '';
+            let countdownTimer = null;
+            let expiresAt = 0;
+
+            function api(action, extra) {
+                return UI.postJson(API, Object.assign({action: action, email: currentEmail}, extra), 30000);
             }
 
-            function startCountdown() {
-                secondsLeft = 120;
-                clearInterval(countdownTimer);
-                btnVerifyOtp.disabled = false;
-                btnVerifyOtp.classList.remove('opacity-50', 'cursor-not-allowed');
-
-                countdownTimer = setInterval(() => {
-                    secondsLeft--;
-                    const m = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
-                    const s = String(secondsLeft % 60).padStart(2, '0');
-                    countdownEl.innerText = m + ':' + s;
-
-                    if (secondsLeft <= 0) {
-                        clearInterval(countdownTimer);
-                        countdownEl.innerText = 'Hết hạn';
-                        btnVerifyOtp.disabled = true;
-                        btnVerifyOtp.classList.add('opacity-50', 'cursor-not-allowed');
-                        showAlert(otpAlert, 'Mã OTP đã hết hạn. Vui lòng bấm "Gửi lại mã".', 'error');
+            // Một request tại một thời điểm cho cả ba nút: trả lời cũ không bao giờ đè lên mã mới.
+            function once(button, busyLabel, work) {
+                return guard.run('otp', async () => {
+                    const label = button.innerText;
+                    const buttons = [btnSendOtp, btnResendOtp, btnVerifyOtp];
+                    buttons.forEach(b => b.disabled = true);
+                    button.innerText = busyLabel;
+                    let leaving = false;
+                    try {
+                        leaving = await work();
+                    } finally {
+                        button.innerText = label;
+                        if (!leaving) {
+                            buttons.forEach(b => b.disabled = false);
+                            syncExpiry();
+                        }
                     }
-                }, 1000);
-            }
-
-            async function callForgotPasswordApi(action, extraParams) {
-                const params = new URLSearchParams({action: action, email: currentEmail, ...extraParams});
-                const res = await fetch('<%= request.getContextPath()%>/ForgotPasswordController', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-                    body: params.toString()
                 });
-                // Mọi phản hồi của endpoint này là JSON {ok, code, message}; status 400/429/500 vẫn mang thông báo để hiển thị.
-                // Nếu không phải JSON (proxy, trang lỗi của máy chủ) thì coi là không kết nối được.
-                const data = await res.json().catch(() => null);
-                if (!data || typeof data !== 'object')
-                    throw new Error("HTTP Status: " + res.status);
-                return data;
             }
 
-            btnSendOtp.addEventListener('click', async () => {
+            function expired() {
+                return expiresAt > 0 && UI.secondsLeft(expiresAt, Date.now()) === 0;
+            }
+
+            function syncExpiry() {
+                btnVerifyOtp.classList.toggle('opacity-50', expired());
+                if (expired()) {
+                    btnVerifyOtp.disabled = true;
+                }
+            }
+
+            function tick() {
+                const left = UI.secondsLeft(expiresAt, Date.now());
+                countdownEl.innerText = left > 0 ? UI.mmss(left) : 'Hết hạn';
+                if (left === 0) {
+                    clearInterval(countdownTimer);
+                    syncExpiry();
+                    showAlert(otpAlert, 'Mã OTP đã hết hạn. Vui lòng bấm "Gửi lại mã".', 'error');
+                }
+            }
+
+            // Đếm theo đồng hồ, không theo số lần setInterval chạy (tab ẩn bị làm chậm).
+            function startCountdown() {
+                clearInterval(countdownTimer);
+                expiresAt = Date.now() + OTP_SECONDS * 1000;
+                btnVerifyOtp.disabled = false;
+                syncExpiry();
+                tick();
+                countdownTimer = setInterval(tick, 1000);
+            }
+
+            function showOtpStep() {
+                otpTargetEmail.innerText = currentEmail;
+                stepEmail.classList.add('hidden');
+                stepOtp.classList.remove('hidden');
+                subtitle.innerText = 'Nhập mã xác nhận được gửi qua Email';
+                otpAlert.classList.add('hidden');
+                otpDigits.forEach(d => d.value = '');
+                startCountdown();
+                otpDigits[0].focus();
+            }
+
+            const SEND_TIMEOUT = 'Máy chủ phản hồi chậm. Mã có thể đã được gửi: hãy kiểm tra email trước khi bấm "Gửi lại mã".';
+
+            async function send(alertBox) {
+                const data = await api('sendOTP', {});
+                if (data.ok) {
+                    showOtpStep();
+                } else if (data.code === 'TIMEOUT') {
+                    showOtpStep();   // quá hạn chờ không phải là thất bại: cho nhập mã nếu nó đến
+                    showAlert(otpAlert, SEND_TIMEOUT, 'error');
+                } else {
+                    showAlert(alertBox, data.message, 'error');
+                }
+                return false;
+            }
+
+            btnSendOtp.addEventListener('click', () => {
                 const email = inputEmail.value.trim();
                 if (!email) {
                     showAlert(emailAlert, 'Vui lòng nhập email.', 'error');
                     return;
                 }
-
                 currentEmail = email;
-                btnSendOtp.disabled = true;
-                btnSendOtp.innerText = 'Đang gửi...';
-
-                try {
-                    const data = await callForgotPasswordApi('sendOTP', {});
-                    if (data.ok) {
-                        otpTargetEmail.innerText = currentEmail;
-                        stepEmail.classList.add('hidden');
-                        stepOtp.classList.remove('hidden');
-                        subtitle.innerText = 'Nhập mã xác nhận được gửi qua Email';
-                        otpDigits.forEach(d => d.value = '');
-                        otpDigits[0].focus();
-                        startCountdown();
-                    } else {
-                        showAlert(emailAlert, data.message || 'Có lỗi xảy ra, vui lòng thử lại.', 'error');
-                    }
-                } catch (e) {
-                    showAlert(emailAlert, 'Không thể kết nối máy chủ. Vui lòng kiểm tra lại!', 'error');
-                } finally {
-                    btnSendOtp.disabled = false;
-                    btnSendOtp.innerText = 'Gửi mã xác nhận';
-                }
+                once(btnSendOtp, 'Đang gửi...', () => send(emailAlert));
             });
 
-            btnResendOtp.addEventListener('click', async () => {
-                btnResendOtp.disabled = true;
-                btnResendOtp.innerText = 'Đang gửi lại...';
-                try {
-                    const data = await callForgotPasswordApi('sendOTP', {});
-                    if (data.ok) {
-                        otpDigits.forEach(d => d.value = '');
-                        otpDigits[0].focus();
-                        otpAlert.classList.add('hidden');
-                        startCountdown();
-                    } else {
-                        showAlert(otpAlert, data.message, 'error');
-                    }
-                } catch (e) {
-                    showAlert(otpAlert, 'Không thể kết nối máy chủ.', 'error');
-                } finally {
-                    btnResendOtp.disabled = false;
-                    btnResendOtp.innerText = 'Gửi lại mã';
-                }
-            });
+            btnResendOtp.addEventListener('click', () => once(btnResendOtp, 'Đang gửi lại...', () => send(otpAlert)));
 
-            btnVerifyOtp.addEventListener('click', async () => {
+            btnVerifyOtp.addEventListener('click', () => {
                 const otp = Array.from(otpDigits).map(d => d.value).join('');
                 if (otp.length !== 6) {
                     showAlert(otpAlert, 'Vui lòng nhập đủ 6 số.', 'error');
                     return;
                 }
-
-                btnVerifyOtp.disabled = true;
-                btnVerifyOtp.innerText = 'Đang xác nhận...';
-
-                try {
-                    const data = await callForgotPasswordApi('verifyOTP', {otp: otp});
+                once(btnVerifyOtp, 'Đang xác nhận...', async () => {
+                    const data = await api('verifyOTP', {otp: otp});
                     if (data.ok) {
                         clearInterval(countdownTimer);
                         window.location.href = 'reset_password.jsp?email=' + encodeURIComponent(currentEmail);
-                    } else {
-                        showAlert(otpAlert, data.message || 'Mã OTP không đúng.', 'error');
-                        otpDigits.forEach(d => d.value = '');
+                        return true;   // đang rời trang: giữ nút bị khóa
+                    }
+                    showAlert(otpAlert, data.message, 'error');
+                    if (data.code === 'OTP_INVALID') {
+                        otpDigits.forEach(d => d.value = '');   // lỗi mạng thì giữ lại số đã nhập
                         otpDigits[0].focus();
                     }
-                } catch (e) {
-                    showAlert(otpAlert, 'Không thể kết nối máy chủ.', 'error');
-                } finally {
-                    btnVerifyOtp.disabled = false;
-                    btnVerifyOtp.innerText = 'Xác nhận';
-                }
+                    return false;
+                });
             });
 
             otpDigits.forEach((input, idx) => {

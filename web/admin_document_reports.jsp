@@ -72,9 +72,9 @@
 
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 bg-white p-6 rounded-2xl shadow-sm border border-gray-200 dark:bg-gray-800 dark:border-gray-700 gap-4">
                     <div>
-                        <h2 class="text-2xl font-bold text-gray-900 tracking-tight dark:text-white">
+                        <h1 class="text-2xl font-bold text-gray-900 tracking-tight dark:text-white">
                             Hồ Sơ Xét Xử Tài Liệu ID: #${document.documentId}
-                        </h2>
+                        </h1>
                         <div class="text-sm mt-3 flex flex-wrap gap-3">
                             <span class="bg-gray-100 text-gray-700 px-3 py-1 rounded-md font-semibold dark:bg-gray-700 dark:text-gray-300">Tổng điểm phạt: <span class="text-red-500">${document.totalReportScore}</span></span>
                             

@@ -64,6 +64,7 @@
 
         <script src="https://cdn.tailwindcss.com"></script>
         <script src="<%= request.getContextPath()%>/js/security.js"></script>
+        <script src="<%= request.getContextPath()%>/js/ui.js"></script>
         <script>
             tailwind.config = {
                 darkMode: 'class'
@@ -140,7 +141,7 @@
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
                         <span>Tài liệu của tôi</span>
                     </a>
-                    <a href="<%= request.getContextPath()%>/MainController?action=explore" class="nav-link-active">
+                    <a href="<%= request.getContextPath()%>/MainController?action=explore" class="nav-link-active" aria-current="page">
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
                         <span>Khám phá tài liệu</span>
                     </a>
@@ -188,7 +189,7 @@
 
                         <a href="<%= request.getContextPath()%>/MainController?action=friendList" 
                            class="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-colors dark:hover:text-indigo-400 dark:hover:bg-indigo-950/40 flex-shrink-0" 
-                           title="Danh sách bạn bè">
+                           title="Danh sách bạn bè" aria-label="Danh sách bạn bè">
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
                             <circle cx="9" cy="7" r="4"/>
@@ -236,9 +237,9 @@
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                     </span>
 
-                    <input type="text" name="query" value="<%= Utils.Html.esc(currentSearchQuery) %>" placeholder="Nhập từ khóa và nhấn Enter để tìm..." class="search-bar w-full pl-9 pr-14 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none shadow-sm transition-all">
+                    <input type="text" name="query" aria-label="Từ khóa tìm tài liệu" value="<%= Utils.Html.esc(currentSearchQuery) %>" placeholder="Nhập từ khóa và nhấn Enter để tìm..." class="search-bar w-full pl-9 pr-14 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none shadow-sm transition-all">
 
-                    <button type="button" onclick="toggleSortMenu(event)" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center justify-center text-gray-500 transition-colors" title="Sắp xếp tài liệu">
+                    <button type="button" id="sort-button" aria-label="Sắp xếp tài liệu" aria-expanded="false" aria-controls="sort-menu" onclick="toggleSortMenu(event)" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center justify-center text-gray-500 transition-colors" title="Sắp xếp tài liệu">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0L17 4m4 4h-14"></path></svg>
                     </button>
 
@@ -247,17 +248,23 @@
                             Sắp xếp theo
                         </div>
                         <ul class="text-sm text-gray-700 dark:text-gray-300">
-                            <li onclick="submitSort('date')" class="px-4 py-2.5 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-gray-700 cursor-pointer flex items-center justify-between transition-colors <%= "date".equals(currentSortBy) ? "bg-indigo-50 text-indigo-600 font-semibold" : "" %>">
-                                <span>Ngày cập nhật</span>
-                                <%= "date".equals(currentSortBy) ? "<svg class='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M5 13l4 4L19 7'></path></svg>" : "" %>
+                            <li>
+                                <button type="button" onclick="submitSort('date')" aria-pressed="<%= "date".equals(currentSortBy) %>" class="w-full text-left px-4 py-2.5 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-gray-700 cursor-pointer flex items-center justify-between transition-colors <%= "date".equals(currentSortBy) ? "bg-indigo-50 text-indigo-600 font-semibold" : "" %>">
+                                    <span>Ngày cập nhật</span>
+                                    <%= "date".equals(currentSortBy) ? "<svg class='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M5 13l4 4L19 7'></path></svg>" : "" %>
+                                </button>
                             </li>
-                            <li onclick="submitSort('downloads')" class="px-4 py-2.5 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-gray-700 cursor-pointer flex items-center justify-between transition-colors <%= "downloads".equals(currentSortBy) ? "bg-indigo-50 text-indigo-600 font-semibold" : "" %>">
-                                <span>Nhiều lượt tải nhất</span>
-                                <%= "downloads".equals(currentSortBy) ? "<svg class='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M5 13l4 4L19 7'></path></svg>" : "" %>
+                            <li>
+                                <button type="button" onclick="submitSort('downloads')" aria-pressed="<%= "downloads".equals(currentSortBy) %>" class="w-full text-left px-4 py-2.5 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-gray-700 cursor-pointer flex items-center justify-between transition-colors <%= "downloads".equals(currentSortBy) ? "bg-indigo-50 text-indigo-600 font-semibold" : "" %>">
+                                    <span>Nhiều lượt tải nhất</span>
+                                    <%= "downloads".equals(currentSortBy) ? "<svg class='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M5 13l4 4L19 7'></path></svg>" : "" %>
+                                </button>
                             </li>
-                            <li onclick="submitSort('bookmarks')" class="px-4 py-2.5 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-gray-700 cursor-pointer flex items-center justify-between transition-colors <%= "bookmarks".equals(currentSortBy) ? "bg-indigo-50 text-indigo-600 font-semibold" : "" %>">
-                                <span>Nhiều Bookmark nhất</span>
-                                <%= "bookmarks".equals(currentSortBy) ? "<svg class='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M5 13l4 4L19 7'></path></svg>" : "" %>
+                            <li>
+                                <button type="button" onclick="submitSort('bookmarks')" aria-pressed="<%= "bookmarks".equals(currentSortBy) %>" class="w-full text-left px-4 py-2.5 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-gray-700 cursor-pointer flex items-center justify-between transition-colors <%= "bookmarks".equals(currentSortBy) ? "bg-indigo-50 text-indigo-600 font-semibold" : "" %>">
+                                    <span>Nhiều Bookmark nhất</span>
+                                    <%= "bookmarks".equals(currentSortBy) ? "<svg class='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M5 13l4 4L19 7'></path></svg>" : "" %>
+                                </button>
                             </li>
                         </ul>
                     </div>
@@ -274,12 +281,28 @@
                     <div class="w-12 h-12 bg-purple-100 dark:bg-purple-950/40 rounded-xl flex items-center justify-center"><svg class="w-6 h-6 text-purple-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg></div>
                 </div>
                 <div class="stat-card border bg-white rounded-xl p-4 dark:border-gray-700 shadow-sm flex items-center justify-between">
-                    <div><p class="text-gray-400 text-xs font-medium">Lượt tải hệ thống</p><p id="total-downloads-stat" class="text-2xl font-bold mt-1.5 tracking-tight text-emerald-500"><%= totalDownloads != null ? String.format("%,d", totalDownloads) : "0"%> lượt</p></div>
+                    <div><p class="text-gray-400 text-xs font-medium">Lượt tải hệ thống</p><p id="total-downloads-stat" data-value="<%= totalDownloads != null ? totalDownloads : 0 %>" class="text-2xl font-bold mt-1.5 tracking-tight text-emerald-500"><%= totalDownloads != null ? String.format("%,d", totalDownloads) : "0"%> lượt</p></div>
                     <div class="w-12 h-12 bg-emerald-100 dark:bg-emerald-950/40 rounded-xl flex items-center justify-center"><svg class="w-6 h-6 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg></div>
                 </div>
             </div>
 
             <div id="documents-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
+            <% if (publicDocuments.isEmpty()) {
+                    String exploreUrl = request.getContextPath() + "/MainController?action=explore&view=" + (isFriendsView ? "friends" : "public");
+                    boolean searching = currentSearchQuery != null && !currentSearchQuery.trim().isEmpty(); %>
+            <div class="flex flex-col items-center gap-3 py-16 rounded-2xl border border-gray-700 bg-gray-800 text-sm text-gray-400">
+                <% if (searching) { %>
+                <p>Không tìm thấy tài liệu nào khớp "<%= Utils.Html.esc(currentSearchQuery) %>".</p>
+                <a class="btn-secondary" href="<%= exploreUrl %>">Xóa tìm kiếm</a>
+                <% } else if (isFriendsView) { %>
+                <p>Bạn bè chưa chia sẻ tài liệu nào.</p>
+                <a class="btn-secondary" href="<%= request.getContextPath() %>/MainController?action=friendList">Quản lý bạn bè</a>
+                <% } else { %>
+                <p>Chưa có tài liệu công khai nào.</p>
+                <a class="btn-secondary" href="<%= request.getContextPath() %>/user_dashboard.jsp">Tải tài liệu của bạn lên</a>
+                <% } %>
+            </div>
+            <% } %>
 
             <div class="mt-8 text-center">
                 <button id="load-more-btn" onclick="handleLoadMore()" class="btn-secondary px-5 py-2.5 mx-auto hidden">Xem thêm tài liệu</button>
@@ -289,17 +312,33 @@
 
         <script>
             // ==== Sort dropdown (BACKEND) ====
+            function setSortMenu(open) {
+                document.getElementById('sort-menu').classList.toggle('hidden', !open);
+                document.getElementById('sort-button').setAttribute('aria-expanded', String(open));
+            }
+
             function toggleSortMenu(event) {
                 event.stopPropagation();
-                document.getElementById('sort-menu').classList.toggle('hidden');
+                setSortMenu(document.getElementById('sort-menu').classList.contains('hidden'));
             }
 
             function closeMenuOnClickOutside(event) {
                 const menu = document.getElementById('sort-menu');
                 if (menu && !menu.classList.contains('hidden') && !menu.contains(event.target)) {
-                    menu.classList.add('hidden');
+                    setSortMenu(false);
                 }
             }
+
+            document.addEventListener('keydown', event => {
+                const menu = document.getElementById('sort-menu');
+                const button = document.getElementById('sort-button');
+                if (event.key === 'Escape' && !menu.classList.contains('hidden')
+                        && (menu.contains(event.target) || event.target === button)) {
+                    event.preventDefault();
+                    setSortMenu(false);
+                    button.focus();
+                }
+            });
 
             function submitSort(sortValue) {
                 document.getElementById('sort-input').value = sortValue;
@@ -366,11 +405,7 @@
                 const loadMoreBtn = document.getElementById('load-more-btn');
 
                 if (internalDocs.length === 0) {
-                    grid.innerHTML = `
-                    <div class="col-span-full flex flex-col items-center justify-center py-16 bg-white border border-gray-100 rounded-2xl shadow-sm dark:bg-gray-800 dark:border-gray-700">
-                        <p class="text-gray-500 dark:text-gray-400 font-medium text-sm">Không tìm thấy tài liệu phù hợp.</p>
-                    </div>`;
-                    loadMoreBtn.classList.add('hidden');
+                    loadMoreBtn.classList.add('hidden');   // trạng thái rỗng do server vẽ sẵn
                     return;
                 }
 
@@ -401,7 +436,7 @@
                             </div>
                             <div>
                                 <div class="author-box flex items-center mb-1 p-2 rounded-xl border border-red-100 dark:border-red-900/20 bg-white/50 dark:bg-gray-800/50">
-                                    <img src="\${escapeHtml(doc.authorAvatar)}" class="w-7 h-7 rounded-full mr-2 border bg-white dark:border-gray-600 grayscale opacity-70">
+                                    <img alt="" src="\${escapeHtml(doc.authorAvatar)}" class="w-7 h-7 rounded-full mr-2 border bg-white dark:border-gray-600 grayscale opacity-70">
                                     <div class="flex-1 min-w-0">
                                         <p class="author-name text-xs font-bold truncate text-gray-400">Người đăng: \${escapeHtml(doc.author)}</p>
                                     </div>
@@ -419,7 +454,7 @@
                                         <div class="flex items-center" title="Downloads"><svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>\${escapeHtml(doc.downloads)}</div>`;
 
                         const reportButtonHtml = isFriendsView ? '' : `
-                                        <button onclick="handleReport('\${escapeHtml(doc.id)}')" class="flex items-center text-gray-400 hover:text-red-500 dark:hover:text-red-400 transition-colors cursor-pointer" title="Báo cáo tài liệu này">
+                                        <button type="button" aria-label="Báo cáo \${escapeHtml(doc.title)}" onclick="handleReport('\${escapeHtml(doc.id)}')" class="flex items-center text-gray-400 hover:text-red-500 dark:hover:text-red-400 transition-colors cursor-pointer" title="Báo cáo tài liệu này">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
                                                 <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
                                                 <line x1="12" y1="9" x2="12" y2="13"></line>
@@ -438,7 +473,7 @@
                             </div>
                             <div>
                                 <div class="author-box flex items-center mb-3 p-2 rounded-xl border">
-                                    <img src="\${escapeHtml(doc.authorAvatar)}" class="w-7 h-7 rounded-full mr-2 border bg-white dark:border-gray-600">
+                                    <img alt="" src="\${escapeHtml(doc.authorAvatar)}" class="w-7 h-7 rounded-full mr-2 border bg-white dark:border-gray-600">
                                     <div class="flex-1 min-w-0">
                                         <p class="author-name text-xs font-bold truncate">Người đăng: \${escapeHtml(doc.author)}</p>
                                     </div>
@@ -446,7 +481,7 @@
                                 <div class="flex items-center justify-between pt-3 border-t border-gray-100 dark:border-gray-700">
                                     <div class="flex items-center space-x-4 text-[11px] font-semibold text-gray-400">
 
-                                        <button onclick="toggleBookmark('\${escapeHtml(doc.id)}')" class="flex items-center space-x-1 \${doc.isBookmarked ? 'text-amber-500' : 'hover:text-amber-500'} transition-all cursor-pointer" title="\${doc.isBookmarked ? 'Bỏ lưu' : 'Lưu tài liệu'}">
+                                        <button type="button" data-bookmark="\${escapeHtml(doc.id)}" aria-pressed="\${doc.isBookmarked}" aria-label="Lưu \${escapeHtml(doc.title)}" onclick="toggleBookmark('\${escapeHtml(doc.id)}')" class="flex items-center space-x-1 \${doc.isBookmarked ? 'text-amber-500' : 'hover:text-amber-500'} transition-all cursor-pointer" title="\${doc.isBookmarked ? 'Bỏ lưu' : 'Lưu tài liệu'}">
                                             <svg class="w-4 h-4" fill="\${doc.isBookmarked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
                                                 <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
                                             </svg>
@@ -461,7 +496,7 @@
                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
                                         <span>Xem</span>
                                     </a>
-                                    <button onclick="handleDownload('\${escapeHtml(doc.id)}')" class="flex items-center space-x-2 px-4 py-2 bg-[#5c3cf5] text-white rounded-xl hover:bg-indigo-700 transition-all text-xs font-bold shadow-sm cursor-pointer">
+                                    <button type="button" data-download="\${escapeHtml(doc.id)}" onclick="handleDownload('\${escapeHtml(doc.id)}')" class="flex items-center space-x-2 px-4 py-2 bg-[#5c3cf5] text-white rounded-xl hover:bg-indigo-700 transition-all text-xs font-bold shadow-sm cursor-pointer">
                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
                                         <span>Tải</span>
                                     </button>
@@ -477,29 +512,29 @@
                 window.location.href = "<%= request.getContextPath()%>/MainController?action=report&documentId=" + docId;
             }
 
+            const guard = UI.createGuard();
+
+            // Mỗi tài liệu một request: bấm đúp không lật bookmark hai lần.
             function toggleBookmark(docId) {
-                fetch(`<%= request.getContextPath()%>/DocumentController?action=toggleBookmark&docId=\${docId}`, {
-                    method: 'POST'
-                })
-                        .then(response => response.json().catch(() => null).then(data => {
-                            if (!response.ok || !data || !data.ok) {
-                                throw new Error((data && data.message) || ('HTTP ' + response.status));
-                            }
-                            return data;
-                        }))
+                return guard.run('bookmark-' + docId, () => UI.postJson(
+                        '<%= request.getContextPath()%>/DocumentController?action=toggleBookmark&docId=' + encodeURIComponent(docId), {}, 15000)
                         .then(data => {
-                            const docIndex = internalDocs.findIndex(d => d.id == docId);
-                            if (docIndex !== -1) {
-                                internalDocs[docIndex].isBookmarked = data.isBookmarked;
-                                internalDocs[docIndex].bookmarks = data.newCount;
+                            if (!data.ok) {
+                                alert(data.message);
+                                return;
+                            }
+                            const doc = internalDocs.find(d => d.id == docId);
+                            if (doc) {
+                                doc.isBookmarked = data.isBookmarked;
+                                doc.bookmarks = data.newCount;
                                 sortDocumentsArray();
                                 renderDocuments();
+                                const button = document.querySelector('[data-bookmark="' + doc.id + '"]');
+                                if (button) {
+                                    button.focus();   // thẻ đã đổi chỗ: giữ focus của người dùng bàn phím
+                                }
                             }
-                        })
-                        .catch(error => {
-                            console.error('Lỗi toggle bookmark:', error);
-                            alert('Không thể cập nhật bookmark. Vui lòng thử lại.');
-                        });
+                        }));
             }
 
             function handleLoadMore() {
@@ -512,12 +547,15 @@
                 if (docIndex !== -1) {
                     internalDocs[docIndex].downloads += 1;
                     renderDocuments();
+                    const button = document.querySelector('[data-download="' + internalDocs[docIndex].id + '"]');
+                    if (button) {
+                        button.focus();   // thẻ vừa được vẽ lại: giữ focus của người dùng bàn phím
+                    }
                 }
 
                 const totalStatEl = document.getElementById('total-downloads-stat');
                 if (totalStatEl) {
-                    let currentTotal = parseInt(totalStatEl.innerText.replace(/,/g, '')) || 0;
-                    totalStatEl.innerText = (currentTotal + 1).toLocaleString() + " lượt";
+                    totalStatEl.innerText = UI.bump(totalStatEl).toLocaleString() + " lượt";
                 }
 
                 window.location.href = "<%= request.getContextPath()%>/MainController?action=downloadDoc&docId=" + docId;

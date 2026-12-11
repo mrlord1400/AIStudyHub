@@ -66,11 +66,15 @@ src/java/
                           LinkUtil, SubscriptionScheduler
 web/
   js/security.js          escapeHtml + renderMarkdown (DOMPurify) for pages that build HTML in the browser; loaded by pages as T3.1b-d convert them (none yet after T3.1a); public in AccessRules
+  js/csrf.js              adds the CSRF token to fetch/forms/data-post links (T3.2); public
+  js/dialog.js            focus management for every [role="dialog"], loaded by csrf_head.jspf (T8.2a); public
+  js/ui.js                request-state helpers: guard, deadline, JSON envelope (T8.1a); public
+  js/chat-history.js      history drawer and new-chat dialog of both chat pages (T8.1b)
   *.jsp                   30 pages (no WEB-INF protection: all directly reachable)
   error.jsp               the generic error page (web.xml error-page for 400/401/403/404/405/500 and Throwable): fixed text + request id only (T5.3)
   WEB-INF/web.xml         maps SystemConfigController, declares LoggingListener and the filter order (RequestIdFilter, SecurityHeadersFilter, RememberMeFilter, SessionSyncFilter, AuthFilter, CsrfFilter), session timeout 30 min
   WEB-INF/jspf/admin_error_banner.jspf   shared error banner included by admin_manageUser / admin_manageTrans / admin_report_config
-  WEB-INF/tags/AdminLayout.tag   shared admin chrome
+  WEB-INF/jspf/chat_history.jspf   history drawer markup shared by chat_main / chat_session (T8.1b)
   WEB-INF/lib/            runtime jars
   (no uploads/ folder any more: files live in STORAGE_DIR outside the webapp, T2.1; /uploads/** answers 404)
 docs/remediation/         these docs

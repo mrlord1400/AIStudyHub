@@ -205,7 +205,7 @@
         <!-- ═══════════════ TOP BAR ═══════════════ -->
         <header class="topbar">
             <div class="flex items-center space-x-4 min-w-0">
-                <button onclick="window.close()" class="p-2.5 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 text-gray-600 transition-colors dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300" title="Đóng tab">
+                <button aria-label="Đóng tab" onclick="window.close()" class="p-2.5 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 text-gray-600 transition-colors dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300" title="Đóng tab">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
                 </button>
                 <div class="min-w-0">
@@ -248,7 +248,7 @@
         </header>
 
         <!-- ═══════════════ MAIN LAYOUT ═══════════════ -->
-        <div class="layout">
+        <main class="layout">
 
             <!-- Content viewer -->
             <div class="viewer-pane">
@@ -259,7 +259,7 @@
             <aside id="metaViewPanel" class="sidebar-panel sidebar-hidden">
                 <div class="sidebar-header">
                     <h2 class="sidebar-title">Thông tin tài liệu</h2>
-                    <button onclick="closeSidebar()" class="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg transition-colors">
+                    <button aria-label="Đóng" onclick="closeSidebar()" class="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg transition-colors">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
                     </button>
                 </div>
@@ -328,7 +328,7 @@
             <aside id="metaEditPanel" class="sidebar-panel sidebar-hidden">
                 <div class="sidebar-header">
                     <h2 class="sidebar-title">Chỉnh sửa metadata</h2>
-                    <button onclick="closeSidebar()" class="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg transition-colors">
+                    <button aria-label="Đóng" onclick="closeSidebar()" class="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg transition-colors">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
                     </button>
                 </div>
@@ -338,13 +338,13 @@
                     <input type="hidden" name="docId" value="<%= doc.getDocumentId()%>" />
 
                     <div>
-                        <label class="form-label">Tên tài liệu <span class="text-red-500">*</span></label>
-                        <input type="text" name="title" value="<%= Utils.Html.esc(doc.getTitle())%>" required class="form-input" placeholder="Nhập tên tài liệu..." />
+                        <label for="metaTitle" class="form-label">Tên tài liệu <span class="text-red-500">*</span></label>
+                        <input id="metaTitle" type="text" name="title" value="<%= Utils.Html.esc(doc.getTitle())%>" required class="form-input" placeholder="Nhập tên tài liệu..." />
                     </div>
 
                     <div>
-                        <label class="form-label">Thư mục lưu trữ</label>
-                        <select name="folderId" class="form-input">
+                        <label for="metaFolder" class="form-label">Thư mục lưu trữ</label>
+                        <select id="metaFolder" name="folderId" class="form-input">
                             <option value="" <%= doc.getFolderId() == null ? "selected" : ""%>>-- Lưu bên ngoài (Không chọn thư mục) --</option>
                             <% if (myFolders != null) {
                                     for (Folder f : myFolders) {
@@ -360,8 +360,8 @@
                     </div>
 
                     <div>
-                        <label class="form-label">Quyền chia sẻ</label>
-                        <select name="sharingPermission" class="form-input">
+                        <label for="metaSharing" class="form-label">Quyền chia sẻ</label>
+                        <select id="metaSharing" name="sharingPermission" class="form-input">
                             <option value="PRIVATE" <%= "PRIVATE".equals(currentPerm) ? "selected" : ""%>>Riêng tư (Chỉ mình tôi)</option>
                             <option value="FRIENDS_ONLY" <%= "FRIENDS_ONLY".equals(currentPerm) ? "selected" : ""%>>Chỉ bạn bè</option>
                             <option value="PUBLIC" <%= "PUBLIC".equals(currentPerm) ? "selected" : ""%>>Công khai (Mọi người có thể xem)</option>
@@ -376,23 +376,23 @@
                     </div>
                 </form>
             </aside>
-        </div>
+        </main>
 
         <!-- ═══════════════ MODAL: DELETE CONFIRM ═══════════════ -->
-        <div id="deleteModal" class="modal-overlay">
+        <div id="deleteModal" role="dialog" aria-modal="true" aria-labelledby="deleteTitle" class="modal-overlay hidden">
             <div class="modal-card">
                 <div class="flex items-start space-x-4 mb-5">
                     <div class="p-3 bg-red-50 dark:bg-red-950/30 rounded-xl text-red-500 flex-shrink-0">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"></path></svg>
                     </div>
                     <div>
-                        <h2 class="text-lg font-bold text-gray-900 dark:text-white">Xác nhận xóa tài liệu</h2>
+                        <h2 id="deleteTitle" class="text-lg font-bold text-gray-900 dark:text-white">Xác nhận xóa tài liệu</h2>
                         <p class="text-sm text-gray-400 mt-1">Bạn có chắc chắn muốn xóa <strong class="text-gray-700 dark:text-gray-200">"<%= Utils.Html.esc(doc.getTitle())%>"</strong>? Hành động này không thể hoàn tác.</p>
                     </div>
                 </div>
 
                 <div class="flex items-center justify-end gap-3">
-                    <button type="button" onclick="closeDeleteModal()" class="btn-secondary">Hủy</button>
+                    <button type="button" data-dialog-close onclick="closeDeleteModal()" class="btn-secondary">Hủy</button>
                     <a href="<%= isOwner
                             ? request.getContextPath() + "/DocumentController?action=deleteDoc&docId=" + doc.getDocumentId()
                             : request.getContextPath() + "/MainController?action=adminDeleteDocument&documentId=" + doc.getDocumentId()%>" data-post class="btn-danger !bg-red-600 !text-white !border-transparent hover:!bg-red-700">

@@ -421,6 +421,7 @@ public class T6Test {
         Http.Result r = Http.call(cb, "POST", form, u, "STUDENT");
         Db.check("T6.2 controller: timeout -> 504 with the busy message and the prompt refunded", r.status != null && r.status == 504 && r.body.contains("quá chậm") && r.body.contains("không bị trừ")
                 && Db.count("SELECT ai_prompts_today FROM users WHERE user_id=?", u) == 0);
+        Db.check("T8.1 a failed answer still returns the stored message id", r.headers.get("X-Message-Id") != null);
         mode = "promptBlocked";
         r = Http.call(cb, "POST", form, u, "STUDENT");
         Db.check("T6.2 controller: blocked -> 422, own message, prompt refunded", r.status != null && r.status == 422 && r.body.contains("không thể trả lời") && Db.count("SELECT ai_prompts_today FROM users WHERE user_id=?", u) == 0);

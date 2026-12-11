@@ -322,7 +322,7 @@
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>
                         <span>AI Chatbot</span>
                     </a>
-                    <a href="CreditWallet.jsp" class="nav-link-active">
+                    <a href="CreditWallet.jsp" class="nav-link-active" aria-current="page">
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/><path d="M16 14h2"/></svg>
                         <span>Ví cá nhân</span>
                     </a>
@@ -362,7 +362,7 @@
 
                         <a href="<%= request.getContextPath()%>/MainController?action=friendList" 
                            class="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-colors dark:hover:text-indigo-400 dark:hover:bg-indigo-950/40 flex-shrink-0" 
-                           title="Danh sách bạn bè">
+                           title="Danh sách bạn bè" aria-label="Danh sách bạn bè">
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
                             <circle cx="9" cy="7" r="4"/>
@@ -487,11 +487,11 @@
             </div>
         </main>
 
-        <div id="deposit-modal" class="hidden fixed inset-0 bg-gray-900/60 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+        <div id="deposit-modal" role="dialog" aria-modal="true" aria-labelledby="depositTitle" class="hidden fixed inset-0 bg-gray-900/60 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
             <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl p-6 transition-all duration-200">
                 <div class="flex justify-between items-center mb-4">
-                    <h3 class="text-lg font-bold text-gray-900">Mua thêm Coin</h3>
-                    <button onclick="closeDepositModal();" class="p-1 text-gray-400 hover:text-red-500 rounded-lg transition-colors">
+                    <h3 id="depositTitle" class="text-lg font-bold text-gray-900">Mua thêm Coin</h3>
+                    <button data-dialog-close aria-label="Đóng" onclick="closeDepositModal();" class="p-1 text-gray-400 hover:text-red-500 rounded-lg transition-colors">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
                     </button>
                 </div>
@@ -505,7 +505,7 @@
                 </div>
 
                 <div class="mb-6">
-                    <label class="block text-xs font-bold text-gray-700 mb-2">Hoặc nhập số lượng Coin khác</label>
+                    <label for="custom-amount-input" class="block text-xs font-bold text-gray-700 mb-2">Hoặc nhập số lượng Coin khác</label>
                     <input type="text" id="custom-amount-input" placeholder="Tối thiểu 10.000 Coin" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#5c3cf5] text-sm font-semibold bg-gray-50 focus:bg-white transition-all">
                 </div>
 
@@ -516,11 +516,11 @@
             </div>
         </div>
 
-        <div id="qr-modal" class="hidden fixed inset-0 bg-gray-900/60 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+        <div id="qr-modal" role="dialog" aria-modal="true" aria-labelledby="qrTitle" class="hidden fixed inset-0 bg-gray-900/60 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
             <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl p-6 text-center transition-all duration-200">
                 <div class="flex justify-between items-center mb-4">
-                    <h3 class="text-lg font-bold text-gray-900">Quét mã thanh toán VietQR</h3>
-                    <button onclick="closeQRModal();" class="p-1 text-gray-400 hover:text-red-500 rounded-lg transition-colors">
+                    <h3 id="qrTitle" class="text-lg font-bold text-gray-900">Quét mã thanh toán VietQR</h3>
+                    <button data-dialog-close aria-label="Đóng" onclick="closeQRModal();" class="p-1 text-gray-400 hover:text-red-500 rounded-lg transition-colors">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
                     </button>
                 </div>
@@ -553,14 +553,14 @@
             </div>
         </div>
 
-        <div id="admin-pending-modal" class="hidden fixed inset-0 bg-gray-900/60 flex items-center justify-center z-[60] p-4 backdrop-blur-sm">
+        <div id="admin-pending-modal" role="dialog" aria-modal="true" aria-labelledby="pendingTitle" class="hidden fixed inset-0 bg-gray-900/60 flex items-center justify-center z-[60] p-4 backdrop-blur-sm">
             <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl p-6 text-center transition-all duration-200">
                 <div class="w-14 h-14 bg-amber-50 rounded-full flex items-center justify-center mx-auto mb-4 text-amber-500">
                     <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                 </div>
-                <h3 class="text-lg font-bold text-gray-900 mb-2">Hệ thống ghi nhận</h3>
+                <h3 id="pendingTitle" class="text-lg font-bold text-gray-900 mb-2">Hệ thống ghi nhận</h3>
                 <p class="text-sm text-gray-600 font-medium leading-relaxed mb-6">Chờ Admin xác nhận giao dịch của bạn nhé!</p>
-                <button onclick="closeAdminPendingModal();" class="w-full btn-primary py-3">Đồng ý</button>
+                <button data-dialog-close onclick="closeAdminPendingModal();" class="w-full btn-primary py-3">Đồng ý</button>
             </div>
         </div>
 
