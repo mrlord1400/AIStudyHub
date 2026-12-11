@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-11. Phase 6 merged to `revamp/d_dev` (PR #136). **Phase 7 implemented** on `revamp/fix/f_t7_tests`: 40 unit tests green on JDK 8 and 17, offline harness 847/847, security script 94 passed / 0 failed / 1 skipped on real Tomcat + SQL Server.
 **Phase 7 merged** to `revamp/d_dev` (PR #137, `894820a`).
-**Current phase:** 8, UI state and accessibility: **implemented and verified** on `revamp/fix/f_t8_ui_accessibility` (not pushed, no PR). Unit 42, offline harness 854/854, JS 15, accessibility checker `ALL PASS` (193 at the start), security script 94/0/1, headless-Edge keyboard walkthroughs 96/96. Reviewed by a second agent (no Critical; two findings fixed).
+**Current phase:** 8, UI state and accessibility: **implemented and verified** on `revamp/fix/f_t8_ui_accessibility` (pushed, no PR). Unit 42, offline harness 854/854, JS 15, accessibility checker `ALL PASS` (193 at the start), security script 94/0/1, headless-Edge keyboard walkthroughs 96/96. Reviewed by a second agent (no Critical; two findings fixed).
 **Next task:** the user tries the branch and asks for the PR. T7.4 (needs NetBeans) and T6.8 (optional) stay open.
 
 > Update this file at the end of every session (see README → Session protocol). Keep it short. History goes
@@ -42,7 +42,7 @@ Every critical finding is still open. The worst, in order:
 
 ## Blocked / waiting on the user
 
-- **Phase 8**: Clean and Build in NetBeans, click through the app, then say when to push and open the PR to `revamp/d_dev`. Optional new key `SMTP_TIMEOUT_MS` (default 10000). Not covered by the checks: screen reader, other browsers, mobile widths, real Gemini and e-mail.
+- **Phase 8**: Clean and Build in NetBeans, click through the app, then say when to open the PR to `revamp/d_dev`. Optional new key `SMTP_TIMEOUT_MS` (default 10000). Not covered by the checks: screen reader, other browsers, mobile widths, real Gemini and e-mail.
 - **Phase 7**: open the project in NetBeans, run **Test Project** (40 tests), and let it regenerate `build-impl.xml` (T7.4, F-77). The security script covers much of the curl part of the Phase 1-3 runtime checks below on a fresh database; browser click-throughs and your own database (migrations) are still open.
 - **Phase 6 first run**: no migration. **After pulling the branch run Clean and Build once in NetBeans**: `nbproject/project.properties` was rewritten (T6.7) and four jars were added to `web/WEB-INF/lib` (including a 14 MB `poi-ooxml-full`, D-37). If NetBeans still complains about a library, remove it from the project's Libraries node and let it use the new relative references. `bash docs/remediation/verify/build-check.sh` shows what a fresh machine would trip over.
 - **Please answer Q-1** (D-34): `max_storage_mb` = per-file cap, `total_storage_mb` = total quota. T6.4 now **enforces `total_storage_mb` for every tier, Premium included** (Premium used to be exempt; seed value 51200 MB). If that is not what you want, say so before merging.
@@ -120,7 +120,7 @@ Model: [`docs/BRANCHING.md`](../BRANCHING.md). `main` is frozen. All work branch
 | `revamp/fix/f_t5_failure_observability` | T5.1-T5.6 (all of Phase 5, one branch) | merged to `revamp/d_dev` (PR #135) |
 | `revamp/fix/f_t6_data_config_ops` | T6.1-T6.7 (all of Phase 6, one branch) | merged to `revamp/d_dev` (PR #136) |
 | `revamp/fix/f_t7_tests` | T7.1-T7.3 | merged to `revamp/d_dev` (PR #137) |
-| `revamp/fix/f_t8_ui_accessibility` | Phase 8 | implemented and verified, not pushed |
+| `revamp/fix/f_t8_ui_accessibility` | Phase 8 | implemented and verified, pushed, no PR |
 
 ## Session log
 
