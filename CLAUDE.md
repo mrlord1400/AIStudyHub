@@ -15,6 +15,11 @@ A security/quality remediation is in progress against `docs/standards/review-che
 
 Update `STATUS.md` and `TASKS.md` before ending a session.
 
+## Codebase revamp (multi-session)
+
+A structural revamp follows the remediation: one set of shared view components, no comments, one naming scheme, clean URLs.
+**Read `docs/revamp/README.md` first** when the task is part of it. Design: `docs/superpowers/specs/2026-12-11-codebase-revamp-design.md`.
+
 ## Hard rules
 
 - **Branching: follow `docs/BRANCHING.md`.** `main` is frozen, so never commit, merge or push to it. Base all work on
