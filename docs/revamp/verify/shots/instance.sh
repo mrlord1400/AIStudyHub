@@ -36,11 +36,19 @@ tomcat_env() {
   if [ -z "${JAVA_HOME:-}" ]; then
     JAVA_HOME="$(java -XshowSettings:properties -version 2>&1 | sed -n 's/^ *java.home = //p' | tr -d '\r')"
   fi
+  local name
+  for name in $CONFIG_OVERRIDES; do
+    unset "$name"
+  done
   export JAVA_HOME
   export CATALINA_HOME="$(winb "$STATE/tomcat")"
   export CATALINA_BASE="$CATALINA_HOME"
   export AISTUDYHUB_CONFIG="$(winb "$STATE/app.properties")"
 }
+
+port_open() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
+
+CONFIG_OVERRIDES="AISTUDYHUB_CONFIG AI_ENABLED APP_HTTPS DB_PASSWORD DB_POOL_MAX DB_POOL_MAX_WAIT_MS DB_POOL_MIN_IDLE DB_URL DB_USER DEV_SEED_PASSWORD DEV_SEED_TEST_USERS GEMINI_API_KEY GEMINI_BASE_URL GEMINI_CONNECT_TIMEOUT_MS GEMINI_MAX_HISTORY_CHARS GEMINI_MAX_HISTORY_MESSAGES GEMINI_MAX_RESPONSE_BYTES GEMINI_MODEL GEMINI_READ_TIMEOUT_MS LOG_LEVEL MAX_DEPOSIT PAGE_SIZE_MAX PREMIUM_PERIOD_DAYS REMEMBER_ME_DAYS SCHEDULER_PERIOD_SECONDS SESSION_TIMEOUT_MINUTES SMTP_HOST SMTP_PASSWORD SMTP_PORT SMTP_TIMEOUT_MS SMTP_USER STORAGE_DIR JAVA_OPTS CATALINA_OPTS JAVA_TOOL_OPTIONS JDK_JAVA_OPTIONS CLASSPATH"
 
 random_hex() { node -e 'process.stdout.write(require("crypto").randomBytes(9).toString("hex"))'; }
 
@@ -56,6 +64,9 @@ up() {
   mixed="$(sqlcmd -E -C -h -1 -W -Q "SET NOCOUNT ON; SELECT CAST(SERVERPROPERTY('IsIntegratedSecurityOnly') AS INT)" | head -1 | tr -d '\r ')"
   [ "$mixed" = "0" ] || die "SQL Server accepts Windows logins only; enable mixed mode authentication first"
   [ ! -e "$STATE" ] || die "$STATE exists; run 'instance.sh down' first"
+  if port_open "$PORT" || port_open "$SHUTDOWN_PORT"; then
+    die "port $PORT or $SHUTDOWN_PORT is in use; stop whatever listens there first"
+  fi
 
   local source
   source="$(tomcat_source)"
@@ -65,7 +76,10 @@ up() {
   for d in bin lib conf; do cp -r "$source/$d" "$STATE/tomcat/$d"; done
   rm -rf "$STATE/tomcat/conf/Catalina"
   mkdir -p "$STATE/tomcat/logs" "$STATE/tomcat/temp" "$STATE/tomcat/work" "$STATE/tomcat/webapps"
+  rm -f "$STATE/tomcat/bin/setenv."*
   sed -i "s/port=\"8080\"/port=\"$PORT\"/; s/port=\"8005\"/port=\"$SHUTDOWN_PORT\"/" "$STATE/tomcat/conf/server.xml"
+  grep -q "port=\"$PORT\"" "$STATE/tomcat/conf/server.xml" || die "could not set the HTTP port in the copied server.xml"
+  grep -q "port=\"$SHUTDOWN_PORT\"" "$STATE/tomcat/conf/server.xml" || die "could not set the shutdown port in the copied server.xml"
 
   local cp="$(win "$ROOT/web/WEB-INF/lib")/*;$(win "$STATE/tomcat/lib")/*;$(win "$STATE/tomcat/bin/tomcat-juli.jar")"
   find "$ROOT/src/java" -name '*.java' | while read -r f; do win "$f"; done > "$STATE/srcs.txt"
