@@ -25,13 +25,15 @@ node docs/revamp/verify/shots/cli.js capture --out "$TMPDIR/after"
 node docs/revamp/verify/shots/cli.js compare "$HOME/.aistudyhub/revamp-baseline" "$TMPDIR/after" --diff "$TMPDIR/diff"
 ```
 
-`compare` exits 1 on any changed page unless `--max-ratio` allows it. Red pixels in `--diff` images mark changes. Changes made on purpose go in the PR description with the page name.
+`compare` exits 1 on any changed, missing, resized or unreadable page unless `--max-ratio` allows a changed page. `--max-ratio` is a fraction from 0 to 1 (`0.01` is 1%); `--tolerance` is a per-channel difference from 0 to 255. Red pixels in `--diff` images mark changes. Changes made on purpose go in the PR description with the page name.
 
 ## What it covers
 
 35 pages in `pages.json`, one PNG each at 1440 px wide, as guest, student and admin, on seeded data (users 1 to 8, folders 1 to 3, documents 1 to 8, chat sessions 1 and 2, one report on document 6). Each page entry has a `name`; after a URL changes in a later step, update the entry's `path` and keep the `name`, so the baseline still pairs with it.
 
 `student-wallet-direct` captures a known bug (sidebar link to `CreditWallet.jsp` shows no transactions). It is expected to change in step 4.
+
+A page fails the capture (exit 1, `PROBLEM` line, image saved under `problems/` instead of the baseline folder) when its status is not the expected one, it ends on another address than its `path`, it ended on the login page while signed in, no stylesheet loaded, or any stylesheet, font or script request failed. An entry whose address legitimately changes (a redirect to a cleaner URL) declares `"expectFinal"`; an entry that needs no styles (the error page) sets `"skipStyleCheck"`.
 
 An entry may carry `"hide": ["<css selector>"]`. The matching elements are made invisible before the screenshot, for values that change on every run (the 404 page prints a request id, hidden with `code`).
 
