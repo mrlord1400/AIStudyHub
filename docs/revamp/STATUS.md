@@ -33,9 +33,16 @@
 - A guest asking for an unknown path is redirected to the login page, not shown the 404 page.
 - Pages show a welcome dialog on first visit; the capture blocks it through `localStorage`.
 
+## Known gaps in the screenshot tool (review minors, not fixed)
+
+- `compare` of two empty folders passes; unknown `--only` names capture nothing and exit 0; `--out` is not cleaned first, so old PNGs can linger.
+- The browser uses fixed debug port 9333; a bad `EDGE_PATH` gives an uncaught spawn error; pending browser calls are not rejected if Edge dies; pages taller than 6000 px are cut without notice.
+- `instance.sh`: no hint to run `down` after a failed `up`; `down` trusts the directory name only and waits a fixed 5 seconds for Tomcat to stop.
+- README says Node 22, `zlib.crc32` needs 22.2. STANDARD.md lacks the spec rule on UTF-8, 4-space indent and line endings, and the tool's JS uses 2 spaces. Tests leave temp folders behind.
+
 ## Session log
 
 | Date | Did | Left for next |
 |---|---|---|
 | 2026-12-15 | Wrote the step 1 plan | Execute it |
-| 2026-12-15 | Executed step 1: docs folder, standard, PNG codec, comparison, capture tool, seed, instance script; baseline captured twice with 0 differing pixels; whole-branch review | Open the PR after the review; then step 2 (remove comments) |
+| 2026-12-15 | Executed step 1: docs folder, standard, PNG codec, comparison, capture tool, seed, instance script; baseline captured twice with 0 differing pixels; whole-branch review (Opus subagent: 0 critical, 7 important fixed, 13 minor listed above) | Open the PR; then step 2 (remove comments) |
