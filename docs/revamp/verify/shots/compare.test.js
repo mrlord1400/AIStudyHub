@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const png = require('./png');
-const { comparePixels, compareDirs } = require('./compare');
+const { comparePixels, compareDirs, parseFraction } = require('./compare');
 
 function solid(width, height, r, g, b) {
   const data = Buffer.alloc(width * height * 4);
@@ -77,4 +77,29 @@ test('compareDirs reports same, changed, size-differs and missing files', () => 
   assert.strictEqual(byName['only-b.png'].status, 'missing-in-a');
   assert.ok(fs.existsSync(path.join(diffDir, 'changed.png')));
   assert.ok(!fs.existsSync(path.join(diffDir, 'same.png')));
+});
+
+test('compareDirs reports an unreadable PNG as a failing row instead of throwing', () => {
+  const a = tempDir();
+  const b = tempDir();
+  write(a, 'ok.png', solid(2, 2, 1, 1, 1));
+  write(b, 'ok.png', solid(2, 2, 1, 1, 1));
+  write(a, 'broken.png', solid(2, 2, 1, 1, 1));
+  const whole = png.encode(2, 2, solid(2, 2, 1, 1, 1).data);
+  fs.writeFileSync(path.join(b, 'broken.png'), whole.subarray(0, whole.length - 20));
+  const rows = compareDirs(a, b, {});
+  const byName = Object.fromEntries(rows.map((r) => [r.name, r]));
+  assert.strictEqual(byName['ok.png'].status, 'same');
+  assert.strictEqual(byName['broken.png'].status, 'unreadable');
+  assert.strictEqual(byName['broken.png'].ratio, 1);
+});
+
+test('parseFraction accepts numbers inside the range and rejects the rest', () => {
+  assert.strictEqual(parseFraction(undefined, 'max-ratio', 0, 1), 0);
+  assert.strictEqual(parseFraction('0.01', 'max-ratio', 0, 1), 0.01);
+  assert.strictEqual(parseFraction('5', 'tolerance', 0, 255), 5);
+  assert.throws(() => parseFraction('1%', 'max-ratio', 0, 1), /max-ratio/);
+  assert.throws(() => parseFraction('2', 'max-ratio', 0, 1), /max-ratio/);
+  assert.throws(() => parseFraction('-1', 'tolerance', 0, 255), /tolerance/);
+  assert.throws(() => parseFraction('abc', 'tolerance', 0, 255), /tolerance/);
 });

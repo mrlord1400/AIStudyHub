@@ -1,7 +1,7 @@
 'use strict';
 const path = require('node:path');
 const { capture } = require('./capture');
-const { compareDirs } = require('./compare');
+const { compareDirs, parseFraction } = require('./compare');
 
 function parseArgs(args) {
   const positional = [];
@@ -49,11 +49,12 @@ async function runCapture(flags) {
 
 function runCompare(positional, flags) {
   if (positional.length !== 2) {
-    throw new Error('usage: compare <dirA> <dirB> [--diff <dir>] [--tolerance <n>] [--max-ratio <x>]');
+    throw new Error('usage: compare <dirA> <dirB> [--diff <dir>] [--tolerance <0-255>] [--max-ratio <fraction 0-1, 0.01 = 1%>]');
   }
-  const maxRatio = Number(flags['max-ratio'] || 0);
+  const maxRatio = parseFraction(flags['max-ratio'], 'max-ratio', 0, 1);
+  const tolerance = parseFraction(flags.tolerance, 'tolerance', 0, 255);
   const rows = compareDirs(positional[0], positional[1], {
-    tolerance: Number(flags.tolerance || 0),
+    tolerance,
     diffDir: flags.diff || null,
   });
   let bad = 0;

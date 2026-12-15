@@ -51,11 +51,17 @@ function compareDirs(dirA, dirB, options) {
       rows.push({ name, status: 'missing-in-b', ratio: 1, diffPixels: 0 });
       continue;
     }
-    const result = comparePixels(
-      png.decode(fs.readFileSync(path.join(dirA, name))),
-      png.decode(fs.readFileSync(path.join(dirB, name))),
-      tolerance,
-    );
+    let result;
+    try {
+      result = comparePixels(
+        png.decode(fs.readFileSync(path.join(dirA, name))),
+        png.decode(fs.readFileSync(path.join(dirB, name))),
+        tolerance,
+      );
+    } catch (e) {
+      rows.push({ name, status: 'unreadable', ratio: 1, diffPixels: 0 });
+      continue;
+    }
     if (diffDir && result.diffImage && result.diffPixels > 0) {
       fs.mkdirSync(diffDir, { recursive: true });
       fs.writeFileSync(path.join(diffDir, name), png.encode(result.width, result.height, result.diffImage));
@@ -76,4 +82,15 @@ function compareDirs(dirA, dirB, options) {
   return rows;
 }
 
-module.exports = { comparePixels, compareDirs };
+function parseFraction(text, name, min, max) {
+  if (text === undefined) {
+    return 0;
+  }
+  const value = Number(text);
+  if (text === '' || !Number.isFinite(value) || value < min || value > max) {
+    throw new Error(`--${name} must be a number from ${min} to ${max}, got "${text}"`);
+  }
+  return value;
+}
+
+module.exports = { comparePixels, compareDirs, parseFraction };
