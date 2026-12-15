@@ -2,8 +2,9 @@
 
 One branch and one PR per step. `[ ]` open, `[~]` in progress, `[x]` done and verified.
 
-- [~] **R1 Safety net.** Screenshot tool, seed data, `STANDARD.md`, this folder, `CLAUDE.md` pointer.
-  Verify: `node --test docs/revamp/verify/shots/*.test.js` passes; two baseline captures compare with 0 changed pixels.
+- [x] **R1 Safety net.** Screenshot tool, seed data, `STANDARD.md`, this folder, `CLAUDE.md` pointer.
+  Verify: `node --test docs/revamp/verify/shots/*.test.js` passes (20 tests); two baseline captures compare with 0 changed pixels (done).
+  Not verified by the baseline: open dialogs, hover and focus states, upload wizard steps, the reset-password page, narrow screens, other browsers.
 - [ ] **R2 Remove all comments** from `src/java`, `test/`, `web/`, `ASH_Database.sql`, `db/migrations/`. Move operator instructions and any rule recorded only in a comment into `docs/` first.
   Verify: Java compiled with `javac -g:none` is byte-identical before and after; rendered HTML matches ignoring HTML comments; all checks pass.
 - [ ] **R3 `.editorconfig`, `.gitattributes`, packages to `com.aistudyhub.*`.**

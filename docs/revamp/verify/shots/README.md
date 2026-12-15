@@ -33,6 +33,12 @@ node docs/revamp/verify/shots/cli.js compare "$HOME/.aistudyhub/revamp-baseline"
 
 `student-wallet-direct` captures a known bug (sidebar link to `CreditWallet.jsp` shows no transactions). It is expected to change in step 4.
 
+An entry may carry `"hide": ["<css selector>"]`. The matching elements are made invisible before the screenshot, for values that change on every run (the 404 page prints a request id, hidden with `code`).
+
+The capture sets the `blockWelcomeModalForever_User_<id>` key in `localStorage` for the student (id 1) and the admin (id 2), so the first-visit welcome dialog does not cover the pages. If a later step renames that key, update `WELCOME_BLOCK_USER_IDS` and `blockWelcomeModal` in `capture.js`. The 404 page is captured as the student, because the access filter sends an unauthenticated guest to the login page for any unknown path.
+
+`seed.sql` gives every document a fixed `share_link_token`: the schema declares that column plain `UNIQUE`, which SQL Server limits to one NULL row.
+
 ## What it does not cover
 
 Open dialogs, hover and focus states, upload wizard steps, the reset-password page (needs an OTP session), narrow screens, other browsers, real AI answers and e-mail.
