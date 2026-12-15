@@ -1,0 +1,51 @@
+# Screenshot baseline
+
+Proves a refactor step did not change what users see. Node built-ins only, no packages.
+
+## Needs
+
+- Windows, Git Bash, Node 22 or newer, JDK 17, headless Microsoft Edge (`EDGE_PATH`, default `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`).
+- Local SQL Server with mixed mode authentication and Windows login for `sqlcmd -E`.
+- A Tomcat 9 directory: `CATALINA_HOME`, or `j2ee.server.home` in `nbproject/private/private.properties`.
+- Internet access while capturing: the pages load the Tailwind CDN and Google Fonts until step 4.
+
+## Use
+
+```bash
+bash docs/revamp/verify/shots/instance.sh up
+source "${TMPDIR:-/tmp}/ash-shots/env.sh"
+node docs/revamp/verify/shots/cli.js capture --out "$HOME/.aistudyhub/revamp-baseline"
+bash docs/revamp/verify/shots/instance.sh down
+```
+
+Later, capture into another folder and compare:
+
+```bash
+node docs/revamp/verify/shots/cli.js capture --out "$TMPDIR/after"
+node docs/revamp/verify/shots/cli.js compare "$HOME/.aistudyhub/revamp-baseline" "$TMPDIR/after" --diff "$TMPDIR/diff"
+```
+
+`compare` exits 1 on any changed page unless `--max-ratio` allows it. Red pixels in `--diff` images mark changes. Changes made on purpose go in the PR description with the page name.
+
+## What it covers
+
+35 pages in `pages.json`, one PNG each at 1440 px wide, as guest, student and admin, on seeded data (users 1 to 8, folders 1 to 3, documents 1 to 8, chat sessions 1 and 2, one report on document 6). Each page entry has a `name`; after a URL changes in a later step, update the entry's `path` and keep the `name`, so the baseline still pairs with it.
+
+`student-wallet-direct` captures a known bug (sidebar link to `CreditWallet.jsp` shows no transactions). It is expected to change in step 4.
+
+## What it does not cover
+
+Open dialogs, hover and focus states, upload wizard steps, the reset-password page (needs an OTP session), narrow screens, other browsers, real AI answers and e-mail.
+
+## Files
+
+| File | Role |
+|---|---|
+| `pages.json` | the pages and who views them |
+| `seed.sql`, `fixtures/` | deterministic data and document files |
+| `instance.sh` | builds and removes the throw-away database `ash_shots`, Tomcat copy and app on port 8089 |
+| `capture.js`, `cdp.js` | headless Edge driver |
+| `compare.js`, `png.js` | pixel comparison |
+| `cli.js` | `capture` and `compare` commands |
+
+Run the unit tests with `node --test docs/revamp/verify/shots/*.test.js`.
