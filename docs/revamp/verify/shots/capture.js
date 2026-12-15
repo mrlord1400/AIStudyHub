@@ -41,18 +41,35 @@ function loadPages(file) {
   return pages;
 }
 
+function addressOf(url) {
+  const parsed = new URL(url);
+  return parsed.pathname + parsed.search;
+}
+
 function judge(entry, result) {
   const expected = entry.expectStatus || 200;
   if (result.status !== expected) {
     return `status ${result.status}, expected ${expected}`;
   }
+  const actualAddress = addressOf(result.finalUrl);
   if (entry.role !== 'guest' && /\/login\.jsp$/.test(new URL(result.finalUrl).pathname)) {
     return 'ended on the login page (session lost?)';
+  }
+  const expectedAddress = addressOf(result.base + (entry.expectFinal || entry.path));
+  if (actualAddress !== expectedAddress) {
+    return `ended on ${actualAddress}, expected ${expectedAddress}`;
   }
   if (!entry.skipStyleCheck && !result.styled) {
     return 'page has no style (CDN or app.css did not load; offline?)';
   }
+  if (!entry.skipStyleCheck && !result.fontsOk) {
+    return 'web fonts did not load (fonts blocked or offline?)';
+  }
   return null;
+}
+
+function shotPath(outDir, name, problem) {
+  return problem ? path.join(outDir, 'problems', `${name}.png`) : path.join(outDir, `${name}.png`);
 }
 
 async function login(page, base, credential) {
@@ -83,6 +100,8 @@ async function hideElements(page, selectors) {
   await page.eval(`(function () { var style = document.createElement('style'); style.textContent = ${JSON.stringify(css)}; document.head.appendChild(style); return true; })()`);
 }
 
+const FONTS_OK = `(function () { var faces = Array.from(document.fonts); return faces.some(function (f) { return f.status === 'loaded'; }) && !faces.some(function (f) { return f.status === 'error'; }); })()`;
+
 const STYLED = `Boolean(window.tailwind) || Array.from(document.styleSheets).some(function (s) { return s.href && /\\/css\\/app\\.css/.test(s.href); })`;
 
 async function capture(options) {
@@ -109,10 +128,13 @@ async function capture(options) {
       await page.goto(options.base + entry.path);
       const finalUrl = await page.eval('location.href');
       const styled = await page.eval(STYLED);
-      const problem = judge(entry, { status: page.docStatus, finalUrl, styled });
+      const fontsOk = await page.eval(FONTS_OK);
+      const problem = judge(entry, { status: page.docStatus, finalUrl, styled, fontsOk, base: options.base });
       await hideElements(page, entry.hide);
       const image = await page.screenshot(VIEWPORT.height, MAX_HEIGHT);
-      fs.writeFileSync(path.join(options.outDir, `${entry.name}.png`), image);
+      const target = shotPath(options.outDir, entry.name, problem);
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, image);
       report.push({ name: entry.name, url: entry.path, finalUrl, status: page.docStatus, problem });
     }
   } finally {
@@ -129,4 +151,4 @@ async function capture(options) {
   return report;
 }
 
-module.exports = { assertLocal, loadPages, judge, capture };
+module.exports = { assertLocal, loadPages, judge, shotPath, capture };
