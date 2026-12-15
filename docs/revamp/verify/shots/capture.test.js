@@ -48,7 +48,7 @@ test('loadPages accepts a hide list and rejects a malformed one', () => {
 const BASE = 'http://localhost:8089/AIStudyHub';
 
 function seen(overrides) {
-  return Object.assign({ status: 200, finalUrl: `${BASE}/x`, styled: true, fontsOk: true, base: BASE }, overrides);
+  return Object.assign({ status: 200, finalUrl: `${BASE}/x`, styled: true, assetsOk: true, base: BASE }, overrides);
 }
 
 test('judge accepts a normal page', () => {
@@ -105,9 +105,9 @@ test('judge flags an unstyled page unless the entry skips the style check', () =
 
 test('judge flags a page whose web fonts did not load unless the entry skips the style check', () => {
   const entry = { name: 'x', role: 'guest', path: '/x' };
-  assert.match(judge(entry, seen({ fontsOk: false })), /font/);
+  assert.match(judge(entry, seen({ assetsOk: false })), /font/);
   const skip = { name: 'x', role: 'guest', path: '/x', skipStyleCheck: true };
-  assert.strictEqual(judge(skip, seen({ fontsOk: false })), null);
+  assert.strictEqual(judge(skip, seen({ assetsOk: false })), null);
 });
 
 test('shotPath keeps a failed page out of the baseline folder', () => {

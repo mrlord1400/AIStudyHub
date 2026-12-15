@@ -62,8 +62,8 @@ function judge(entry, result) {
   if (!entry.skipStyleCheck && !result.styled) {
     return 'page has no style (CDN or app.css did not load; offline?)';
   }
-  if (!entry.skipStyleCheck && !result.fontsOk) {
-    return 'web fonts did not load (fonts blocked or offline?)';
+  if (!entry.skipStyleCheck && !result.assetsOk) {
+    return 'a stylesheet, web font or script failed to load (offline or blocked?)';
   }
   return null;
 }
@@ -100,8 +100,6 @@ async function hideElements(page, selectors) {
   await page.eval(`(function () { var style = document.createElement('style'); style.textContent = ${JSON.stringify(css)}; document.head.appendChild(style); return true; })()`);
 }
 
-const FONTS_OK = `(function () { var faces = Array.from(document.fonts); return faces.some(function (f) { return f.status === 'loaded'; }) && !faces.some(function (f) { return f.status === 'error'; }); })()`;
-
 const STYLED = `Boolean(window.tailwind) || Array.from(document.styleSheets).some(function (s) { return s.href && /\\/css\\/app\\.css/.test(s.href); })`;
 
 async function capture(options) {
@@ -128,14 +126,14 @@ async function capture(options) {
       await page.goto(options.base + entry.path);
       const finalUrl = await page.eval('location.href');
       const styled = await page.eval(STYLED);
-      const fontsOk = await page.eval(FONTS_OK);
-      const problem = judge(entry, { status: page.docStatus, finalUrl, styled, fontsOk, base: options.base });
+      const assetsOk = page.failedAssets.length === 0;
+      const problem = judge(entry, { status: page.docStatus, finalUrl, styled, assetsOk, base: options.base });
       await hideElements(page, entry.hide);
       const image = await page.screenshot(VIEWPORT.height, MAX_HEIGHT);
       const target = shotPath(options.outDir, entry.name, problem);
       fs.mkdirSync(path.dirname(target), { recursive: true });
       fs.writeFileSync(target, image);
-      report.push({ name: entry.name, url: entry.path, finalUrl, status: page.docStatus, problem });
+      report.push({ name: entry.name, url: entry.path, finalUrl, status: page.docStatus, problem, failedAssets: page.failedAssets });
     }
   } finally {
     await close();

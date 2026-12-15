@@ -5,8 +5,8 @@
   { "name": "guest-public-document", "role": "guest", "path": "/DocumentController?action=viewPublicPage&docId=6" },
   { "name": "student-error-404", "role": "student", "path": "/nope.jsp", "expectStatus": 404, "skipStyleCheck": true, "hide": ["code"] },
 
-  { "name": "student-my-files", "role": "student", "path": "/FolderController?action=viewFolder" },
-  { "name": "student-folder", "role": "student", "path": "/FolderController?action=viewFolder&folderId=1" },
+  { "name": "student-my-files", "role": "student", "path": "/FolderController?action=viewFolder", "expectFinal": "/FolderController" },
+  { "name": "student-folder", "role": "student", "path": "/FolderController?action=viewFolder&folderId=1", "expectFinal": "/FolderController?folderId=1" },
   { "name": "student-folder-edit", "role": "student", "path": "/FolderController?action=editFolder&folderId=1" },
   { "name": "student-explore", "role": "student", "path": "/MainController?action=explore" },
   { "name": "student-explore-friends", "role": "student", "path": "/MainController?action=explore&view=friends" },

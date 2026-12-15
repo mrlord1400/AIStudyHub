@@ -134,6 +134,7 @@ class Page {
     this.lastChange = Date.now();
     this.loaded = false;
     this.docStatus = null;
+    this.failedAssets = [];
     connection.onEvent((message) => this.handle(message));
   }
 
@@ -146,6 +147,9 @@ class Page {
       this.inflight.add(params.requestId);
       this.lastChange = Date.now();
     } else if (message.method === 'Network.loadingFinished' || message.method === 'Network.loadingFailed') {
+      if (message.method === 'Network.loadingFailed' && !params.canceled && ['Stylesheet', 'Font', 'Script'].includes(params.type)) {
+        this.failedAssets.push(`${params.type}: ${params.errorText}`);
+      }
       this.inflight.delete(params.requestId);
       this.lastChange = Date.now();
     } else if (message.method === 'Network.responseReceived') {
@@ -172,6 +176,7 @@ class Page {
   async goto(url) {
     this.loaded = false;
     this.docStatus = null;
+    this.failedAssets = [];
     await this.send('Emulation.setDeviceMetricsOverride', { width: this.width, height: this.height, deviceScaleFactor: 1, mobile: false });
     await this.send('Page.navigate', { url });
     const started = Date.now();
