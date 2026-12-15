@@ -34,6 +34,9 @@ function loadPages(file) {
     if (typeof page.path !== 'string' || !page.path.startsWith('/') || page.path.startsWith('//')) {
       throw new Error(`bad path for ${page.name}: ${page.path}`);
     }
+    if (page.hide !== undefined && (!Array.isArray(page.hide) || !page.hide.every((s) => typeof s === 'string'))) {
+      throw new Error(`bad hide list for ${page.name}: expected an array of CSS selectors`);
+    }
   }
   return pages;
 }
@@ -65,6 +68,21 @@ async function login(page, base, credential) {
   }
 }
 
+const WELCOME_BLOCK_USER_IDS = { student: 1, admin: 2 };
+
+async function blockWelcomeModal(page, role) {
+  const userId = WELCOME_BLOCK_USER_IDS[role];
+  await page.eval(`localStorage.setItem('blockWelcomeModalForever_User_${userId}', 'true')`);
+}
+
+async function hideElements(page, selectors) {
+  if (!selectors || selectors.length === 0) {
+    return;
+  }
+  const css = selectors.map((s) => `${s}{visibility:hidden!important}`).join('');
+  await page.eval(`(function () { var style = document.createElement('style'); style.textContent = ${JSON.stringify(css)}; document.head.appendChild(style); return true; })()`);
+}
+
 const STYLED = `Boolean(window.tailwind) || Array.from(document.styleSheets).some(function (s) { return s.href && /\\/css\\/app\\.css/.test(s.href); })`;
 
 async function capture(options) {
@@ -82,6 +100,7 @@ async function capture(options) {
       const page = await createPage(connection, context.browserContextId, VIEWPORT);
       if (role !== 'guest') {
         await login(page, options.base, options.credentials[role]);
+        await blockWelcomeModal(page, role);
       }
       sessions[role] = page;
     }
@@ -91,6 +110,7 @@ async function capture(options) {
       const finalUrl = await page.eval('location.href');
       const styled = await page.eval(STYLED);
       const problem = judge(entry, { status: page.docStatus, finalUrl, styled });
+      await hideElements(page, entry.hide);
       const image = await page.screenshot(VIEWPORT.height, MAX_HEIGHT);
       fs.writeFileSync(path.join(options.outDir, `${entry.name}.png`), image);
       report.push({ name: entry.name, url: entry.path, finalUrl, status: page.docStatus, problem });

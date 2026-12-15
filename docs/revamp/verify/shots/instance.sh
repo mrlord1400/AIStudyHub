@@ -28,7 +28,7 @@ tomcat_source() {
   fi
   local props="$ROOT/nbproject/private/private.properties"
   [ -f "$props" ] || die "set CATALINA_HOME to a Tomcat 9 directory"
-  node -e 'const fs=require("fs");const l=fs.readFileSync(process.argv[1],"utf8").split(/\r?\n/).find(x=>x.startsWith("j2ee.server.home="));if(!l)process.exit(1);process.stdout.write(JSON.parse("\""+l.slice(17)+"\""))' "$props" \
+  node -e 'const fs=require("fs");const l=fs.readFileSync(process.argv[1],"utf8").split(/\r?\n/).find(x=>x.startsWith("j2ee.server.home="));if(!l)process.exit(1);process.stdout.write(JSON.parse("\""+l.slice(17)+"\""))' "$(win "$props")" \
     || die "no j2ee.server.home in $props; set CATALINA_HOME"
 }
 
@@ -115,7 +115,7 @@ EOF
     mkdir -p "$STATE/storage/$(dirname "$key")"
     cp "$HERE/fixtures/$fixture" "$STATE/storage/$key"
   done < "$HERE/fixtures/files.txt"
-  sqlf "$HERE/seed.sql" >/dev/null
+  sqlf "$HERE/seed.sql"
 
   cat > "$STATE/env.sh" <<EOF
 export SHOTS_BASE=http://localhost:$PORT/AIStudyHub

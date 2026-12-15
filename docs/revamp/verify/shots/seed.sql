@@ -30,22 +30,22 @@ INSERT INTO folders (user_id, parent_folder_id, folder_name, sharing_permission,
 INSERT INTO folders (user_id, parent_folder_id, folder_name, sharing_permission, created_at) VALUES
 (1, NULL, N'Lập trình Java', 'PRIVATE', '2026-02-03T09:00:00');
 
-INSERT INTO documents (user_id, folder_id, title, file_extension, cloud_storage_url, file_size_mb, ai_parsing_status, sharing_permission, created_at) VALUES
-(1, 1, N'Ghi chú giải tích', 'txt', '1/00000000-0000-4000-8000-000000000001.txt', 0.01, 'READY', 'PRIVATE', '2026-03-01T09:30:00');
-INSERT INTO documents (user_id, folder_id, title, file_extension, cloud_storage_url, file_size_mb, ai_parsing_status, sharing_permission, created_at) VALUES
-(1, 2, N'Tóm tắt giới hạn', 'md', '1/00000000-0000-4000-8000-000000000002.md', 0.01, 'READY', 'PUBLIC', '2026-03-02T09:30:00');
-INSERT INTO documents (user_id, folder_id, title, file_extension, cloud_storage_url, file_size_mb, ai_parsing_status, sharing_permission, created_at) VALUES
-(1, 3, N'Bài tập Java', 'txt', '1/00000000-0000-4000-8000-000000000003.txt', 0.01, 'READY', 'FRIENDS_ONLY', '2026-03-03T09:30:00');
-INSERT INTO documents (user_id, folder_id, title, file_extension, cloud_storage_url, file_size_mb, ai_parsing_status, sharing_permission, created_at) VALUES
-(1, NULL, N'Danh sách việc cần làm', 'txt', '1/00000000-0000-4000-8000-000000000004.txt', 0.01, 'READY', 'PRIVATE', '2026-03-04T09:30:00');
-INSERT INTO documents (user_id, folder_id, title, file_extension, cloud_storage_url, file_size_mb, ai_parsing_status, sharing_permission, created_at) VALUES
-(3, NULL, N'Đề cương Cơ sở dữ liệu', 'md', '3/00000000-0000-4000-8000-000000000005.md', 0.01, 'READY', 'PUBLIC', '2026-03-05T09:30:00');
-INSERT INTO documents (user_id, folder_id, title, file_extension, cloud_storage_url, file_size_mb, ai_parsing_status, sharing_permission, created_at) VALUES
-(4, NULL, N'Slide Mạng máy tính', 'txt', '4/00000000-0000-4000-8000-000000000006.txt', 0.01, 'READY', 'PUBLIC', '2026-03-06T09:30:00');
-INSERT INTO documents (user_id, folder_id, title, file_extension, cloud_storage_url, file_size_mb, ai_parsing_status, sharing_permission, created_at) VALUES
-(3, NULL, N'Tài liệu chỉ bạn bè', 'txt', '3/00000000-0000-4000-8000-000000000007.txt', 0.01, 'READY', 'FRIENDS_ONLY', '2026-03-07T09:30:00');
-INSERT INTO documents (user_id, folder_id, title, file_extension, cloud_storage_url, file_size_mb, ai_parsing_status, sharing_permission, created_at) VALUES
-(4, NULL, N'Tài liệu thứ hai', 'md', '4/00000000-0000-4000-8000-000000000008.md', 0.01, 'READY', 'PUBLIC', '2026-03-08T09:30:00');
+INSERT INTO documents (user_id, folder_id, title, file_extension, cloud_storage_url, file_size_mb, ai_parsing_status, sharing_permission, share_link_token, created_at) VALUES
+(1, 1, N'Ghi chú giải tích', 'txt', '1/00000000-0000-4000-8000-000000000001.txt', 0.01, 'READY', 'PRIVATE', 'seed-token-1', '2026-03-01T09:30:00');
+INSERT INTO documents (user_id, folder_id, title, file_extension, cloud_storage_url, file_size_mb, ai_parsing_status, sharing_permission, share_link_token, created_at) VALUES
+(1, 2, N'Tóm tắt giới hạn', 'md', '1/00000000-0000-4000-8000-000000000002.md', 0.01, 'READY', 'PUBLIC', 'seed-token-2', '2026-03-02T09:30:00');
+INSERT INTO documents (user_id, folder_id, title, file_extension, cloud_storage_url, file_size_mb, ai_parsing_status, sharing_permission, share_link_token, created_at) VALUES
+(1, 3, N'Bài tập Java', 'txt', '1/00000000-0000-4000-8000-000000000003.txt', 0.01, 'READY', 'FRIENDS_ONLY', 'seed-token-3', '2026-03-03T09:30:00');
+INSERT INTO documents (user_id, folder_id, title, file_extension, cloud_storage_url, file_size_mb, ai_parsing_status, sharing_permission, share_link_token, created_at) VALUES
+(1, NULL, N'Danh sách việc cần làm', 'txt', '1/00000000-0000-4000-8000-000000000004.txt', 0.01, 'READY', 'PRIVATE', 'seed-token-4', '2026-03-04T09:30:00');
+INSERT INTO documents (user_id, folder_id, title, file_extension, cloud_storage_url, file_size_mb, ai_parsing_status, sharing_permission, share_link_token, created_at) VALUES
+(3, NULL, N'Đề cương Cơ sở dữ liệu', 'md', '3/00000000-0000-4000-8000-000000000005.md', 0.01, 'READY', 'PUBLIC', 'seed-token-5', '2026-03-05T09:30:00');
+INSERT INTO documents (user_id, folder_id, title, file_extension, cloud_storage_url, file_size_mb, ai_parsing_status, sharing_permission, share_link_token, created_at) VALUES
+(4, NULL, N'Slide Mạng máy tính', 'txt', '4/00000000-0000-4000-8000-000000000006.txt', 0.01, 'READY', 'PUBLIC', 'seed-token-6', '2026-03-06T09:30:00');
+INSERT INTO documents (user_id, folder_id, title, file_extension, cloud_storage_url, file_size_mb, ai_parsing_status, sharing_permission, share_link_token, created_at) VALUES
+(3, NULL, N'Tài liệu chỉ bạn bè', 'txt', '3/00000000-0000-4000-8000-000000000007.txt', 0.01, 'READY', 'FRIENDS_ONLY', 'seed-token-7', '2026-03-07T09:30:00');
+INSERT INTO documents (user_id, folder_id, title, file_extension, cloud_storage_url, file_size_mb, ai_parsing_status, sharing_permission, share_link_token, created_at) VALUES
+(4, NULL, N'Tài liệu thứ hai', 'md', '4/00000000-0000-4000-8000-000000000008.md', 0.01, 'READY', 'PUBLIC', 'seed-token-8', '2026-03-08T09:30:00');
 
 IF (SELECT title FROM documents WHERE document_id = 6) <> N'Slide Mạng máy tính'
     THROW 50000, 'document ids are not in the expected order', 1;

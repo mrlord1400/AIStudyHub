@@ -38,6 +38,13 @@ test('loadPages rejects duplicates, bad roles and absolute URLs', () => {
   assert.throws(() => loadPages(pagesFile('not json')), /JSON|Unexpected/);
 });
 
+test('loadPages accepts a hide list and rejects a malformed one', () => {
+  const ok = [{ name: 'a', role: 'guest', path: '/x', hide: ['code', '.rid'] }];
+  assert.strictEqual(loadPages(pagesFile(ok)).length, 1);
+  assert.throws(() => loadPages(pagesFile([{ name: 'a', role: 'guest', path: '/x', hide: 'code' }])), /hide/);
+  assert.throws(() => loadPages(pagesFile([{ name: 'a', role: 'guest', path: '/x', hide: [3] }])), /hide/);
+});
+
 test('judge accepts a normal page', () => {
   const entry = { name: 'student-wallet', role: 'student', path: '/x' };
   assert.strictEqual(judge(entry, { status: 200, finalUrl: 'http://localhost:8089/AIStudyHub/x', styled: true }), null);
